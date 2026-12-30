@@ -2,3 +2,8 @@ ios/web/
 ios/*.xcodeproj/
 ios/App/Info.plist
 __pycache__/
+ios/dd/
+ios/ds/
+ios/Payload/
+ios/Arlberg.ipa
+ios/wynik/

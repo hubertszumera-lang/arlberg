@@ -3,15 +3,17 @@ import UIKit
 import WebKit
 
 @main
-final class AppDelegate: UIResponder, UIApplicationDelegate {
+final class AppDelegate: UIResponder, UIApplicationDelegate {}
+
+final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
-    func application(_ app: UIApplication, didFinishLaunchingWithOptions o: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        let w = UIWindow(frame: UIScreen.main.bounds)
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
+        guard let s = scene as? UIWindowScene else { return }
+        let w = UIWindow(windowScene: s)
         w.rootViewController = WebController()
         w.overrideUserInterfaceStyle = .light
         w.makeKeyAndVisible()
         window = w
-        return true
     }
 }
 
@@ -77,7 +79,7 @@ final class Recorder: NSObject, CLLocationManagerDelegate {
     }
 
     func pull(_ day: String, after: Double) -> [String: Any] {
-        guard day == id else { return ["status": status, "points": [], "more": false] }
+        guard day == id else { return ["status": status, "points": [[Double]](), "more": false] }
         var a = 0, b = points.count
         while a < b { let m = (a + b) / 2; if points[m][0] > after { b = m } else { a = m + 1 } }
         let end = min(points.count, a + 3000)
@@ -108,7 +110,8 @@ final class Files: NSObject, WKURLSchemeHandler {
     func webView(_ w: WKWebView, start task: WKURLSchemeTask) {
         let url = task.request.url!, root = Bundle.main.resourceURL!.appendingPathComponent("web").standardizedFileURL
         let f = root.appendingPathComponent(url.path == "/" || url.path.isEmpty ? "index.html" : url.path).standardizedFileURL
-        let data = f.path.hasPrefix(root.path + "/") ? try? Data(contentsOf: f) : nil
+        var data: Data?
+        if f.path.hasPrefix(root.path + "/") { data = try? Data(contentsOf: f) }
         let head = ["Content-Type": types[f.pathExtension] ?? "application/octet-stream", "Content-Length": "\(data?.count ?? 0)", "Access-Control-Allow-Origin": "*"]
         task.didReceive(HTTPURLResponse(url: url, statusCode: data == nil ? 404 : 200, httpVersion: "HTTP/1.1", headerFields: head)!)
         task.didReceive(data ?? Data())
@@ -142,44 +145,50 @@ final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WK
     private func load() { web.load(URLRequest(url: URL(string: "arlberg://app/index.html")!)) }
     func webViewWebContentProcessDidTerminate(_ w: WKWebView) { load() }
 
-    func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage, replyHandler reply: @escaping (Any?, String?) -> Void) {
-        guard m.frameInfo.isMainFrame, let d = m.body as? [String: Any], let cmd = d["cmd"] as? String else { return reply(nil, "zły format") }
+    func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage) async -> (Any?, String?) {
+        guard m.frameInfo.isMainFrame, let d = m.body as? [String: Any], let cmd = d["cmd"] as? String else { return (nil, "zły format") }
         let id = d["id"] as? String ?? ""
         switch cmd {
-        case "start": recorder.start(id); reply(true, nil)
-        case "stop": recorder.stop(); reply(true, nil)
-        case "state": reply(["id": recorder.id, "on": recorder.on], nil)
-        case "pull": reply(recorder.pull(id, after: (d["after"] as? NSNumber)?.doubleValue ?? 0), nil)
+        case "start": recorder.start(id); return (true, nil)
+        case "stop": recorder.stop(); return (true, nil)
+        case "state":
+            let state: [String: Any] = ["id": recorder.id, "on": recorder.on]
+            return (state, nil)
+        case "pull": return (recorder.pull(id, after: (d["after"] as? NSNumber)?.doubleValue ?? 0), nil)
         case "share":
             let name = URL(fileURLWithPath: d["name"] as? String ?? "slad.gpx").lastPathComponent
             let f = FileManager.default.temporaryDirectory.appendingPathComponent(name)
-            do { try (d["text"] as? String ?? "").write(to: f, atomically: true, encoding: .utf8) } catch { return reply(nil, "zapis") }
+            do { try (d["text"] as? String ?? "").write(to: f, atomically: true, encoding: .utf8) } catch { return (nil, "zapis") }
             let s = UIActivityViewController(activityItems: [f], applicationActivities: nil)
             s.popoverPresentationController?.sourceView = view
             s.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - 80, width: 1, height: 1)
-            present(s, animated: true); reply(true, nil)
-        default: reply(nil, "nieznane polecenie")
+            present(s, animated: true, completion: nil)
+            return (true, nil)
+        default: return (nil, "nieznane polecenie")
         }
     }
 
-    func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler done: @escaping (WKNavigationActionPolicy) -> Void) {
-        guard let u = a.request.url, u.scheme != "arlberg", u.scheme != "about", u.scheme != "blob" else { return done(.allow) }
-        if ["tel", "https"].contains(u.scheme ?? "") { UIApplication.shared.open(u) }
-        done(.cancel)
+    func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction) async -> WKNavigationActionPolicy {
+        guard let u = a.request.url, let scheme = u.scheme, !["arlberg", "about", "blob"].contains(scheme) else { return .allow }
+        if ["tel", "https"].contains(scheme) { UIApplication.shared.open(u, options: [:], completionHandler: nil) }
+        return .cancel
     }
 
     #if DEBUG
     /// Test w symulatorze: sam zaczyna nagrywanie i zapisuje, co widać na ekranie.
     private func autotest() {
         guard ProcessInfo.processInfo.arguments.contains("-autotest") else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [self] in web.evaluateJavaScript("document.querySelector('[data-a=start]')?.click()") }
-        Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [self] _ in
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 8_000_000_000)
+            _ = try? await web.evaluateJavaScript("document.querySelector('[data-a=start]')?.click(); 1")
             let js = "document.querySelector('main').innerText.replace(/\\s+/g,' ')+' | '+document.querySelector('#toast').textContent+' | '+document.querySelector('#msgBody').innerText"
-            web.evaluateJavaScript(js) { r, e in
-                try? "\(r ?? e ?? "brak")".write(to: Recorder.dir.appendingPathComponent("ekran.txt"), atomically: true, encoding: .utf8)
+            while true {
+                var text = ""
+                do { let r = try await web.evaluateJavaScript(js); text = "\(r)" } catch { text = "błąd: \(error)" }
+                try? text.write(to: Recorder.dir.appendingPathComponent("ekran.txt"), atomically: true, encoding: .utf8)
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
             }
         }
-        web.configuration.userContentController.addUserScript(WKUserScript(source: "addEventListener('error',e=>console.log(e.message))", injectionTime: .atDocumentStart, forMainFrameOnly: true))
     }
     #endif
 }

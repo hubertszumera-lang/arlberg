@@ -1,0 +1,17 @@
+workflows:
+  ipa:
+    name: 1. Plik na iPhone'a
+    instance_type: mac_mini_m2
+    max_build_duration: 15
+    environment: { xcode: latest }
+    scripts:
+      - { name: Budowanie, script: ios/build.sh }
+    artifacts: [ios/Arlberg.ipa]
+  test:
+    name: 2. Test nagrywania w tle
+    instance_type: mac_mini_m2
+    max_build_duration: 25
+    environment: { xcode: latest }
+    scripts:
+      - { name: Symulator, script: ios/test.sh }
+    artifacts: [ios/wynik/*]
