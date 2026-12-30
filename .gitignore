@@ -1,0 +1,4 @@
+ios/web/
+ios/*.xcodeproj/
+ios/App/Info.plist
+__pycache__/

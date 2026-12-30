@@ -2,6 +2,7 @@ import { createMap } from './map.js';
 import { analyze, accept, parseGPX, toGPX } from './track.js';
 import { makeLine, makeElev, project, near, toXY } from './geo.js';
 import { profile } from './profile.js';
+import { native, fromNative } from './native.js';
 import * as store from './store.js';
 import { num, kmh, km, hm, date, dur, esc, plural } from './fmt.js';
 
@@ -44,23 +45,39 @@ function drawRide() {
   const r = rec.res?.stats, p = rec.last, stale = !p || Date.now() - p.t > 15000;
   el.innerHTML = `<div class="live"><b>${rec.paused || stale ? '–' : kmh(p.spd ?? 0)}</b><span>km/h</span><div>${rec.paused ? 'Pauza' : stale ? 'Szukam GPS…' : rec.where ?? ''}<br><span class="mut" style="font-size:15px">${p?.alt != null || rec.h ? `${num(rec.h ?? p.alt)} m n.p.m.` : ''}</span></div></div>
     ${stats(['zjazdy', num(r?.runs ?? 0)], ['w dół', num(r?.drop ?? 0), 'm'], ['dystans', num((r?.dist ?? 0) / 1000, 1), 'km'], ['maks.', kmh(r?.max ?? 0), 'km/h'])}
-    <button class="big" data-a="pocket">Schowaj do kieszeni</button>
+    ${native ? '<p class="warn">Możesz zablokować telefon i schować go do kieszeni. Nagrywanie trwa dalej.</p>' : '<button class="big" data-a="pocket">Schowaj do kieszeni</button>'}
     <div class="row"><button data-a="pause">${rec.paused ? 'Wznów' : 'Pauza'}</button><button data-a="stop">Zakończ dzień</button></div>
-    <p class="mut">Nie blokuj telefonu bocznym przyciskiem, bo iPhone zatrzyma wtedy GPS.</p>`;
+    <p class="mut">${native ? 'Nie zamykaj aplikacji przesunięciem w górę, bo to kończy pomiar.' : 'Nie blokuj telefonu bocznym przyciskiem, bo iPhone zatrzyma wtedy GPS.'}</p>`;
 }
 $('ride').onclick = e => ({ start, gpx: () => $('file').click(), demo, pocket, pause, stop: askStop })[e.target.closest('[data-a]')?.dataset.a]?.();
 
-const GEO = { 1: 'Brak zgody na lokalizację. Włącz ją w Ustawieniach telefonu dla Safari lub tej aplikacji i spróbuj ponownie.', 2: 'Telefon nie może teraz ustalić pozycji.', 3: 'GPS nie odpowiada. Wyjdź na otwartą przestrzeń.' };
+const GEO = { 1: 'Brak zgody na lokalizację. Włącz ją w Ustawieniach telefonu dla tej aplikacji lub Safari i spróbuj ponownie.', 2: 'Telefon nie może teraz ustalić pozycji.', 3: 'GPS nie odpowiada. Wyjdź na otwartą przestrzeń.' };
 const toPoint = g => ({ t: g.timestamp > 1e12 ? Math.round(g.timestamp) : Date.now(), lat: g.coords.latitude, lon: g.coords.longitude, acc: g.coords.accuracy, spd: g.coords.speed, alt: g.coords.altitude });
+function denied() {
+  watchOff(); if (rec && !rec.all.length) { store.removeDay(rec.day.id).catch(() => {}); rec = null; wake(false); closePocket(); } else if (rec) rec.paused = true;
+  if (tab === 'ride') drawRide(); dialog(`<h1>Lokalizacja wyłączona</h1><p>${GEO[1]}</p><button class="big" data-a="x">OK</button>`);
+}
+// iPhone: GPS zbiera część natywna, także przy zablokowanym ekranie; tu odbieramy zaległe punkty.
+let polling = null;
+const poll = () => polling ??= (async () => {
+  for (let more = true; more;) {
+    const r0 = rec, after = r0 ? r0.all.at(-1)?.t ?? r0.day.start - 3000 : here?.t ?? 0, r = await native('pull', { id: r0?.day.id ?? '', after });
+    if (r0 !== rec) return; if (r.status === 'denied') return denied();
+    if (r.status === 'reduced' && !poll.told) { poll.told = true; toast('Włącz „Dokładne położenie” w Ustawieniach, bez tego pomiar nie zadziała.'); }
+    r.points.forEach((p, i) => onPos(fromNative(p), i < r.points.length - 1)); more = r.more && r.points.length > 0;
+  }
+})().catch(() => {}).finally(() => polling = null);
 function watchOn() {
-  if (watch != null) return; if (!navigator.geolocation) return toast('Ta przeglądarka nie udostępnia lokalizacji.');
+  if (watch != null) return;
+  if (native) { native('start', { id: rec?.day.id ?? '' }).catch(() => {}); watch = setInterval(poll, 1000); return; }
+  if (!navigator.geolocation) return toast('Ta przeglądarka nie udostępnia lokalizacji.');
   watch = navigator.geolocation.watchPosition(g => onPos(toPoint(g)), e => {
-    if (e.code === 1) { watchOff(); if (rec && !rec.all.length) { store.removeDay(rec.day.id).catch(() => {}); rec = null; wake(false); closePocket(); } else if (rec) rec.paused = true; if (tab === 'ride') drawRide(); dialog(`<h1>Lokalizacja wyłączona</h1><p>${GEO[1]}</p><button class="big" data-a="x">OK</button>`); }
+    if (e.code === 1) denied();
     else toast(GEO[e.code] ?? GEO[2]);
   }, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
 }
-function watchOff() { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; }
-async function wake(on) { try { if (on && !lock) { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => lock = null; } else if (!on) { await lock?.release(); lock = null; } } catch { if (on) toast('Ustaw w telefonie autoblokadę na „Nigdy”, żeby ekran nie zgasł.'); } }
+function watchOff() { if (native && watch != null) { clearInterval(watch); native('stop').catch(() => {}); } else if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; }
+async function wake(on) { if (native) return; try { if (on && !lock) { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => lock = null; } else if (!on) { await lock?.release(); lock = null; } } catch { if (on) toast('Ustaw w telefonie autoblokadę na „Nigdy”, żeby ekran nie zgasł.'); } }
 
 function whereAmI() {
   const a = rec.all, p = a.at(-1); if (!env || !p) return ''; const [x, y] = toXY(p.lon, p.lat); let i = a.length - 1; while (i > 0 && p.t - a[i].t < 25000) i--;
@@ -69,8 +86,8 @@ function whereAmI() {
   const lift = up > 8 && best(env.lifts, 35); if (lift) return `<b style="font:600 18px Barlow">${esc(lift.name ?? 'Wyciąg')}</b>`;
   const P = best(env.pistes, 45); return P && (P.ref || P.name) ? badge(P) : '';
 }
-function onPos(p) {
-  here = p; if (tab === 'ride') { M.me(p, true); if (follow && (rec || watch != null)) M.follow(p); }
+function onPos(p, quiet = false) {
+  here = p; if (tab === 'ride' && !quiet) { M.me(p, true); if (follow && (rec || watch != null)) M.follow(p); }
   if (!rec || rec.paused) return;
   const prev = rec.all.at(-1);
   if (p.spd == null && prev && p.t > prev.t) { const [a, b] = [toXY(prev.lon, prev.lat), toXY(p.lon, p.lat)]; p.spd = null; p.calc = Math.hypot(a[0] - b[0], a[1] - b[1]) / ((p.t - prev.t) / 1000); }
@@ -78,6 +95,7 @@ function onPos(p) {
   if (prev && p.t <= prev.t) return;
   rec.all.push(clean); rec.buf.push(clean);
   if (accept(rec.ok, p) || ++rec.bad >= 5) rec.ok = clean, rec.bad = 0, rec.last = { ...clean, spd: p.spd ?? Math.min(calc ?? 0, 40) };
+  if (quiet) { rec.next = 0; return; }
   rec.where = whereAmI(); if (rec.buf.length >= 10) flush();
   const now = performance.now(); if (now > rec.next && env) { rec.res = analyze(rec.all, env); rec.next = performance.now() + Math.max(5000, (performance.now() - now) * 30); if (tab === 'ride' && $('pocket').hidden) { M.track(rec.res); $('legend').hidden = !rec.res.segs.length; } }
   paint();
@@ -92,20 +110,20 @@ async function flush() {
   try { await store.addPoints(r.day.id, b); } catch { r.buf = [...b, ...r.buf]; if (!r.warned) { r.warned = true; toast('Nie mogę zapisać danych w telefonie. Zwolnij miejsce.'); } }
 }
 async function start() {
-  if (rec) return; const day = { id: `d${Date.now()}`, start: Date.now(), open: true };
-  rec = { day, all: [], buf: [], next: 0, ok: null, bad: 0, last: null, res: null }; follow = true; watchOn(); wake(true); drawRide(); navigator.storage?.persist?.().catch(() => {});
+  if (rec) return; if (native) watchOff(); const day = { id: `d${Date.now()}`, start: Date.now(), open: true };
+  rec = { day, all: [], buf: [], next: 0, ok: null, bad: 0, last: null, res: null }; here = null; follow = true; watchOn(); wake(true); drawRide(); navigator.storage?.persist?.().catch(() => {});
   try { await store.saveDay(day); } catch { toast('Tryb prywatny: dzień nie zapisze się po zamknięciu.'); }
 }
-function pause() { rec.paused = !rec.paused; rec.last = null; flush(); if (rec.paused) wake(false); else { watchOn(); wake(true); } drawRide(); }
+async function pause() { if (native && !rec.paused) { await poll(); watchOff(); } if (!rec) return; rec.paused = !rec.paused; rec.last = null; flush(); if (rec.paused) wake(false); else { watchOn(); wake(true); } drawRide(); }
 function askStop() { dialog('<h1>Zakończyć dzień?</h1><p>Nagranie zapisze się w historii.</p><button class="big" data-a="y">Zakończ i pokaż dzień</button><div class="row"><button data-a="n">Nagrywaj dalej</button></div>', { y: stop }); }
 async function stop() {
-  const r = rec; if (!r) return; await flush(); await loaded.catch(() => {}); rec = null; watchOff(); wake(false); here = null;
+  const r = rec; if (!r) return; if (native && !r.paused) await poll(); await flush(); await loaded.catch(() => {}); rec = null; watchOff(); wake(false); here = null;
   if (r.all.length < 2) { await store.removeDay(r.day.id).catch(() => {}); toast('Za mało danych GPS, nic nie zapisano.'); return show('ride'); }
   const res = analyze(r.all, env), day = { ...r.day, open: false, end: r.all.at(-1).t, stats: res.stats };
   await store.saveDay(day).catch(() => toast('Nie udało się zapisać dnia.')); view = { day, raw: r.all, ...res }; picked = -1; show('day');
 }
 // wygaszenie, powrót, awaria
-document.addEventListener('visibilitychange', () => { if (!rec) return; if (document.hidden) flush(); else if (!rec.paused) { wake(true); watchOff(); watchOn(); } });
+document.addEventListener('visibilitychange', () => { if (!rec) return; if (document.hidden) flush(); else if (!rec.paused) { if (native) return poll(); wake(true); watchOff(); watchOn(); } });
 addEventListener('pagehide', flush);
 
 // --- kieszeń
@@ -147,7 +165,8 @@ function askDel() { const d = view.day; dialog('<h1>Usunąć ten dzień?</h1><p>
 async function exportGPX() {
   const d = view.day, day = new Date(d.start), iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
   const f = new File([toGPX(view.raw, `Ski Arlberg ${iso}`)], `arlberg-${iso}.gpx`, { type: 'application/gpx+xml' });
-  try { if (navigator.canShare?.({ files: [f] })) return await navigator.share({ files: [f] }); } catch (e) { if (e.name === 'AbortError') return; }
+  if (!native) try { if (navigator.canShare?.({ files: [f] })) return await navigator.share({ files: [f] }); } catch (e) { if (e.name === 'AbortError') return; }
+  if (native) return native('share', { name: f.name, text: await f.text() }).catch(() => toast('Nie udało się zapisać pliku.'));
   const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000);
 }
 $('file').onchange = async e => {
@@ -199,10 +218,12 @@ $('found').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) retu
 show('ride');
 loaded.catch(() => toast('Nie udało się wczytać mapy. Sprawdź połączenie.'));
 store.days().then(async a => {
-  const d = a.find(x => x.open); if (!d) return; const pts = await store.points(d.id), last = pts.at(-1);
+  const d = a.find(x => x.open); if (!d) return; const pts = await store.points(d.id), st = native ? await native('state').catch(() => null) : null, mine = st?.id === d.id, last = pts.at(-1) ?? (mine ? { t: d.start } : null);
   if (!last) return store.removeDay(d.id);
   const make = () => ({ day: d, all: pts, buf: [], next: 0, ok: null, bad: 0, last: null, res: null });
-  dialog(`<h1>Nagranie zostało przerwane</h1><p>${esc(date(d.start))}, ostatni punkt o ${hm(last.t)}. Nic nie zginęło.</p><button class="big" data-a="go">Nagrywaj dalej</button><div class="row"><button data-a="end">Zakończ ten dzień</button></div>`, { go: () => { rec = make(); watchOn(); wake(true); drawRide(); }, end: () => { rec = make(); stop(); } });
+  const go = () => { rec = make(); watchOn(); wake(true); drawRide(); };
+  if (mine && st.on) return go();
+  dialog(`<h1>Nagranie zostało przerwane</h1><p>${esc(date(d.start))}, ostatni punkt o ${hm(last.t)}. Nic nie zginęło.</p><button class="big" data-a="go">Nagrywaj dalej</button><div class="row"><button data-a="end">Zakończ ten dzień</button></div>`, { go, end: () => { rec = make(); stop(); } });
 }).catch(() => {});
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').then(r => {
   const w = r.installing; if (w && !navigator.serviceWorker.controller) w.onstatechange = () => { if (w.state === 'activated') toast('Mapa pobrana. Aplikacja działa bez internetu.'); };

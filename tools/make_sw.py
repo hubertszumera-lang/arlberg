@@ -8,6 +8,7 @@ d.polygon([(430,250),(590,500),(680,390),(940,790),(640,790),(520,560)],fill='#c
 pts=[(445,330),(395,440),(470,530),(380,640),(455,790)]
 d.line(pts,fill='#0b7a4b',width=40,joint='curve')
 for s in(180,192,512): im.resize((s,s),Image.LANCZOS).save(f'icons/{s}.png')
+im.save('ios/App/Assets.xcassets/AppIcon.appiconset/1024.png')
 fs=[os.path.relpath(os.path.join(a,f),'.') for t in('css','js','vendor','data','icons') for a,_,b in os.walk(t) for f in b if not f.endswith('.txt')]+['index.html','manifest.webmanifest']
 fs.sort(); h=hashlib.sha256()
 for f in fs: h.update(f.encode()+open(f,'rb').read())

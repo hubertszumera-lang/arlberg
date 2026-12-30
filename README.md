@@ -9,3 +9,6 @@ Aplikacja webowa (PWA) do nagrywania dnia na nartach w Ski Arlberg: prędkość,
 
 Dane: trasy i wyciągi © autorzy OpenStreetMap (ODbL) przez Overture Maps; wysokości: Mapzen Terrain Tiles na AWS. Mapa: MapLibre GL JS (BSD). Font: Barlow (OFL).
 Położenie tras pochodzi z danych społeczności i nie pokazuje, co jest dziś otwarte. Na stoku decydują oznaczenia ośrodka.
+
+## iPhone
+Katalog `ios/` to natywna otoczka, która mierzy GPS także przy zablokowanym ekranie. GitHub Actions (`iOS`) buduje niepodpisany plik `Arlberg.ipa` i sprawdza nagrywanie w tle w symulatorze.

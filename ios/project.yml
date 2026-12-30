@@ -1,0 +1,29 @@
+name: Arlberg
+options: { bundleIdPrefix: app.arlberg, deploymentTarget: { iOS: "16.0" } }
+targets:
+  Arlberg:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - { path: web, type: folder, buildPhase: resources }
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.arlberg.slad
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Arlberg
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: pl
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [location]
+        NSLocationWhenInUseUsageDescription: Aplikacja mierzy prędkość i rysuje Twój ślad na mapie, także przy zablokowanym ekranie. Dane zostają w telefonie.
+        ITSAppUsesNonExemptEncryption: false
