@@ -179,12 +179,15 @@ final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WK
     private func autotest() {
         guard ProcessInfo.processInfo.arguments.contains("-autotest") else { return }
         Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 8_000_000_000)
-            _ = try? await web.evaluateJavaScript("document.querySelector('[data-a=start]')?.click(); 1")
+            var clicked = false
             let js = "document.querySelector('main').innerText.replace(/\\s+/g,' ')+' | '+document.querySelector('#toast').textContent+' | '+document.querySelector('#msgBody').innerText"
             while true {
                 var text = ""
-                do { let r = try await web.evaluateJavaScript(js); text = "\(r)" } catch { text = "błąd: \(error)" }
+                do { let r: Any? = try await web.evaluateJavaScript(js); text = String(describing: r ?? "brak") } catch { text = "błąd: \(error)" }
+                if !clicked {
+                    let r = try? await web.evaluateJavaScript("(b=>b?(b.click(),true):false)(document.querySelector('[data-a=start]'))")
+                    clicked = (r as? Bool) ?? false
+                }
                 try? text.write(to: Recorder.dir.appendingPathComponent("ekran.txt"), atomically: true, encoding: .utf8)
                 try? await Task.sleep(nanoseconds: 2_000_000_000)
             }

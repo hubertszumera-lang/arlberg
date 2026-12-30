@@ -9,9 +9,19 @@ xcodebuild -project Arlberg.xcodeproj -scheme Arlberg -configuration Debug -dest
 B=app.arlberg.slad; xcrun simctl install "$D" ds/Build/Products/Debug-iphonesimulator/Arlberg.app
 xcrun simctl privacy "$D" grant location $B
 xcrun simctl location "$D" set "$(head -1 trasa.txt)"
-xcrun simctl launch "$D" $B -autotest; sleep 25
+xcrun simctl launch "$D" $B -autotest
 C=$(xcrun simctl get_app_container "$D" $B data)/Documents
-xcrun simctl io "$D" screenshot wynik/1.png; cat "$C/ekran.txt"; echo
+# Symulator bywa bardzo wolny: czekamy, aż nagrywanie naprawdę ruszy.
+for i in $(seq 80); do [ -s "$C/slad.jsonl" ] && break; sleep 3; done
+echo "Start po około $((i*3)) s"
+xcrun simctl io "$D" screenshot wynik/1.png; cat "$C/ekran.txt" || true; echo
+if [ ! -s "$C/slad.jsonl" ]; then
+  echo "WYNIK: nagrywanie nie ruszyło"; ls -la "$C"
+  xcrun simctl spawn "$D" launchctl list | grep arlberg || echo "aplikacja nie działa"
+  for f in $(ls -t ~/Library/Logs/DiagnosticReports/Arlberg* 2>/dev/null | head -1); do head -c 6000 "$f"; done
+  xcrun simctl spawn "$D" log show --last 6m --style compact --predicate 'process == "Arlberg" AND messageType >= 16' | tail -40
+  exit 1
+fi
 xcrun simctl location "$D" start --speed=14 --interval=1 $(cat trasa.txt); sleep 5
 xcrun simctl launch "$D" com.apple.Preferences; OD=$(date +%s); sleep 105; DO=$(date +%s)
 xcrun simctl io "$D" screenshot wynik/2.png; cp "$C/ekran.txt" wynik/ekran-w-tle.txt
