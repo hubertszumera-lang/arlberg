@@ -32,7 +32,7 @@ import { t, plu, speech, locale, statics } from './i18n.js';
 import { U, num, toV, kmh, alt, km, hm, date, dur, esc } from './fmt.js';
 
 const $ = id => document.getElementById(id), wide = matchMedia('(min-width:800px)'), night = matchMedia('(prefers-color-scheme:dark)'), root = document.documentElement;
-const pad = () => wide.matches ? { left: 440, right: 80, top: 80, bottom: 40 } : { left: 24, right: 70, top: 90, bottom: $('sheet').classList.contains('play') ? Math.min($('sheet').offsetHeight + 46, innerHeight - 260) : root.dataset.sheet === 'min' ? 110 : Math.min(Math.max(innerHeight * .46, 380) + 46, innerHeight - 200) };
+const pad = () => wide.matches ? { left: 440, right: 80, top: 80, bottom: 40 } : { left: 24, right: 70, top: 90, bottom: $('sheet').classList.contains('play') ? Math.min($('sheet').offsetHeight + 30, innerHeight - 180) : root.dataset.sheet === 'min' ? 110 : Math.min(Math.max(innerHeight * .46, 380) + 46, innerHeight - 200) };
 const M = createMap('map', pad, reg.HOME.view);
 let env = null, tab = 'ride', view = null, rec = null, watch = null, here = null, lock = null, follow = true, P = null, playing = -1, wx = null;
 
@@ -92,7 +92,7 @@ const Pn = panel($('sheet'), { wide, change: s => { setTimeout(() => { if (!P &&
 function speedo() { const e = $('spd'), on = !!rec && root.dataset.sheet === 'min' && !G.card; e.hidden = !on; if (on) { const p = rec.last, stale = rec.paused || !p || Date.now() - p.t > 15000; e.innerHTML = `<b>${stale ? '–' : kmh(p.spd ?? 0)}</b> ${U.v}`; } }
 
 // --- wyścig z duchem
-const D = chase({ M, dialog, toast, buzz, share: (...a) => sendBox(a[0], BASE() + a[1], `${a[2]} ${BASE()}${a[1]}`, a[3], a[4]), me: () => pals.state().name, trace: () => anal(rec.all, rec.env, rec.day).pts, redraw: () => { if (tab === 'ride') drawRide(); }, pocket: () => !$('pocket').hidden });
+const D = chase({ M, dialog, toast, buzz, share: (...a) => sendBox(a[0], BASE() + a[1], `${a[2]} ${BASE()}${a[1]}`, a[3], a[4]), me: () => pals.state().name, trace: () => anal(rec.all, rec.env, rec.day).pts, done: x => { rec.day.races = [...(rec.day.races ?? []), x].slice(-12); store.saveDay(rec.day).catch(() => {}); }, redraw: () => { if (tab === 'ride') drawRide(); }, pocket: () => !$('pocket').hidden });
 
 // --- prowadzenie
 const G = guide({ $, M, env: () => env, here: () => rec?.last ?? here, badge, toast, dur, find: () => $('bSearch').onclick(), watchOn: () => watchOn(), sheet: on => { Pn.unmini(); if (on && Pn.state === 'full') setUp(false); root.toggleAttribute('data-card', on); setTimeout(speedo); $('sheet').classList.toggle('play', on); $('ride').hidden = on || tab !== 'ride'; if (on) shown(false); } });
@@ -284,7 +284,7 @@ async function drawDay(fit) {
     <div class="prof"></div>
     ${segs.length ? '' : `<p class="mut">${t('W tym śladzie nie ma zjazdów.')}</p>`}
     <ol class="tl">${segs.map((g, i) => g.type === 'run'
-      ? `<li><button data-i="${i}" aria-label="${t('Odtwórz zjazd {0}', ++n)}"><time>${hm(g.t0)}</time><span>${g.pistes.map(badge).join('') || (mv ? t('Odcinek {0}', n) : t('Zjazd'))}</span><b>${kmh(g.max)} ${U.v}<i style="background:${speedColor(g.max)}"></i></b>${GO}<small>${km(g.dist)}, ${mv ? `${alt(g.climb)} ${U.h} ${t('w górę')}` : `${alt(g.drop)} ${U.h} ${t('w dół')}`}, ${dur(g.t1 - g.t0)}, ${t('średnio')} ${kmh(g.avg)} ${U.v}</small></button></li>`
+      ? `<li><button data-i="${i}" aria-label="${t('Odtwórz zjazd {0}', ++n)}"><time>${hm(g.t0)}</time><span>${g.pistes.map(badge).join('') || (mv ? t('Odcinek {0}', n) : t('Zjazd'))}</span><b>${kmh(g.max)} ${U.v}<i style="background:${speedColor(g.max)}"></i></b>${GO}<small>${km(g.dist)}, ${mv ? `${alt(g.climb)} ${U.h} ${t('w górę')}` : `${alt(g.drop)} ${U.h} ${t('w dół')}`}, ${dur(g.t1 - g.t0)}, ${t('średnio')} ${kmh(g.avg)} ${U.v}${D.mark(day, g)}</small></button></li>`
       : `<li class="l"><button data-i="${i}"><time>${hm(g.t0)}</time><span>${esc(g.name ?? t('Wyciąg'))}${g.down ? ` (${t('w dół')})` : ''}</span><span>${dur(g.t1 - g.t0)}</span></button></li>`).join('')}</ol>
     <div class="links"><button data-a="export">${t('Zapisz GPX')}</button>${day.demo ? '' : `<button data-a="del" class="bad">${t('Usuń dzień')}</button>`}</div>`;
   profile(el.querySelector('.prof'), view, p => M.me(p)); drawPhotos();
@@ -302,8 +302,8 @@ function openPlay(i, go = false) {
   const prev = all ? null : segs[i].type === 'run' ? order[order.indexOf(i) - 1] : order.findLast(k => k < i), next = all ? null : segs[i].type === 'run' ? order[order.indexOf(i) + 1] : order.find(k => k > i);
   shots.forEach(x => x.m?.remove()); playing = i; queueMicrotask(drawMarks); Pn.unmini(); setUp(false); $('sheet').classList.add('play'); $('day').hidden = true; $('play').hidden = false; M.me(null); M.focus(null); M.track(view); shown(false); M.run(all ? null : pts.slice(g.a, g.b + 1));
   const head = all ? `<b>${t('Cały dzień')}</b><small>${down(view.day) ? `${s.runs} ${runs(s.runs)}, ` : ''}${t('postoje są pomijane')}</small>` : g.type === 'run' ? `<span class="names">${g.pistes.map(badge).join('') || `<b>${down(view.day) ? t('Zjazd') : t(sportOf(view.day).n)}</b>`}</span><small>${down(view.day) ? t('Zjazd {0} z {1}', order.indexOf(i) + 1, order.length) : t('Odcinek {0} z {1}', order.indexOf(i) + 1, order.length)}, ${km(g.dist)}, ${alt(g.drop)} ${U.h} ${t('w dół')}</small>` : `<b>${esc(g.name ?? t('Wyciąg'))}</b><small>${t('Wyciąg')}, ${dur(g.t1 - g.t0)}</small>`;
-  P = replay($('play'), { M, view, seg: g, head, prev: prev != null && (on => openPlay(prev, on)), next: next != null && (on => openPlay(next, on)), onClose: () => { closePlay(); drawDay(true); }, onEnd: () => { if (S.next && next != null) setTimeout(() => { if (playing === i) openPlay(next, true); }, 900); } });
-  if (!all && g.type === 'run' && !view.day.demo) D.offer($('play'), pts, g, g.pistes.filter(p => !p.off && (p.name || p.ref)).slice(0, 2).map(p => [p.ref, p.name].filter(Boolean).join(' ')).join(', '));
+  P = replay($('play'), { M, view, seg: g, head, ghost: !all && g.type === 'run' ? D.versus(view.day, pts, g) : null, prev: prev != null && (on => openPlay(prev, on)), next: next != null && (on => openPlay(next, on)), onClose: () => { closePlay(); drawDay(true); }, onEnd: () => { if (S.next && next != null) setTimeout(() => { if (playing === i) openPlay(next, true); }, 900); } });
+  if (!all && g.type === 'run' && !view.day.demo) D.offer($('play'), pts, g, g.pistes.filter(p => !p.off && (p.name || p.ref)).slice(0, 2).map(p => [p.ref, p.name].filter(Boolean).join(' ')).join(', ')); M.margin(true); // panel jest już pełny, więc mapa zna jego wysokość
   if (!S.camera) M.fit(coords(g.a, g.b)); if (go) P.play(true);
 }
 function closePlay() { if (!P) return; queueMicrotask(drawMarks); P.destroy(); P = null; playing = -1; M.run(null); $('play').hidden = true; $('sheet').classList.remove('play'); $('day').hidden = tab !== 'day'; }

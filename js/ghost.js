@@ -34,6 +34,15 @@ export function cut(pts, a, b) {
   return out;
 }
 
+// Powtórka: różnica do ducha w każdej chwili już przejechanego zjazdu. from: chwila, w której duch rusza.
+export function follow(g, pts, a, b, from) {
+  const c = course(g), out = new Float64Array(b - a + 1); let at = 0, far = 150, was = from, d = 0, done = false;
+  for (let i = a; i <= b; i++) { const p = pts[i]; if (p.t >= from && !done) { const q = c.find(p.lat, p.lon, at - 60, at + Math.max(far, (p.t - was) * .045)); if (q.d <= 65) { at = Math.max(at, q.at); far = 80; d = p.t - from - c.time(at); } was = p.t; done = at >= c.len - 20; } out[i - a] = d; }
+  return { c, from, delta(t) { let l = a, r = b; while (r - l > 1) { const m = (l + r) >> 1; pts[m].t <= t ? l = m : r = m; } const f = pts[r].t > pts[l].t ? Math.max(0, Math.min(1, (t - pts[l].t) / (pts[r].t - pts[l].t))) : 0; return out[l - a] + (out[r - a] - out[l - a]) * f; } };
+}
+// Czy ten zjazd pokrywa się z torem ducha? Jeśli tak, zwraca wynik, jakby to był wyścig.
+export function match(g, pts, a, b) { const r = race(g); for (let i = a; i <= b; i++) { const e = r.step(pts[i]); if (e?.what === 'end') return e; } return null; }
+
 // --- wyzwanie w linku: różnice współrzędnych i czasu jako krótkie liczby
 const b64 = a => btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), raw = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), txt = s => b64(new TextEncoder().encode(s)), un = s => new TextDecoder().decode(raw(s));
 const tidy = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, n);
@@ -54,7 +63,7 @@ export function decode(s) {
 const KEY = 'arlberg.duch'; let st = { g: null, res: [], mine: null }; try { st = { ...st, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { /* tryb prywatny */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { /* do zamknięcia */ } };
 export const state = () => st;
-export function arm(g) { const c = course(g.pts); st = { g: { ...g, dur: c.dur, len: c.len, id: Math.random().toString(36).slice(2, 10) }, res: [], mine: null }; save(); return st.g; }
+export function arm(g) { const c = course(g.pts); st = { g: { ...g, since: Date.now(), dur: c.dur, len: c.len, id: Math.random().toString(36).slice(2, 10) }, res: [], mine: null }; save(); return st.g; }
 export function clear() { st = { g: null, res: [], mine: null }; save(); }
 // Tor z ukończonego wyścigu: ten sam start i ta sama meta co u ducha, żeby kolejne rekordy go nie skracały.
 export function redo(e, pts) {
@@ -64,5 +73,5 @@ export function redo(e, pts) {
 // Wynik przejazdu. Własny duch po przegranej z Tobą ustępuje miejsca nowemu rekordowi, duch znajomego zostaje.
 export function result(e, pts) {
   if (st.res.some(r => r.t >= e.t - 15000)) return null; const win = e.d < 0; st.res = [...st.res, { t: e.t, d: Math.round(e.d), ms: e.ms }].slice(-20); if (pts && (!st.mine || e.ms < st.mine.dur)) st.mine = { pts, name: st.g.name, dur: e.ms };
-  let next = false; if (win && !st.g.who && pts) { const c = course(pts); st.g = { ...st.g, pts, dur: c.dur, len: c.len, id: Math.random().toString(36).slice(2, 10) }; next = true; } save(); return { win, next };
+  let next = false; if (win && !st.g.who && pts) { const c = course(pts); st.g = { ...st.g, pts, src: undefined, since: e.t, dur: c.dur, len: c.len, id: Math.random().toString(36).slice(2, 10) }; next = true; } save(); return { win, next };
 }
