@@ -81,7 +81,7 @@ out=[];seen=set()
 for name,b,np_,nl,inn in sorted(idx,key=lambda r:-(r[2]+r[3])):
     if (name,inn) in seen: continue
     seen.add((name,inn)); out.append([name,town((b[0]+b[2])/2,(b[1]+b[3])/2)[0][1] or '',*(round(v,3) for v in b),np_,nl,around(name,(b[0]+b[2])/2,(b[1]+b[3])/2)])
-shutil.rmtree(OUT,ignore_errors=True); os.makedirs(OUT); D=lambda o:json.dumps(o,ensure_ascii=False,separators=(',',':'))
+[os.remove(f) for f in glob.glob(f'{OUT}/*.json') if os.path.basename(f) not in('flagi.json','info.json')]; os.makedirs(OUT,exist_ok=True); D=lambda o:json.dumps(o,ensure_ascii=False,separators=(',',':'))
 open(f'{OUT}/index.json','w').write(D(out))
 # --- komórki: tylko tam, gdzie jest ośrodek z wyciągiem
 C=collections.defaultdict(lambda:{'p':[],'l':[],'k':[],'t':[]}); cell=lambda x,y:(math.floor(x/CELL),math.floor(y/CELL))

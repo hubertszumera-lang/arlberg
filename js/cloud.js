@@ -6,7 +6,9 @@ import { bare } from './photos.js';
 const KEY = 'arlberg.konto'; let st = { uid: null, email: '', refresh: '', last: null, gone: [], cfg: 0, at: 0 }, tok = null;
 try { st = { ...st, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { /* tryb prywatny */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { /* do zamknięcia */ } };
-export const on = !!(SERVER && API_KEY), google = on && !!GOOGLE, user = () => st.uid ? { uid: st.uid, email: st.email, at: st.at } : null, other = () => st.last && st.last !== st.uid;
+export const on = !!(SERVER && API_KEY), user = () => st.uid ? { uid: st.uid, email: st.email, at: st.at } : null, other = () => st.last && st.last !== st.uid;
+let flag = !!globalThis.ARLBERG_GOOGLE; export const google = () => on && !!GOOGLE && flag;
+export const ready = on && !flag ? fetch(`${native ? SITE : ''}world/flagi.json`, { cache: 'no-store', signal: AbortSignal.timeout(8000) }).then(r => r.json()).then(j => flag = j.google === true).catch(() => false) : Promise.resolve(flag);
 const SAY = { EMAIL_EXISTS: 'Konto z tym adresem już istnieje. Zaloguj się.', INVALID_LOGIN_CREDENTIALS: 'Zły adres lub hasło.', INVALID_PASSWORD: 'Zły adres lub hasło.', EMAIL_NOT_FOUND: 'Zły adres lub hasło.', INVALID_EMAIL: 'Sprawdź adres e-mail.', MISSING_PASSWORD: 'Wpisz hasło.', WEAK_PASSWORD: 'Hasło musi mieć co najmniej 6 znaków.', PASSWORD_DOES_NOT_MEET_REQUIREMENTS: 'To hasło jest za słabe.', TOO_MANY_ATTEMPTS_TRY_LATER: 'Za dużo prób. Spróbuj za kilka minut.', USER_DISABLED: 'To konto jest wyłączone.', CREDENTIAL_TOO_OLD_LOGIN_AGAIN: 'Zaloguj się jeszcze raz i powtórz.', OPERATION_NOT_ALLOWED: 'Ten sposób logowania nie jest jeszcze włączony.' };
 async function auth(what, body) {
   let r; try { r = await fetch(`${AUTH}/accounts:${what}?key=${API_KEY}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(20000) }); } catch { throw new Error('Brak połączenia. Sprawdź internet.'); }

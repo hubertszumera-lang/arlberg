@@ -406,7 +406,7 @@ final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WK
                     try? "ikona: wysłana \(UIApplication.shared.supportsAlternateIcons)".write(to: Recorder.dir.appendingPathComponent("ikona.txt"), atomically: true, encoding: .utf8)
                 }
                 if !clicked {
-                    let r = try? await web.evaluateJavaScript("(b=>b?(b.click(),true):false)(document.querySelector('[data-a=start]'))")
+                    let r = try? await web.evaluateJavaScript("(b=>b?(b.click(),true):false)(document.querySelector('[data-a=start]:not([disabled])'))")
                     clicked = (r as? Bool) ?? false
                 }
                 if #available(iOS 16.2, *) { text += " | wyspa: \(Activity<Ride>.activities.count) \(Activity<Ride>.activities.first.map { "\($0.content.state.fast($0.content.state.speed)) \($0.content.state.way) \($0.content.state.fast($0.content.state.max))" } ?? "-")" }

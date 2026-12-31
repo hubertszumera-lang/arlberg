@@ -22,7 +22,7 @@ Adres bazy Firebase jest w `js/serwer.js` (pusty = funkcja ukryta), reguły w `f
 Katalog `ios/` to natywna otoczka, która mierzy GPS także przy zablokowanym ekranie. GitHub Actions (`iOS`) buduje niepodpisany plik `Arlberg.ipa` i sprawdza nagrywanie w tle w symulatorze.
 
 ## Konto
-Logowanie włącza się po wpisaniu `API_KEY` w `js/serwer.js` (klucz internetowy Firebase), a przycisk Google po wpisaniu `GOOGLE`. Adres powrotu dla Google: `login.html`. Kopia trafia do `u/<uid>` i czyta ją tylko właściciel konta oraz właściciel bazy.
+Konto jest wymagane przy pierwszym uruchomieniu. `API_KEY` w `js/serwer.js` to jawny klucz internetowy Firebase, danych strzegą reguły bazy. Przycisk Google włącza `world/flagi.json` (`google: true`), gdy adres `login.html` jest dopisany w Google Cloud. Kopia trafia do `u/<uid>` i czyta ją tylko właściciel konta oraz właściciel bazy.
 
 ## Dynamic Island
 `ios/Live` to rozszerzenie z aktywnością na żywo, `ios/Shared/Ride.swift` to wspólne dane. Prędkość i dystans liczy część natywna, więc działa przy zablokowanym ekranie.
