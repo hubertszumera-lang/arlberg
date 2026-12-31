@@ -18,13 +18,13 @@ export function count(box) {
 }
 // Klasa zostaje na chwilę, bo część zakładek dorysowuje się po odczycie z pamięci telefonu.
 const work = new WeakMap();
-export function enter(el, dx = 0, cls = 'in') {
-  if (calm()) return; const old = work.get(el); if (old) { clearTimeout(old.t); old.o.disconnect(); el.classList.remove('in', 'inb'); void el.offsetWidth; }
+export function enter(el, dx = 0, cls = 'mv') {
+  if (calm()) return; const old = work.get(el); if (old) { clearTimeout(old.t); old.o.disconnect(); el.classList.remove('mv', 'mv2'); void el.offsetWidth; }
   el.style.setProperty('--dx', `${dx}px`); el.classList.add(cls); const o = new MutationObserver(() => count(el)); o.observe(el, { childList: true, subtree: true }); count(el);
   work.set(el, { o, t: setTimeout(() => { o.disconnect(); el.classList.remove(cls); work.delete(el); }, 1300) });
 }
 export function snow(box) {
-  if (calm()) return; const c = document.createElement('canvas'), k = Math.min(2, devicePixelRatio), W = innerWidth, H = innerHeight; c.className = 'snow'; c.width = W * k; c.height = H * k; box.append(c); const g = c.getContext('2d'); g.scale(k, k);
+  if (calm()) return; const c = document.createElement('canvas'), k = Math.min(2, devicePixelRatio), W = innerWidth, H = innerHeight; c.className = 'flakes'; c.width = W * k; c.height = H * k; box.append(c); const g = c.getContext('2d'); g.scale(k, k);
   const a = Array.from({ length: 90 }, () => ({ x: Math.random() * W, y: -20 - Math.random() * H * .6, r: 1.5 + Math.random() * 4, v: 150 + Math.random() * 190, p: Math.random() * 6.3 })), t0 = performance.now(); let was = t0;
   const step = now => { const dt = Math.min(.05, (now - was) / 1000), age = (now - t0) / 1000; was = now; if (age > 4 || !c.isConnected) return c.remove(); g.clearRect(0, 0, W, H); g.globalAlpha = Math.min(1, (4 - age) / .8); for (const f of a) { f.y += f.v * dt; f.x += Math.sin(age * 2 + f.p) * 28 * dt; g.fillStyle = '#fff'; g.strokeStyle = '#7fb4dc'; g.lineWidth = .8; g.beginPath(); g.arc(f.x, f.y, f.r, 0, 6.3); g.fill(); g.stroke(); } requestAnimationFrame(step); };
   requestAnimationFrame(step);
