@@ -42,14 +42,14 @@ const b64 = async blob => new Promise((ok, no) => { const r = new FileReader(); 
 export async function pack(pts) { const s = JSON.stringify(pts.map(p => [p.t, +p.lat.toFixed(6), +p.lon.toFixed(6), p.acc == null ? null : Math.round(p.acc), p.spd == null ? null : +p.spd.toFixed(2), p.alt == null ? null : +p.alt.toFixed(1)])); if (!globalThis.CompressionStream) return `j${s}`; return `g${await b64(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).blob())}`; }
 export async function unpack(s) { const j = s[0] === 'j' ? s.slice(1) : await new Response(new Blob([Uint8Array.from(atob(s.slice(1)), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); return JSON.parse(j).filter(p => [p[0], p[1], p[2]].every(Number.isFinite)).map(([t, lat, lon, acc, spd, alt]) => ({ t, lat, lon, acc, spd, alt })); }
 const okId = id => /^[\w-]{3,40}$/.test(id), mod = d => d.mod ?? d.end ?? d.start;
-export const touch = () => { st.cfg = Date.now(); save(); }; export const forget = id => { if (st.uid) { st.gone.push(id); save(); } };
+export const touch = () => { st.cfg = Date.now(); save(); }; export const forget = id => { if (st.uid) { st.gone.push(id); save(); } }, unforget = id => { st.gone = st.gone.filter(x => x !== id); save(); };
 let busy = null; export const syncing = () => !!busy;
 // conf: { get() → obiekt z celami, ustawieniami i profilem, put(obiekt) }. Zwraca liczbę dni pobranych z konta.
 export const sync = conf => busy ??= (async () => {
   if (!st.uid || !navigator.onLine) return 0; const idx = await db('GET', 'idx') ?? {}, mine = (await store.days()).filter(d => !d.open && d.stats && okId(d.id)), local = new Map(mine.map(d => [d.id, d])); let got = 0;
   for (const id of [...st.gone]) { if (okId(id)) await db('PATCH', '', { [`idx/${id}`]: { u: Date.now(), x: 1 }, [`days/${id}`]: null }); st.gone = st.gone.filter(x => x !== id); delete idx[id]; save(); }
   for (const [id, r] of Object.entries(idx)) {
-    const d = local.get(id); if (!okId(id)) continue; if (r.x) { if (d && mod(d) <= r.u) { await store.removeDay(id); local.delete(id); got++; } continue; } if (d && mod(d) >= r.u) continue;
+    const d = local.get(id); if (!okId(id)) continue; if (r.x) { if (d && mod(d) <= r.u) { await store.toTrash(id); local.delete(id); got++; } continue; } if (d && mod(d) >= r.u) continue;
     const x = await db('GET', `days/${id}`); if (!x?.m) continue; const m = JSON.parse(x.m); if (!m.stats || !Number.isFinite(m.start)) continue; if (!d) { await store.removeDay(id); await store.addPoints(id, await unpack(x.p)); } await store.saveDay({ ...m, id, open: false, mod: r.u, ...(d?.photos ? { photos: d.photos, nophoto: d.nophoto } : {}) }); local.delete(id); got++;
   }
   for (const [id, d] of local) { const r = idx[id]; if (r && !r.x && r.u >= mod(d)) continue; const u = mod(d), { id: _, ...m } = bare(d); await db('PATCH', '', { [`idx/${id}`]: { u }, [`days/${id}/m`]: JSON.stringify(m), ...(r && !r.x ? {} : { [`days/${id}/p`]: await pack(await store.points(id)) }) }); }

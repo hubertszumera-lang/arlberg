@@ -76,6 +76,16 @@ Karta dnia ze śladem i statystykami|Tageskarte mit Spur und Statistik|Day card 
 Udostępnij|Teilen|Share
 Zamknij|Schließen|Close
 Usunąć ten dzień?|Diesen Tag löschen?|Delete this day?
+Trafi do kosza w Historii. Przez {0} dni możesz go przywrócić.|Er kommt in den Papierkorb im Verlauf. {0} Tage lang kannst du ihn wiederherstellen.|It goes to the trash in History. You can restore it for {0} days.
+Dzień jest w koszu.|Der Tag ist im Papierkorb.|The day is in the trash.
+Usunąć na zawsze?|Endgültig löschen?|Delete forever?
+Dzień wrócił do Historii.|Der Tag ist wieder im Verlauf.|The day is back in History.
+Dni w koszu: {0}.|Tage im Papierkorb: {0}.|Days in the trash: {0}.
+Kosz|Papierkorb|Trash
+Zniknie za {0}|Noch {0}|{0} left
+Przywróć|Wiederherstellen|Restore
+Usuń na zawsze|Endgültig löschen|Delete forever|Na zawsze
+Opróżnij kosz|Papierkorb leeren|Empty trash
 Tego nie da się cofnąć.|Das lässt sich nicht rückgängig machen.|This cannot be undone.
 Zostaw|Behalten|Keep
 Usuń|Löschen|Delete
@@ -125,6 +135,21 @@ Tak zobaczą Cię znajomi.|Für deine Freunde|What friends see|Widoczne dla znaj
 Pokazuj mnie znajomym|Mich Freunden zeigen|Show me to friends
 Tylko podczas nagrywania. Widzi to każdy, kto ma Twój link.|Nur während der Aufnahme. Jeder mit deinem Link sieht deine Position.|Only while recording. Anyone with your link can see your position.
 Zaproś znajomego|Einladen|Invite|Zaproś
+Skanuj kod znajomego|Code scannen|Scan a friend's code|Skanuj kod
+Kod QR z zaproszeniem|QR-Code mit Einladung|QR code with the invite
+Znajomy skanuje kod aparatem telefonu.|Dein Freund scannt den Code mit der Handykamera.|Your friend scans the code with their phone camera.
+Wyślij wiadomość|Nachricht senden|Send a message
+Inna aplikacja|Andere App|Another app
+Dodaj mnie do znajomych w aplikacji Arlberg:|Füge mich in der App Arlberg als Freund hinzu:|Add me as a friend in the Arlberg app:
+Skieruj aparat na kod znajomego.|Richte die Kamera auf den Code.|Point the camera at your friend's code.
+Brak dostępu do aparatu|Kein Zugriff auf die Kamera|No camera access
+Włącz aparat dla aplikacji w ustawieniach iPhone’a albo zeskanuj kod zwykłym aparatem.|Erlaube der App die Kamera in den iPhone-Einstellungen oder scanne den Code mit der normalen Kamera.|Allow camera access in iPhone Settings, or scan the code with the regular Camera app.
+To nie jest kod znajomego.|Das ist kein Freundescode.|This is not a friend code.
+Otwórz w aplikacji Arlberg|In der App Arlberg öffnen|Open in the Arlberg app
+Wielkość liter|Schriftgröße|Text size
+Zwykłe|Normal|Normal
+Większe|Größer|Larger
+Największe|Am größten|Largest
 Wklej link od znajomego|Link einfügen|Paste a link|Wklej link
 Dodaj|Hinzufügen|Add
 Pozycje są szyfrowane w telefonie, więc serwer nie wie, gdzie jesteście. Bez zasięgu zobaczysz ostatnie znane miejsce.|Positionen werden auf dem Handy verschlüsselt, der Server weiß also nicht, wo ihr seid. Ohne Empfang siehst du den letzten bekannten Ort.|Positions are encrypted on the phone, so the server does not know where you are. Without signal you see the last known place.
@@ -491,20 +516,6 @@ Poza trasą|Abseits der Strecke|Off the route
 Wróć na trasę lub do wyciągu.|Fahre zurück zur Piste oder zum Lift.|Head back to a piste or lift.
 Koniec prowadzenia|Navigation beenden|End directions
 jedziesz: {0}|du fährst: {0}|you are on: {0}
-Opinia|Bewertung|Feedback
-Oceń aplikację|Bewerten|Rate|Oceń
-Jak Ci się jeździło z aplikacją?|Wie gefällt dir die App?|How do you like the app?|Jak Ci się podoba?
-Wybierz liczbę gwiazdek.|Tippe auf die Sterne|Tap the stars|Dotknij gwiazdek
-Gwiazdki: {0} z 5|Sterne: {0} von 5|Stars: {0} of 5
-Co Ci się podoba, a co poprawić? (nieobowiązkowe)|Was ist gut, was fehlt? (optional)|What's good, what's missing? (optional)|Co fajne, co poprawić? (opcjonalnie)
-Twój opis|Deine Beschreibung|Your comment
-Wyślij opinię|Senden|Send|Wyślij
-Przypomnij później|Später|Later|Później
-Nie pytaj więcej|Nicht mehr|Don't ask again|Nie pytaj
-Opinia trafi do twórcy aplikacji bez Twojego imienia i pozycji.|Die Bewertung geht ohne Namen und Position an den Entwickler der App.|Your feedback goes to the app's creator without your name or location.
-Dziękuję za opinię!|Danke!|Thanks!|Dzięki!
-Dziękuję! Opinia wyśle się, gdy będzie internet.|Danke! Wird online gesendet.|Thanks! Sends when online.|Dzięki! Wyśle się, gdy będzie sieć.
-Nie udało się wysłać opinii.|Die Bewertung konnte nicht gesendet werden.|Could not send your feedback.
 Wszystko jest zapisane tylko w tym telefonie.|Alles ist nur auf diesem Handy gespeichert.|Everything is stored only on this phone.
 Wszystko jest zapisane tylko w tym telefonie. Zajęte miejsce: {0} MB.|Alles ist nur auf diesem Handy gespeichert. Belegt: {0} MB.|Everything is stored only on this phone. Space used: {0} MB.
 Rejony|Skigebiete|Ski areas

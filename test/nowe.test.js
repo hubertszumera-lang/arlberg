@@ -73,13 +73,13 @@ test('kolory: napisy czytelne w każdym kolorze i własny kolor powyżej 80 km/h
   if (speedColor) { assert.deepEqual(steps(), [20, 40, 60, 80]); for (const L of Object.values(LOOK)) { assert.equal(speedColor(95 / 3.6, L.s), L.s[4]); assert.notEqual(speedColor(70 / 3.6, L.s), L.s[4]); } }
 });
 test('prowadzenie na żywo: wskazówki po kolei, zmiana drogi i dojazd', async () => {
-  const el = () => ({ style: {}, hidden: true, innerHTML: '' }), els = {}, $ = id => els[id] ??= el(), said = [], mk = { setLngLat() { return mk; }, addTo() { return mk; }, remove() {} };
+  const el = () => ({ style: {}, hidden: true, innerHTML: '', setAttribute(k, v) { this[k] = String(v); } }), els = {}, $ = id => els[id] ??= el(), said = [], mk = { setLngLat() { return mk; }, addTo() { return mk; }, remove() {} };
   globalThis.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } }; globalThis.speechSynthesis = { cancel() {}, speak: u => u.text.trim() && said.push(u.text) }; document.createElement = el; globalThis.requestAnimationFrame = f => f();
   const nav = await import('../js/nav.js'), { guide } = await import('../js/guide.js'), { toLL } = await import('../js/geo.js'), { makeLine, setOrigin } = await import('../js/geo.js'), e = await arlberg(); setOrigin(e.origin); e.pistes = e.geo.pistes.features.map(makeLine); e.lifts = e.geo.lifts.features.map(makeLine); set('lang', 'pl');
   const end = n => e.geo.lifts.features.find(f => f.properties.name === n).geometry.coordinates, A = end('Galzigbahn').at(-1), B = end('Galzigbahn')[0]; let me = { lon: A[0], lat: A[1], t: Date.now(), acc: 6 }, clock = Date.now(); const real = Date.now; Date.now = () => clock;
   try {
     const G = guide({ $, M: { marker: () => mk, way() {}, fit() {}, focus() {} }, env: () => e, here: () => me, badge: l => l.name, toast() {}, dur: x => `${Math.round(x / 6e4)} min`, sheet() {}, watchOn() {} });
-    G.open({ lon: B[0], lat: B[1] }, 'Galzigbahn'); $('go').onclick({ target: { closest: () => ({ dataset: { g: 'go' } }) } }); assert.ok(G.on);
+    G.choose(); assert.equal($('bGo')['aria-pressed'], 'true'); G.close(); assert.equal($('bGo')['aria-pressed'], 'false'); G.open({ lon: B[0], lat: B[1] }, 'Galzigbahn'); $('go').onclick({ target: { closest: () => ({ dataset: { g: 'go' } }) } }); assert.ok(G.on); assert.equal($('bGo')['aria-pressed'], 'true');
     const go = (lon, lat) => { clock += 2000; me = { lon, lat, t: clock, acc: 6 }; return G.pos(me); }, ride = (r, a, b) => { for (let m = a; m <= b; m += 28) { const q = nav.at(r.pts, m), [lon, lat] = toLL(...q); const w = go(lon, lat); if (w) return w; } };
     const g = nav.graph(e), r = nav.route(g, me, { lon: B[0], lat: B[1] }, 'red'); ride(r, 0, 1700); const n = said.length; assert.ok(n >= 3, said.join('|'));
     const [x, y] = nav.at(r.pts, 1700); let p = null; for (let i = 0; i < 9; i++) { p = toLL(x + 260, y + 90 - i * 5); go(...p); } assert.ok(said.includes('Zmieniam drogę.'), said.join('|'));

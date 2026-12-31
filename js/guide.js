@@ -12,6 +12,7 @@ const ARROW = deg => `<svg viewBox="0 0 24 24" style="transform:rotate(${deg}deg
 export function guide({ $, M, env, here, badge, toast, dur, sheet, watchOn, find }) {
   const box = $('go'), bar = $('turn'), pin = document.createElement('div'), pin2 = document.createElement('div'); pin.className = 'goal-pin'; pin.innerHTML = '<svg viewBox="0 0 30 40"><path d="M15 39C8 28 2 22 2 14a13 13 0 0 1 26 0c0 8-6 14-13 25Z"/><circle cx="15" cy="14" r="5"/></svg>'; pin2.className = 'from-pin';
   const mk = M.marker(pin), mk2 = M.marker(pin2); let c = null, picking = false, on = null; // c: podgląd, on: jazda
+  const lit = () => $('bGo').setAttribute('aria-pressed', !!(c || on)); // przycisk świeci, póki trwa wybór celu, podgląd albo prowadzenie
   const G = e => graphs.get(e) ?? graphs.set(e, nav.graph(e)).get(e), fresh = () => { const h = here(); return h && Date.now() - h.t < FRESH ? h : null; };
   const title = l => l.kind === 'w' ? t('przejście') : [l.ref, l.name].filter(Boolean).join(' ') || t(l.kind === 'l' ? 'wyciąg' : 'łącznik');
   const metres = d => S.unit === 'mi' ? t('{0} stóp', num(Math.max(50, Math.round(d * 3.28084 / 50) * 50))) : t('{0} metrów', num(Math.max(20, Math.round(d / 10) * 10)));
@@ -26,9 +27,9 @@ export function guide({ $, M, env, here, badge, toast, dur, sheet, watchOn, find
     const l = pick(e.lifts, 35), q = pick(e.pistes, 45), named = (e.geo.points?.features ?? []).map(f => [dist(p, { lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }), f.properties]).sort((a, b) => a[0] - b[0])[0];
     if (named && named[0] < (named[1].k === 'town' ? 350 : 120)) return { text: named[1].name }; if (l?.name) return { text: l.name }; if (q && (q.ref || q.name)) return { html: badge(q), text: title(q) }; return { text: t('Zaznaczony punkt') };
   }
-  function open(p, name) { if (on || !env()) return; const n = name ? { text: name } : nameAt(p); c = { to: p, name: n, from: c?.choose ? null : c?.from ?? null }; picking = false; mk.setLngLat([p.lon, p.lat]).addTo(M.map); if (!fresh() && !c.from) watchOn(); calc(true); }
+  function open(p, name) { if (on || !env()) return; const n = name ? { text: name } : nameAt(p); c = { to: p, name: n, from: c?.choose ? null : c?.from ?? null }; lit(); picking = false; mk.setLngLat([p.lon, p.lat]).addTo(M.map); if (!fresh() && !c.from) watchOn(); calc(true); }
   // Wybór celu zaczyna się dopiero po przycisku „Prowadź”. Bez niego dotknięcie mapy nic nie robi.
-  function choose() { if (on) stop(); if (c) close(); c = { choose: true }; sheet(true); box.hidden = false; if (!fresh()) watchOn(); box.innerHTML = `<header><div><b>${t('Dokąd prowadzić?')}</b><small>${t('Dotknij miejsca na mapie albo wpisz nazwę.')}</small></div><button data-g="x" aria-label="${t('Zamknij')}">${CROSS}</button></header><button class="find" data-g="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>${t('Trasa, numer lub wyciąg')}</button>`; }
+  function choose() { if (on) stop(); if (c) close(); c = { choose: true }; lit(); sheet(true); box.hidden = false; if (!fresh()) watchOn(); box.innerHTML = `<header><div><b>${t('Dokąd prowadzić?')}</b><small>${t('Dotknij miejsca na mapie albo wpisz nazwę.')}</small></div><button data-g="x" aria-label="${t('Zamknij')}">${CROSS}</button></header><button class="find" data-g="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>${t('Trasa, numer lub wyciąg')}</button>`; }
   function tap(p) { if (on || !c || !(c.choose || picking)) return false; if (picking && !c.choose) { c.from = p; picking = false; mk2.setLngLat([p.lon, p.lat]).addTo(M.map); calc(true); } else open(p); return true; }
   function calc(fit) {
     const f = c.from ?? fresh(); c.r = f ? nav.route(G(env()), f, c.to, S.navMode) : null; c.live = !c.from; const ok = c.r && !c.r.error; M.way(ok ? nav.coords(c.r) : null); draw();
@@ -47,13 +48,13 @@ export function guide({ $, M, env, here, badge, toast, dur, sheet, watchOn, find
   }
   box.onclick = e => { const g = e.target.closest('[data-g]')?.dataset.g; if (g === 'x') close(); if (g === 'find') find(); if (g === 'again') choose(); if (g === 'pick') { picking = true; draw(); } if (g === 'mine') { c.from = null; mk2.remove(); watchOn(); calc(true); } if (g === 'go') start(); };
   box.onchange = e => { if (e.target.name === 'gmode') { set('navMode', e.target.value); if (c && !c.choose) calc(false); } };
-  function close() { M.focus(null); c = null; picking = false; box.hidden = true; box.innerHTML = ''; mk.remove(); mk2.remove(); M.way(null); sheet(false); }
+  function close() { M.focus(null); c = null; lit(); picking = false; box.hidden = true; box.innerHTML = ''; mk.remove(); mk2.remove(); M.way(null); sheet(false); }
 
   // --- na żywo
   const speak = s => { if (!S.navVoice) return; if (native) native('say', { text: s, lang: speech() }).catch(() => {}); else say(s, speech()); };
   const arm = () => { on.cues = nav.cues(on.r, spoken); on.next = 0; if (native) native('cues', { list: S.navVoice ? on.cues.map(({ lat, lon, r, s }) => ({ lat, lon, r, s })) : [], lang: speech() }).catch(() => {}); };
-  function start() { M.focus(null); unlock(S.navVoice); const r = c.r, to = c.to, name = c.name.text; box.hidden = true; box.innerHTML = ''; sheet(false); c = null; on = { r, to, name, m: 0, bad: 0, badT: 0, calc: Date.now() }; arm(); watchOn(); const f = r.legs[0]; speak(f.kind === 'l' ? t('Zacznij: {0}.', t('wyciąg {0}', f.name ?? '').trim()) : t('Zacznij: {0}.', f.ref || f.name ? t('trasa {0}', title(f)) : t('jedź w dół'))); const h = fresh(); if (h) pos(h); else paint(); }
-  function stop() { if (!on) return; on = null; bar.hidden = true; mk.remove(); M.way(null); if (native) native('cues', { list: [] }).catch(() => {}); }
+  function start() { M.focus(null); unlock(S.navVoice); const r = c.r, to = c.to, name = c.name.text; box.hidden = true; box.innerHTML = ''; sheet(false); c = null; on = { r, to, name, m: 0, bad: 0, badT: 0, calc: Date.now() }; lit(); arm(); watchOn(); const f = r.legs[0]; speak(f.kind === 'l' ? t('Zacznij: {0}.', t('wyciąg {0}', f.name ?? '').trim()) : t('Zacznij: {0}.', f.ref || f.name ? t('trasa {0}', title(f)) : t('jedź w dół'))); const h = fresh(); if (h) pos(h); else paint(); }
+  function stop() { if (!on) return; on = null; lit(); bar.hidden = true; mk.remove(); M.way(null); if (native) native('cues', { list: [] }).catch(() => {}); }
   function reroute(p) {
     on.calc = Date.now(); const r = nav.route(G(env()), p, on.to, S.navMode); if (r.error) { on.lost = true; return paint(); }
     on.lost = false; on.r = r; on.m = 0; on.bad = 0; arm(); speak(t('Zmieniam drogę.')); M.way(nav.coords(r)); paint();

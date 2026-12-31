@@ -1,7 +1,7 @@
 import { native } from './native.js';
 // Ustawienia: jeden obiekt, zapis w telefonie, natychmiastowe działanie.
 export const DEF = {
-  theme: 'auto', accent: 'zorza', ambient: 1, big: false,
+  theme: 'auto', accent: 'zorza', ambient: 1, big: false, font: 1,
   contours: true, names: true, ground: true, relief: 1.25, sun: true, turn: false,
   limit: 0, voice: false, awake: !native, goal: 0,
   glass: false, sport: 'ski', icon: 'szczyt', iconColor: 'zorza', note: true, navVoice: true, navMode: 'red',
@@ -29,6 +29,7 @@ export const FORM = [
     { k: 'accent', t: 'pal', n: 'Kolor aplikacji', own: true },
     { k: 'glass', t: 'sw', n: 'Liquid glass', d: 'Panele jak ze szkła, mapa prześwituje pod spodem.' },
     { k: 'ambient', t: 'seg', n: 'Światło ambientowe', d: 'Brzegi ekranu świecą kolorem prędkości.', o: [[0, 'Wył.'], [1, 'Delikatne'], [2, 'Mocne']] },
+    { k: 'font', t: 'seg', n: 'Wielkość liter', o: [[1, 'Zwykłe'], [1.12, 'Większe'], [1.25, 'Największe']] },
     { k: 'big', t: 'sw', n: 'Duże cyfry', d: 'Łatwiej odczytać prędkość w goglach.' },
   ]],
   ['Ikona aplikacji', [

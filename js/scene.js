@@ -13,7 +13,7 @@ export function nextSun(t, lat, lon) { const up = sun(t, lat, lon).alt > -.83; f
 
 const SKY = [[-14, '#0a1428', '#22325a'], [-6, '#1d2a55', '#8a6a92'], [-1, '#3f5c97', '#f0957a'], [6, '#5a8fcd', '#ffd0a0'], [16, '#3c8bd9', '#cfe8f8'], [70, '#2f80d2', '#c4e3f7']];
 const skyAt = a => { if (a <= SKY[0][0]) return SKY[0].slice(1); for (let i = 1; i < SKY.length; i++) if (a < SKY[i][0]) { const p = SKY[i - 1], q = SKY[i], f = (a - p[0]) / (q[0] - p[0]); return [mix(p[1], q[1], f), mix(p[2], q[2], f)]; } return SKY.at(-1).slice(1); };
-export function skyCard(e, t) {
+export function skyCard(e, t, kind = '') {
   const s = sun(t, e.origin[1], e.origin[0]), [a, b] = skyAt(s.alt), { m, data } = e.grid, N = 72, W = 400, H = 190, bands = [[0, .4], [.4, .7], [.7, 1]];
   let lo = Infinity, hi = -Infinity; const rows = bands.map(([p, q]) => Array.from({ length: N }, (_, i) => {
     let h = -Infinity; const x0 = Math.floor(i / N * m.nx), x1 = Math.max(x0 + 1, Math.floor((i + 1) / N * m.nx)); for (let j = Math.floor(p * m.ny); j < Math.floor(q * m.ny); j += 3) for (let x = x0; x < x1; x += 2) h = Math.max(h, data[j * m.nx + x]);
@@ -21,11 +21,17 @@ export function skyCard(e, t) {
   }));
   const day = Math.max(0, Math.min(1, (s.alt + 8) / 14)), far = mix(b, mix('#16233c', '#7f9fbe', day), .45), near = mix('#0c1626', '#f4f8fb', day), sx = (((s.az - 90 + 360) % 360) / 180) * W, sy = 112 - Math.min(90, s.alt * 3.2);
   const path = (r, k) => { const y = h => 168 - (h - lo) / (hi - lo || 1) * (98 - k * 26) + k * 9, p = r.map((h, i) => `${(i / (N - 1) * W).toFixed(1)},${y(h).toFixed(1)}`); return `M0,${H}L${p.join('L')}L${W},${H}Z`; };
-  const stars = s.alt < -6 ? Array.from({ length: 34 }, (_, i) => `<circle cx="${(i * 137.5) % W}" cy="${(i * 53.7) % 86 + 4}" r="${i % 3 ? .7 : 1.2}"/>`).join('') : '';
+  const stars = s.alt < -6 ? Array.from({ length: 34 }, (_, i) => `<circle ${i % 4 ? '' : `class="tw" style="animation-delay:-${i % 5}s" `}cx="${(i * 137.5) % W}" cy="${(i * 53.7) % 86 + 4}" r="${i % 3 ? .7 : 1.2}"/>`).join('') : '';
   return `<svg class="sky" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="gs" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${a}"/><stop offset=".8" stop-color="${b}"/></linearGradient><radialGradient id="gl"><stop stop-color="#fff3d6" stop-opacity=".9"/><stop offset=".25" stop-color="#ffe2ae" stop-opacity=".45"/><stop offset="1" stop-color="#ffd59a" stop-opacity="0"/></radialGradient></defs>
     <rect width="${W}" height="${H}" fill="url(#gs)"/><g fill="#fff" opacity=".8">${stars}</g>${s.alt > -5 ? `<circle cx="${sx.toFixed(0)}" cy="${sy.toFixed(0)}" r="80" fill="url(#gl)"/><circle cx="${sx.toFixed(0)}" cy="${sy.toFixed(0)}" r="9" fill="#fff8e6"/>` : ''}
-    ${rows.map((r, i) => [r, i]).map(([r, i]) => `<path d="${path(r, i)}" fill="${mix(far, near, i / 2)}"/>`).join('')}</svg>`;
+    ${rows.map((r, i) => [r, i]).map(([r, i]) => `<path d="${path(r, i)}" fill="${mix(far, near, i / 2)}"/>`).join('')}${live(t, kind, day)}</svg>`;
 }
+// Żywe dodatki: gondolki na linie, chmury i padający śnieg, gdy taka jest pogoda. Ujemne opóźnienie trzyma ciągłość po przerysowaniu.
+const live = (t, kind, day) => {
+  const at = (s, k = 0) => `style="animation-delay:-${((t / 1000 + k) % s).toFixed(1)}s"`, ink = mix('#8fa3bd', '#1f2f45', day), cab = k => `<g class="gd" ${at(26, k)}><path d="M0 0v5" stroke="${ink}" stroke-width="1.2"/><rect x="-6" y="5" width="12" height="10" rx="3" fill="var(--me)"/><rect x="-4" y="7" width="8" height="4" rx="1" fill="#eaf4fb"/></g>`, wet = /śnieg/.test(kind), grey = /chmur|pochm|śnieg|deszcz|burza|mgła/.test(kind);
+  const cloud = (y, s, k) => `<g class="cl" ${at(70, k)}><path transform="translate(0 ${y}) scale(${s})" d="M12 26a11 11 0 0 1 1-22 17 17 0 0 1 32-3 13 13 0 0 1 17 25Z" fill="#fff" opacity="${(.25 + day * .4).toFixed(2)}"/></g>`;
+  return `${grey ? cloud(58, .9, 0) + cloud(80, .6, 31) + cloud(46, .7, 52) : ''}<path d="M-16 151 416 88" stroke="${ink}" stroke-width="1" fill="none" opacity=".7"/>${cab(0)}${cab(13)}${wet ? `<g class="fl" ${at(7)} fill="#fff">${Array.from({ length: 60 }, (_, i) => `<circle cx="${(i * 71.3) % 430}" cy="${(i * 53.9) % 190}" r="${1 + i % 3 * .5}"/><circle cx="${(i * 71.3) % 430}" cy="${(i * 53.9) % 190 + 190}" r="${1 + i % 3 * .5}"/>`).join('')}</g>` : ''}`;
+};
 export const isDark = e => sun(Date.now(), e.origin[1], e.origin[0]).alt < -3;
 
 // --- pogoda na szczycie (Open-Meteo)

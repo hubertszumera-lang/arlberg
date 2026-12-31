@@ -11,8 +11,8 @@ xcrun simctl privacy "$D" grant location $B
 xcrun simctl location "$D" set "$(head -1 trasa.txt)"
 # Losowy, jednorazowy znajomy: sprawdzamy, czy pozycja wysyła się także w tle.
 DB=$(sed -n "s/.*?? '\(https[^']*\)').*/\1/p" ../js/serwer.js); id() { python3 -c "import secrets;print(secrets.token_urlsafe(16))"; }
-U=$(id); W=$(id); K=$(python3 -c "import secrets,base64;print(base64.b64encode(secrets.token_bytes(16)).decode())")
-xcrun simctl launch "$D" $B -autotest -beam "$DB/.json?print=silent" "$U" "$W" "$K" -icon gogle-lod
+U=$(id); W=$(id); K=$(id)
+xcrun simctl launch "$D" $B -autotest -beam "$U" "$W" "$K" -icon gogle-lod
 C=$(xcrun simctl get_app_container "$D" $B data)/Documents
 # Symulator bywa bardzo wolny: czekamy, aż nagrywanie naprawdę ruszy.
 for i in $(seq 80); do [ -s "$C/slad.jsonl" ] && break; sleep 3; done
@@ -35,15 +35,20 @@ echo "Ekran po powrocie:"; cat wynik/ekran-po.txt; echo
 WROCILA=nie; for i in $(seq 40); do if grep -qE "[0-9]+ (km/h|mph).*(Pause|Pauza)" "$C/ekran.txt" && ! grep -qE "distance 0 m|dystans 0 m" "$C/ekran.txt"; then WROCILA=tak; break; fi; sleep 3; done
 echo "POWRÓT: jazda na ekranie: $WROCILA, po ok. $((12+i*3)) s"; cat "$C/ekran.txt"; echo; cp "$C/ekran.txt" wynik/ekran-koniec.txt
 curl -s -m 15 -X PATCH "$DB/.json?print=silent" -d "{\"w/$U\":{\"k\":\"$W\",\"t\":{\".sv\":\"timestamp\"}},\"p/$U\":null}" || true
+# Link zaproszenia otwarty w aplikacji (tylko informacja w dzienniku).
+Z=$(python3 -c "import os,base64;b=lambda x:base64.urlsafe_b64encode(x).decode().rstrip('=');print('z='+b(os.urandom(32)+bytes([4])+os.urandom(64))+'.'+b('Ania'.encode()))")
+xcrun simctl openurl "$D" "arlberg-app://z#$Z" || true; sleep 12; grep -qE "Ania (invites|zaprasza)" "$C/ekran.txt" && echo "LINK: zaproszenie otwarte w aplikacji" || { echo "LINK: brak okna zaproszenia"; cut -c1-600 "$C/ekran.txt"; }
+xcrun simctl io "$D" screenshot wynik/4.png || true
+echo "W tle: $(grep -oE 'strona wczytana [0-9]+ s temu' wynik/ekran-w-tle.txt || true)"
 cat "$C/ikona.txt" || echo "ikona: brak"; echo; ls ds/Build/Products/Debug-iphonesimulator/Arlberg.app | grep -c "@3x" || true
 python3 -c "import plistlib;d=plistlib.load(open('ds/Build/Products/Debug-iphonesimulator/Arlberg.app/Info.plist','rb'))['CFBundleIcons'];print('IKONY',list(d),len(d.get('CFBundleAlternateIcons',{})))"
 echo "ZNAJOMI klucz $K"; echo "ZNAJOMI $P1"; echo "ZNAJOMI $P2"
-python3 - "$P1" "$P2" "$OD" <<'P'
+BLAD=0; python3 - "$P1" "$P2" "$OD" <<'P' || BLAD=1
 import json,sys
 a,b=[json.loads(x or 'null') or {} for x in sys.argv[1:3]]; od=int(sys.argv[3])*1000
 ok=a.get('t',0)>od and b.get('t',0)>a['t']; print('ZNAJOMI:', 'pozycja wysyła się w tle' if ok else 'pozycja NIE wysyła się w tle'); sys.exit(not ok)
 P
-python3 - $OD $DO <<'P'
+python3 - $OD $DO <<'P' || BLAD=1
 import json,sys
 a,b=int(sys.argv[1])*1000+10000,int(sys.argv[2])*1000
 t=[json.loads(l)[0] for l in open('wynik/slad.jsonl')]
@@ -51,4 +56,4 @@ n=sum(a<x<b for x in t)
 print(f"WYNIK: {n} punktów zapisanych w tle, razem {len(t)}")
 sys.exit(n<60)
 P
-[ "$WROCILA" = tak ]
+[ "$WROCILA" = tak ] && [ $BLAD = 0 ]

@@ -14,7 +14,13 @@ const tx = async (stores, mode, fn) => {
   const t = (await open()).transaction(stores, mode), done = new Promise((ok, no) => { t.oncomplete = ok; t.onerror = t.onabort = () => no(t.error); });
   const out = await fn(t); await done; return out;
 };
-export const days = () => tx('days', 'readonly', t => req(t.objectStore('days').getAll())).then(a => a.sort((x, y) => y.start - x.start));
+const everyDay = () => tx('days', 'readonly', t => req(t.objectStore('days').getAll())).then(a => a.sort((x, y) => y.start - x.start));
+export const days = () => everyDay().then(a => a.filter(d => !d.trash));
+// Kosz: dzień zostaje w bazie ze śladem i zdjęciami, ma tylko datę usunięcia.
+export const trash = () => everyDay().then(a => a.filter(d => d.trash).sort((x, y) => y.trash - x.trash));
+const patch = (id, f) => tx('days', 'readwrite', async t => { const s = t.objectStore('days'), d = await req(s.get(id)); if (d) { f(d); s.put(d); } });
+export const toTrash = id => patch(id, d => { d.trash = Date.now(); });
+export const restore = id => patch(id, d => { delete d.trash; d.mod = Date.now(); });
 export const saveDay = d => tx('days', 'readwrite', t => req(t.objectStore('days').put(d)));
 export const addPoints = (day, pts) => tx('chunks', 'readwrite', t => req(t.objectStore('chunks').add({ day, pts })));
 export const points = id => tx('chunks', 'readonly', t => req(t.objectStore('chunks').index('day').getAll(id))).then(a => a.flatMap(c => c.pts).sort((x, y) => x.t - y.t));

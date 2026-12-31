@@ -5,6 +5,7 @@ import { profile } from './profile.js';
 import { native, fromNative } from './native.js';
 import { replay } from './replay.js';
 import { card } from './share.js';
+import { enter, snow, spin, mood } from './anim.js';
 import { skyCard, sun, nextSun, weather, glow, unlock, beep, say } from './scene.js';
 import * as reg from './region.js';
 import * as pals from './friends.js';
@@ -24,7 +25,6 @@ import * as together from './together.js';
 import * as cloud from './cloud.js';
 import { crop, isPic } from './photo.js';
 import { panel } from './panel.js';
-import * as opinion from './opinion.js';
 import * as store from './store.js';
 import { S, set as setOpt, reset, onChange, FORM, all as allOpts, DEF } from './settings.js';
 import { t, plu, speech, locale, statics } from './i18n.js';
@@ -45,7 +45,7 @@ const anal = (raw, e, day) => analyze(raw, { ...(e ?? {}), kind: down(day) ? 'do
 
 // --- wygląd i ustawienia
 function dress() {
-  root.dataset.theme = S.theme === 'auto' ? night.matches ? 'dark' : 'light' : S.theme; root.toggleAttribute('data-big', S.big); root.toggleAttribute('data-glass', S.glass);
+  root.dataset.theme = S.theme === 'auto' ? night.matches ? 'dark' : 'light' : S.theme; root.toggleAttribute('data-big', S.big); root.style.setProperty('--f', S.font); mood(); root.toggleAttribute('data-glass', S.glass);
   const dark = root.dataset.theme === 'dark', css = accentVars(S.accent, dark); for (const k in css) root.style.setProperty(k, css[k]); try { localStorage.setItem(`arlberg.kolor.${root.dataset.theme}`, Object.entries(css).map(x => x.join(':')).join(';')); } catch { /* tryb prywatny */ }
   document.querySelector('meta[name=theme-color]').content = dark ? '#10181f' : '#eef4f8'; native?.('theme', { dark }).catch(() => {});
   M.theme(); legend(); P?.redraw();
@@ -57,9 +57,9 @@ function setIcon(tell) {
 }
 function legend() { const s = look().s, k = steps(); $('legend').innerHTML = `${s.map((c, i) => `<span><i style="background:${c}"></i>${i < k.length ? `${i ? k[i - 1] : 0}–${k[i]}` : `${k.at(-1)}+`}</span>`).join('')}${U.v}`; $('legend').setAttribute('aria-label', t('Kolory prędkości w {0}', U.v)); }
 const shown = on => { $('legend').hidden = !on; };
-night.addEventListener('change', dress);
+night.addEventListener('change', dress); for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, e => e.preventDefault(), { passive: false }); // Safari: szczypanie powiększa samą mapę
 onChange((k, v) => {
-  if (['theme', 'accent', 'big', 'glass'].includes(k)) dress(); if (k === 'icon' || k === 'iconColor') setIcon(true); if (k === 'navVoice') G.revoice(); if (k === 'unit' || k === 'lang') G.retitle(); if (['contours', 'names', 'ground', 'relief', 'sun'].includes(k)) M.options();
+  if (['theme', 'accent', 'big', 'glass', 'font'].includes(k)) dress(); if (k === 'saver') mood(); if (k === 'icon' || k === 'iconColor') setIcon(true); if (k === 'navVoice') G.revoice(); if (k === 'unit' || k === 'lang') G.retitle(); if (['contours', 'names', 'ground', 'relief', 'sun'].includes(k)) M.options();
   if (k === 'lang') { gateway.repaint(); statics(); legend(); show('set'); }
   if (k === 'unit') { legend(); M.track(view ?? rec?.res ?? null); } if (k === 'ambient') { glow(null); if (v) { glow(12); setTimeout(() => { if (tab === 'set') glow(null); }, 2200); } }
   if (k === 'awake' && rec) wake(v); if (k === 'voice' && v) { unlock(); say(t('Zjazd pierwszy. Dobra robota.'), speech()); }
@@ -74,14 +74,17 @@ let loaded = use(S.region);
 const envFor = day => reg.env(day.region ?? 'arlberg').catch(() => reg.env('arlberg'));
 
 // --- zakładki
+const ORDER = [...document.querySelectorAll('nav [data-tab]')].map(b => b.dataset.tab);
 function show(to) {
-  closePlay(); closeSun(); if (to !== 'day') noShots(); if (G.card) G.close(); tab = to; queueMicrotask(drawMarks); for (const s of ['ride', 'day', 'goals', 'hist', 'pals', 'set']) { $(s).hidden = s !== to; $(s).scrollTop = 0; } glow(null);
+  closePlay(); closeSun(); if (to !== 'day') noShots(); if (G.card) G.close(); const from = ORDER.indexOf(tab), go = ORDER.indexOf(to), same = tab === to; tab = to; queueMicrotask(drawMarks); for (const s of ['ride', 'day', 'goals', 'hist', 'pals', 'set']) { $(s).hidden = s !== to; $(s).scrollTop = 0; } glow(null);
   document.querySelectorAll('nav button').forEach(b => b.dataset.tab === to ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   if (to !== 'hist') M.got(null);
   if (to === 'ride') { M.focus(null); drawRide(); if (rec) use(rec.day.region, false); M.track(rec?.res ?? null); shown(rec?.res?.segs.length); if (here) M.me(here, true); else M.me(null); }
   if (to === 'day') drawDay(true); if (to === 'hist') drawHist(); if (to === 'goals') drawGoals(); if (to === 'pals') { drawPals(); tally().then(drawRank); syncPals(true); } for (const b of ['bSet', 'gSet']) $(b).setAttribute('aria-pressed', to === 'set'); if (to === 'set') drawSet();
+  const nv = document.querySelector('nav'), vis = [...nv.children].filter(b => !b.hidden); nv.style.setProperty('--n', vis.length); const i = vis.findIndex(b => b.dataset.tab === to); if (i >= 0) nv.style.setProperty('--i', i);
+  if (!same && !(rec && to === 'ride')) enter($(to), from < 0 || go < 0 ? 0 : go > from ? 26 : -26);
 }
-document.querySelector('nav').onclick = e => { const to = e.target.closest('[data-tab]')?.dataset.tab; if (to) { Pn.open(); show(to); } };
+document.querySelector('nav').onclick = e => { const to = e.target.closest('[data-tab]')?.dataset.tab; if (to) { if (native) buzz(); Pn.open(); show(to); } };
 // --- panel: sam pasek, pół ekranu albo cała strona
 const Pn = panel($('sheet'), { wide, change: s => { setTimeout(() => { if (!P && s !== 'full') M.map.easeTo({ padding: pad(), duration: 250 }); }, 330); speedo(); } }), setUp = on => Pn.set(on ? 'full' : 'half');
 // Prędkość na mapie, gdy panel jest schowany.
@@ -93,7 +96,7 @@ const G = guide({ $, M, env: () => env, here: () => rec?.last ?? here, badge, to
 // --- jazda
 function sky() {
   if (!env) return `<div class="hero"></div>`; const n = nextSun(Date.now(), env.origin[1], env.origin[0]), left = n && Math.round((n.t - Date.now()) / 60000);
-  return `<button class="hero" data-a="wx" aria-label="${t('Pogoda godzina po godzinie')}">${skyCard(env, Date.now())}<span class="a"><span><b class="nm">${esc(env.name)}</b>${n ? `<span class="s">${n.set ? t('Zachód {0}, za {1}', hm(n.t), left < 60 ? `${left} min` : `${Math.floor(left / 60)} h ${left % 60} min`) : t('Wschód {0}', hm(n.t))}</span>` : ''}</span>${wx ? `<span class="t"><b>${num(S.unit === 'mi' ? wx.temp * 1.8 + 32 : wx.temp).replace('-', '−')}°</b>${t(wx.kind)}<br>${alt(wx.top)} ${U.h}</span>` : ''}</span><span class="more">${wx?.fresh >= 1 ? `${t('świeży śnieg {0} cm', num(wx.fresh))}` : t('Pogoda na cały dzień')} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></button>`;
+  return `<button class="hero" data-a="wx" aria-label="${t('Pogoda godzina po godzinie')}">${skyCard(env, Date.now(), wx?.kind)}<span class="a"><span><b class="nm">${esc(env.name)}</b>${n ? `<span class="s">${n.set ? t('Zachód {0}, za {1}', hm(n.t), left < 60 ? `${left} min` : `${Math.floor(left / 60)} h ${left % 60} min`) : t('Wschód {0}', hm(n.t))}</span>` : ''}</span>${wx ? `<span class="t"><b>${num(S.unit === 'mi' ? wx.temp * 1.8 + 32 : wx.temp).replace('-', '−')}°</b>${t(wx.kind)}<br>${alt(wx.top)} ${U.h}</span>` : ''}</span><span class="more">${wx?.fresh >= 1 ? `${t('świeży śnieg {0} cm', num(wx.fresh))}` : t('Pogoda na cały dzień')} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></button>`;
 }
 // Cele dnia pod wynikami: z zapisanych dni i trwającej jazdy.
 let saved = []; const reload = async () => saved = (await store.days().catch(() => [])).filter(d => !d.open && d.stats), withNow = () => rec?.res ? [{ start: rec.day.start, stats: rec.res.stats, spots: [], sport: rec.day.sport }, ...saved] : saved;
@@ -217,14 +220,13 @@ async function stop() {
   G.stop(); const before = new Set((await reload()).flatMap(d => (d.spots ?? []).map(badges.keyOf))), res = anal(r.all, e, r.day), day = { ...r.day, open: false, end: r.all.at(-1).t, stats: res.stats, got: gotOf(res) }; day.spots = !down(day) ? [] : await Promise.race([badges.spotsOf(res, e), new Promise((_, no) => setTimeout(no, 4000))]).catch(() => undefined);
   await store.saveDay(day).catch(() => toast('Nie udało się zapisać dnia.')); dim(); await use(day.region, false); view = { day, raw: r.all, ...res }; show('day'); after(day, (day.spots ?? []).filter(x => !before.has(badges.keyOf(x))));
 }
-// Po jeździe po kolei: nowa odznaka, opis, prośba o opinię.
+// Po jeździe po kolei: nowa odznaka, potem opis.
 const closed = () => new Promise(ok => $('msg').addEventListener('close', () => setTimeout(ok, 250), { once: true }));
 async function after(day, fresh) {
   sync(); if (native && S.photos) findPhotos(false);
   await new Promise(ok => setTimeout(ok, 900)); const free = () => !rec && tab === 'day' && view?.day.id === day.id && !document.querySelector('dialog[open]');
-  if (fresh.length && free()) { dialog(`<div class="won">${fresh.map(x => badges.medal(x)).join('')}<h1>${fresh.length > 1 ? t('Nowe odznaki') : t('Nowa odznaka')}</h1><p>${fresh.map(x => `${badges.flag(x.cc)} ${esc(x.name)}`).join('<br>')}</p></div><button class="big" data-a="x">${t('Super')}</button>`); await closed(); }
+  if (fresh.length && free()) { dialog(`<div class="won">${fresh.map(x => badges.medal(x)).join('')}<h1>${fresh.length > 1 ? t('Nowe odznaki') : t('Nowa odznaka')}</h1><p>${fresh.map(x => `${badges.flag(x.cc)} ${esc(x.name)}`).join('<br>')}</p></div><button class="big" data-a="x">${t('Super')}</button>`); snow($('msg')); buzz(); await closed(); }
   const real = day.stats.runs || day.stats.dist > 300; if (S.note && !day.note && real && free()) { askNote(true); await closed(); }
-  if (real && opinion.due() && free()) askOpinion(true);
 }
 function askNote(auto) {
   const d = view.day; dialog(`<h1>${auto ? t('Jak było?') : t('Opis dnia')}</h1><textarea id="nText" maxlength="2000" rows="5" placeholder="${t('Warunki, z kim, co się udało…')}" aria-label="${t('Opis dnia')}">${esc(d.note ?? '')}</textarea><button class="big" data-a="s">${t('Zapisz')}</button><div class="row"><button data-a="x">${auto ? t('Pomiń') : t('Anuluj')}</button></div>${auto ? `<p class="mut fine">${t('To pytanie wyłączysz w ustawieniach.')}</p>` : ''}`,
@@ -322,7 +324,17 @@ async function openDay(d) {
   await loaded; const e = await use(d.region ?? 'arlberg', false), raw = await store.points(d.id); view = { day: d, raw, ...anal(raw, e, d) };
   if (!d.got) { d.got = gotOf(view); store.saveDay(d).catch(() => {}); } show('day');
 }
-function askDel() { const d = view.day; dialog(`<h1>${t('Usunąć ten dzień?')}</h1><p>${t('Tego nie da się cofnąć.')}</p><div class="row"><button data-a="n">${t('Zostaw')}</button><button data-a="y" class="bad">${t('Usuń')}</button></div>`, { y: async () => { await photos.clear(d).catch(() => {}); await store.removeDay(d.id); cloud.forget(d.id); sync(); view = null; M.focus(null); M.track(null); show('hist'); } }); }
+function askDel() { const d = view.day; dialog(`<h1>${t('Usunąć ten dzień?')}</h1><p>${t('Trafi do kosza w Historii. Przez {0} dni możesz go przywrócić.', KEEP)}</p><div class="row"><button data-a="n">${t('Zostaw')}</button><button data-a="y" class="bad">${t('Usuń')}</button></div>`, { y: async () => { await store.toTrash(d.id); cloud.forget(d.id); sync(); view = null; M.focus(null); M.track(null); show('hist'); toast('Dzień jest w koszu.'); } }); }
+// Kosz: przywracanie i usuwanie na zawsze. Po 30 dniach dni znikają same.
+const KEEP = 30, burn = async d => { await photos.clear(d).catch(() => {}); await store.removeDay(d.id); };
+const sweep = async () => { for (const d of await store.trash()) if (Date.now() - d.trash > KEEP * 864e5) await burn(d); };
+async function openTrash() {
+  const L = await store.trash(), left = d => Math.max(1, Math.ceil(KEEP - (Date.now() - d.trash) / 864e5)), again = async () => { drawHist(); if ((await store.trash()).length) openTrash(); }, acts = {};
+  const sure = (n, f) => dialog(`<h1>${t('Usunąć na zawsze?')}</h1><p>${n} ${t('Tego nie da się cofnąć.')}</p><div class="row"><button data-a="n">${t('Zostaw')}</button><button data-a="y" class="bad">${t('Usuń')}</button></div>`, { n: openTrash, y: async () => { await f(); again(); } });
+  L.forEach((d, i) => { acts[`r${i}`] = async () => { cloud.unforget(d.id); await store.restore(d.id); toast('Dzień wrócił do Historii.'); sync(); again(); }; acts[`d${i}`] = () => sure(`${esc(date(d.start))}.`, () => burn(d)); });
+  acts.all = () => sure(t('Dni w koszu: {0}.', L.length), async () => { for (const d of L) await burn(d); });
+  dialog(`<h1>${t('Kosz')}</h1><ul class="trash">${L.map((d, i) => `<li><b>${esc(date(d.start))}</b><small>${line(d)}</small><small>${t('Zniknie za {0}', `${left(d)} ${plu(left(d), 'dzień')}`)}</small><div class="row"><button data-a="r${i}" class="tint">${t('Przywróć')}</button><button data-a="d${i}" class="bad">${t('Usuń na zawsze')}</button></div></li>`).join('')}</ul><div class="row">${L.length > 1 ? `<button data-a="all" class="bad">${t('Opróżnij kosz')}</button>` : ''}<button data-a="x">${t('Zamknij')}</button></div>`, acts);
+}
 async function exportGPX() {
   const d = view.day, day = new Date(d.start), iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
   await send(new File([toGPX(view.raw, `${env?.name ?? 'Narty'} ${iso}`)], `narty-${iso}.gpx`, { type: 'application/gpx+xml' }));
@@ -354,9 +366,9 @@ const sfmt = (k, v) => !Number.isFinite(v) ? '–' : k === 'max' || k === 'avg' 
 const shortDate = x => new Date(x).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: '2-digit' });
 let hTab = 'days', cA = null, cB = 'mean', met = 'max', bar = -1;
 async function drawHist() {
-  const el = $('hist'), d = await reload(); M.track(null); shown(false); M.got(null);
-  if (!d.length) { el.innerHTML = `<h1>${t('Historia')}</h1><p class="mut">${t('Tu pojawią się zapisane dni, porównania i odznaki.')}</p><div class="row"><button data-a="demo">${t('Zobacz przykładowy dzień')}</button></div>`; return; }
-  el.innerHTML = `<h1>${t('Historia')}</h1>${tabs('hTab', hTab, [['days', 'Dni'], ['cmp', 'Porównaj'], ['got', 'Odznaki'], ['world', 'Świat']])}<div id="hBody"></div>`; ({ days: histDays, cmp: histCmp, got: histGot, world: histWorld })[hTab](d);
+  const el = $('hist'), d = await reload(), bin = (await store.trash().catch(() => [])).length; M.track(null); shown(false); M.got(null); const can = bin ? `<div class="links"><button data-bin="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>${t('Kosz')} (${bin})</button></div>` : '';
+  if (!d.length) { el.innerHTML = `<h1>${t('Historia')}</h1><p class="mut">${t('Tu pojawią się zapisane dni, porównania i odznaki.')}</p><div class="row"><button data-a="demo">${t('Zobacz przykładowy dzień')}</button></div>${can}`; return; }
+  el.innerHTML = `<h1>${t('Historia')}</h1>${tabs('hTab', hTab, [['days', 'Dni'], ['cmp', 'Porównaj'], ['got', 'Odznaki'], ['world', 'Świat']])}<div id="hBody"></div>${hTab === 'days' ? can : ''}`; ({ days: histDays, cmp: histCmp, got: histGot, world: histWorld })[hTab](d);
 }
 const line = x => down(x) ? `${x.stats.runs} ${runs(x.stats.runs)}, ${alt(x.stats.drop)} ${U.h} ${t('w dół')}` : `${km(x.stats.dist)}, ${alt(x.stats.up ?? 0)} ${U.h} ${t('w górę')}`;
 let stopW = null; async function openWrap(kind) {
@@ -404,8 +416,8 @@ async function histGot(all0) {
     ${got.length ? `<div class="col">${got.map(k => badge(all.get(k))).join('')}</div><p class="mut fine">${t('Zdobyte trasy świecą na mapie na żółto.')}</p>` : `<p class="mut">${t('Przejedź trasę z numerem lub nazwą, a pojawi się tutaj.')}</p>`}`;
   M.got(got.flatMap(k => all.get(k).ids)); if (got.length) M.home();
 }
-$('hist').onclick = e => { if (e.target.closest('[data-a=demo]')) return demo(); { const w = e.target.closest('[data-w]'); if (w) return openWorld(w.closest('li') ? +w.dataset.w : null); } const wr = e.target.closest('[data-wr]')?.dataset.wr; if (wr) return openWrap(wr); const b = e.target.closest('[data-bar]'); if (b) { bar = +b.dataset.bar; const y = $('hist').scrollTop; histCmp(saved); $('hist').scrollTop = y; return; } const x = saved.find(x => x.id === e.target.closest('[data-id]')?.dataset.id); if (x) openDay(x); };
-$('hist').onchange = e => { const n = e.target.name, v = e.target.value, y = $('hist').scrollTop; if (n === 'hTab') { hTab = v; return drawHist(); } if (n === 'met') { met = v; bar = -1; } if (n === 'hs') { hs = v; bar = -1; cA = null; } if (n === 'cA') cA = v; if (n === 'cB') cB = v; histCmp(saved); $('hist').scrollTop = y; if (n === 'met') $('hist').querySelector('.chips :checked').parentNode.scrollIntoView({ inline: 'center', block: 'nearest' }); };
+$('hist').onclick = e => { if (e.target.closest('[data-a=demo]')) return demo(); if (e.target.closest('[data-bin]')) return openTrash(); const md = e.target.closest('.medals li'); if (md) return spin(md.querySelector('svg')); { const w = e.target.closest('[data-w]'); if (w) return openWorld(w.closest('li') ? +w.dataset.w : null); } const wr = e.target.closest('[data-wr]')?.dataset.wr; if (wr) return openWrap(wr); const b = e.target.closest('[data-bar]'); if (b) { bar = +b.dataset.bar; const y = $('hist').scrollTop; histCmp(saved); $('hist').scrollTop = y; return; } const x = saved.find(x => x.id === e.target.closest('[data-id]')?.dataset.id); if (x) openDay(x); };
+$('hist').onchange = e => { const n = e.target.name, v = e.target.value, y = $('hist').scrollTop; if (n === 'hTab') { hTab = v; enter($('hist'), 0, 'inb'); return drawHist(); } if (n === 'met' || n === 'hs') enter($('hist'), 0, 'inb'); if (n === 'met') { met = v; bar = -1; } if (n === 'hs') { hs = v; bar = -1; cA = null; } if (n === 'cA') cA = v; if (n === 'cB') cB = v; histCmp(saved); $('hist').scrollTop = y; if (n === 'met') $('hist').querySelector('.chips :checked').parentNode.scrollIntoView({ inline: 'center', block: 'nearest' }); };
 
 // --- cele
 async function drawGoals() {
@@ -445,14 +457,14 @@ function drawSet() {
     return `<fieldset class="opt"><span>${t(o.n)}${o.k === 'limit' ? ` (${U.v})` : ''}${d}</span><div class="seg">${o.o.map(([x, n], i) => `<label><input type="radio" name="s-${o.k}" data-k="${o.k}" data-n="${i}" aria-label="${t(o.n)}: ${t(n)}" ${x === v ? 'checked' : ''}><span>${t(n)}</span></label>`).join('')}</div></fieldset>`;
   };
   $('set').innerHTML = `<h1>${t('Ustawienia')}</h1><div id="acc"></div><div class="groups">${FORM.map(([h, a], i) => `<details data-g="${i}" ${openSet.has(String(i)) ? 'open' : ''}><summary>${t(h)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary>${a.map(row).join('')}</details>`).join('')}</div>
-    ${opinion.on ? `<h2>${t('Opinia')}</h2><div class="row"><button data-a="rate">${t('Oceń aplikację')}</button></div>` : ''}<h2>${t('Dane')}</h2><p class="mut" id="used">${t('Wszystko jest zapisane tylko w tym telefonie.')}</p><div class="row"><button data-a="regs">${t('Rejony')}</button>${pals.on ? `<button data-a="pals">${t('Znajomi')}</button>` : ''}<button data-a="save">${t('Zapisz kopię')}</button><button data-a="load">${t('Wczytaj kopię')}</button></div><div class="row"><button data-a="reset">${t('Domyślne ustawienia')}</button><button data-a="wipe" class="bad">${t('Usuń wszystko')}</button></div>`;
+    <h2>${t('Dane')}</h2><p class="mut" id="used">${t('Wszystko jest zapisane tylko w tym telefonie.')}</p><div class="row"><button data-a="regs">${t('Rejony')}</button>${pals.on ? `<button data-a="pals">${t('Znajomi')}</button>` : ''}<button data-a="save">${t('Zapisz kopię')}</button><button data-a="load">${t('Wczytaj kopię')}</button></div><div class="row"><button data-a="reset">${t('Domyślne ustawienia')}</button><button data-a="wipe" class="bad">${t('Usuń wszystko')}</button></div>`;
   accCard(); $('set').querySelectorAll('details').forEach(x => x.ontoggle = () => openSet[x.open ? 'add' : 'delete'](x.dataset.g));
   navigator.storage?.estimate?.().then(e => { if ($('used') && e.usage) $('used').textContent = t('Wszystko jest zapisane tylko w tym telefonie. Zajęte miejsce: {0} MB.', num(e.usage / 1e6)); }).catch(() => {});
 }
 $('set').onchange = e => { const k = e.target.dataset.k; if (!k) return; if (e.target.dataset.own || e.target.dataset.v) { setOpt(k, e.target.dataset.v ?? e.target.value); buzz(); const y = $('set').scrollTop; drawSet(); $('set').scrollTop = y; return; } const o = FORM.flatMap(f => f[1]).find(o => o.k === k); setOpt(k, o.t === 'sw' ? e.target.checked : o.t === 'tel' ? e.target.value.replace(/[^\d+ ]/g, '').trim() : o.o[+e.target.dataset.n][0]); buzz(); if (k === 'unit' || k === 'lang') { const y = $('set').scrollTop; drawSet(); $('set').scrollTop = y; } };
 $('set').onclick = e => ({
   regs: openRegs, save: backup, load: () => $('backFile').click(), reset: () => { reset(); drawSet(); toast('Przywrócono ustawienia domyślne.'); },
-  login: () => askLogin(), acc: account, pals: openPals, rate: () => askOpinion(false),
+  login: () => askLogin(), acc: account, pals: openPals,
   wipe: () => rec ? toast('Najpierw zakończ nagrywanie.') : dialog(`<h1>${t('Usunąć wszystko?')}</h1><p>${t('Znikną wszystkie dni, pobrane rejony i znajomi. Tego nie da się cofnąć.')}</p><div class="row"><button data-a="n">${t('Zostaw')}</button><button data-a="y" class="bad">${t('Usuń')}</button></div>`, { y: async () => { await cloud.logout(); cloud.fresh(); together.wipe(); await store.wipe(); goals.wipe(); await pals.wipe(); drawPals(); drawMarks(); view = null; await use('arlberg'); toast('Usunięto wszystkie dane.'); needLogin(); } }),
 })[e.target.closest('[data-a]')?.dataset.a]?.();
 async function backup() {
@@ -464,8 +476,8 @@ $('backFile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
     let o; try { o = JSON.parse(await f.text()); } catch { o = null; } if (o?.arlberg !== 'kopia' || !Array.isArray(o.days)) throw new Error('To nie jest kopia zapasowa z tej aplikacji.');
-    const have = new Set((await store.days()).map(d => d.id)); let n = 0;
-    for (const { pts, ...d } of o.days) { if (typeof d.id !== 'string' || have.has(d.id) || !Array.isArray(pts) || !Number.isFinite(d.start) || !d.stats) continue; const ok = pts.filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]) && Number.isFinite(p[2])).map(([t, lat, lon, acc, spd, alt]) => ({ t, lat, lon, acc, spd, alt })); if (ok.length < 2) continue; await store.addPoints(d.id, ok); await store.saveDay({ ...d, open: false, stats: anal(ok, await envFor(d), d).stats, got: null }); n++; }
+    const have = new Set((await store.days()).map(d => d.id)), bin = new Set((await store.trash()).map(d => d.id)); let n = 0;
+    for (const { pts, ...d } of o.days) { if (typeof d.id !== 'string' || have.has(d.id) || !Array.isArray(pts) || !Number.isFinite(d.start) || !d.stats) continue; if (bin.has(d.id)) { cloud.unforget(d.id); await store.restore(d.id); n++; continue; } const ok = pts.filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]) && Number.isFinite(p[2])).map(([t, lat, lon, acc, spd, alt]) => ({ t, lat, lon, acc, spd, alt })); if (ok.length < 2) continue; await store.addPoints(d.id, ok); await store.saveDay({ ...d, open: false, stats: anal(ok, await envFor(d), d).stats, got: null }); n++; }
     goals.load(o.goals); toast(n ? t('Wczytane dni: {0}', n) : 'Wszystkie dni z tej kopii już tu są.');
   } catch (err) { oops('Nie udało się wczytać', err); }
 };
@@ -564,17 +576,6 @@ function find() {
 $('q').oninput = find;
 $('found').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const x = hits[b.dataset.i]; $('search').close(); if (P) { closePlay(); drawDay(false); } follow = false; const way = G.choosing; if (tab !== 'ride') show('ride'); if (!way) setUp(false); M.focus(x.lines); const c = x.lines[0][0]; if (!G.choosing) return M.fit(x.lines.flat()); G.open({ lon: c[0], lat: c[1] }, [x.ref, x.name].filter(Boolean).join(' ')); };
 
-// --- opinia
-function askOpinion(auto) {
-  if (auto) opinion.later(); // zamknięcie okna bez wyboru też znaczy „później”
-  dialog(`<h1>${auto ? t('Jak Ci się jeździło z aplikacją?') : t('Oceń aplikację')}</h1><fieldset class="stars"><legend class="mut">${t('Wybierz liczbę gwiazdek.')}</legend>${[1, 2, 3, 4, 5].map(n => `<label><input type="radio" name="g" value="${n}" aria-label="${t('Gwiazdki: {0} z 5', n)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 2.85 5.9 6.450.9-4.7 4.5 1.15 6.4L12 17.4l-5.75 3.1 1.15-6.4-4.7-4.5 6.450-.9z"/></svg></label>`).join('')}</fieldset>
-    <textarea id="oText" maxlength="1000" rows="3" placeholder="${t('Co Ci się podoba, a co poprawić? (nieobowiązkowe)')}" aria-label="${t('Twój opis')}"></textarea><button class="big" data-a="s" id="oSend" disabled>${t('Wyślij opinię')}</button>
-    <div class="row"><button data-a="l">${auto ? t('Przypomnij później') : t('Anuluj')}</button>${auto ? `<button data-a="n">${t('Nie pytaj więcej')}</button>` : ''}</div><p class="mut">${t('Opinia trafi do twórcy aplikacji bez Twojego imienia i pozycji.')}</p>`,
-    { n: opinion.never, s: async () => { const g = +document.querySelector('.stars input:checked').value, r = await opinion.send(g, $('oText').value); toast(r === 'ok' ? 'Dziękuję za opinię!' : r === 'wait' ? 'Dziękuję! Opinia wyśle się, gdy będzie internet.' : 'Nie udało się wysłać opinii.'); } });
-  document.querySelector('.stars').onchange = () => { $('oSend').disabled = false; };
-}
-addEventListener('online', () => opinion.flush()); opinion.flush();
-
 // --- konto i kopia w chmurze
 const LOCAL = new Set(['region', 'ice', 'goal', 'backup']);
 const conf = { get: () => { const o = allOpts(); for (const k of LOCAL) delete o[k]; const s = pals.state(); return { opts: o, goals: goals.list(), name: s.name, pic: s.pic }; }, put: (o, first) => { if (!first) goals.wipe(); (o.goals ?? []).forEach(g => goals.add(g)); for (const k in o.opts ?? {}) if (k in DEF && !LOCAL.has(k) && typeof o.opts[k] === typeof DEF[k]) quietSet(k, o.opts[k]); if (o.name) pals.rename(o.name); if (typeof o.pic === 'string' && (o.pic === '' || isPic(o.pic)) && (o.pic || !first)) pals.setPic(o.pic); } };
@@ -592,7 +593,7 @@ function accCard() {
 }
 // Konto jest obowiązkowe: bez zalogowania ekran powitalny wraca przy każdym uruchomieniu. Wyjątki: brak internetu i trwające nagranie.
 const gateway = gate($('gate'), { name: { get: () => pals.state().name, set: n => { pals.rename(n); changed(); } }, done: () => welcome(), sos: () => $('bSos').onclick(), G: GG }), askLogin = () => gateway.open(false);
-const needLogin = () => { if (cloud.on && !cloud.user() && !rec) gateway.open(true); };
+const needLogin = async () => { if (!location.hash && $('msg').open && $('iName')) await new Promise(ok => $('msg').addEventListener('close', () => setTimeout(ok, 1200), { once: true })); if (cloud.on && !cloud.user() && !rec) gateway.open(true); }; // najpierw zaproszenie, potem konto
 async function welcome() {
   if (tab === 'set') accCard(); const go = () => { toast('Zalogowano.'); sync(true); }; if (!cloud.other() || !(await reload()).length) return go();
   dialog(`<h1>${t('Dodać dni z tego telefonu?')}</h1><p>${t('Na tym telefonie są dni zapisane przy innym koncie. Dodać je do konta {0}?', esc(cloud.user().email))}</p><button class="big" data-a="y">${t('Dodaj je')}</button><div class="row"><button data-a="n">${t('Wyloguj')}</button></div>`, { y: go, n: async () => { await cloud.logout(); accCard(); needLogin(); } });
@@ -664,7 +665,7 @@ function drawPals() {
   const me = `<div class="me-row"><label class="pic">${face(meCard(), 'xl')}<span class="cam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4Z"/><circle cx="12" cy="13" r="3.4"/></svg></span><input type="file" accept="image/*" id="pPic" aria-label="${t('Zdjęcie profilowe')}"></label><label><small>${t('Tak zobaczą Cię znajomi.')}</small><input id="pName" maxlength="24" autocomplete="given-name" placeholder="${t('Twoje imię')}" aria-label="${t('Twoje imię')}" value="${esc(s.name)}">${s.pic ? `<button class="tiny" data-a="nopic">${t('Usuń zdjęcie')}</button>` : ''}</label></div>
     <label class="opt r"><span>${t('Pokazuj mnie znajomym')}<small>${t('Tylko podczas nagrywania. Widzi to każdy, kto ma Twój link.')}</small></span><input class="sw" type="checkbox" role="switch" id="pLive" ${s.live ? 'checked' : ''}></label>
     <label class="opt r"><span>${t('Pokazuj też moje statystyki')}<small>${t('Dzień i sezon. Zostają widoczne po zakończeniu jazdy, pozycja znika.')}</small></span><input class="sw" type="checkbox" role="switch" id="pShare" ${s.stats ? 'checked' : ''} ${s.live ? '' : 'disabled'}></label>`;
-  $('pals').innerHTML = `<h1>${t('Znajomi')}</h1><div id="pRank"></div><h2>${t('Ekipa')}</h2><ul id="pFriends"></ul><button class="big" data-a="invite">${t('Zaproś znajomego')}</button><form id="pForm"><input id="pLink" placeholder="${t('Wklej link od znajomego')}" aria-label="${t('Wklej link od znajomego')}" autocomplete="off" autocapitalize="off"><button>${t('Dodaj')}</button></form>
+  $('pals').innerHTML = `<h1>${t('Znajomi')}</h1><div id="pRank"></div><h2>${t('Ekipa')}</h2><ul id="pFriends"></ul><button class="big" data-a="invite">${t('Zaproś znajomego')}</button>${native ? `<div class="row"><button data-a="scan">${t('Skanuj kod znajomego')}</button></div>` : ''}<form id="pForm"><input id="pLink" placeholder="${t('Wklej link od znajomego')}" aria-label="${t('Wklej link od znajomego')}" autocomplete="off" autocapitalize="off"><button>${t('Dodaj')}</button></form>
     <details class="mine" ${s.name && s.live && !drawPals.open ? '' : 'open'}><summary>${t('Mój profil')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary>${me}</details><p class="mut fine">${t('Pozycje są szyfrowane w telefonie, więc serwer nie wie, gdzie jesteście. Bez zasięgu zobaczysz ostatnie znane miejsce.')}</p>`; drawList(); drawRank();
 }
 function drawList() {
@@ -685,23 +686,43 @@ $('pals').addEventListener('submit', e => { e.preventDefault(); const f = pals.p
 $('pals').addEventListener('click', async e => {
   const b = e.target.closest('button')?.dataset; if (!b) return; 
   if (b.a === 'nopic') { e.preventDefault(); return setFace(''); }
-  if (b.a === 'invite' && named()) sendText(await pals.link(BASE()));
+  if (b.a === 'invite' && named()) invite(await pals.link(BASE()));
+  if (b.a === 'scan') scan();
   if (b.f) person(b.f);
   if (b.d) { const f = pals.state().friends.find(f => f.id === b.d); if (f) dialog(`<h1>${t('Usunąć {0}?', esc(f.name))}</h1><p>${t('Ta osoba przestanie widzieć Twoją pozycję, a Twój stary link przestanie działać.')}</p><div class="row"><button data-a="n">${t('Zostaw')}</button><button data-a="y" class="bad">${t('Usuń')}</button></div>`, { y: async () => { if (native) await native('live', { url: '' }).catch(() => {}); await pals.remove(b.d); if (rec && !rec.paused) beam(); else { await tally(); pals.end(); } drawMarks(); drawList(); } }); }
 });
+// Zaproszenie: kod QR na ekranie, wiadomość z gotowym linkiem albo inna aplikacja.
+async function qr(s) {
+  const { default: make } = await import('../vendor/qrcode.mjs'), q = make(0, 'L'); q.addData(s, 'Byte'); q.make(); const n = q.getModuleCount(); let d = '';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) { let w = 1; while (x + w < n && q.isDark(y, x + w)) w++; d += `M${x + 4} ${y + 4}h${w}v1h-${w}z`; x += w; }
+  return `<svg viewBox="0 0 ${n + 8} ${n + 8}" role="img" aria-label="${t('Kod QR z zaproszeniem')}" shape-rendering="crispEdges"><path d="${d}"/></svg>`;
+}
+async function invite(url) {
+  const code = await qr(url).catch(() => ''), text = `${t('Dodaj mnie do znajomych w aplikacji Arlberg:')} ${url}`, sms = native || matchMedia('(pointer:coarse)').matches, had = pals.state().friends.length;
+  dialog(`<h1>${t('Zaproś znajomego')}</h1>${code ? `<div class="qr">${code}</div><p class="mut qrh">${t('Znajomy skanuje kod aparatem telefonu.')}</p>` : ''}${sms ? `<button class="big" data-a="m">${t('Wyślij wiadomość')}</button>` : ''}<div class="row"><button data-a="o">${t('Inna aplikacja')}</button><button data-a="c">${t('Kopiuj link')}</button></div><div class="row"><button data-a="x">${t('Zamknij')}</button></div>`, {
+    m: async () => { if (!native) location.href = `sms:?&body=${encodeURIComponent(text)}`; else if (!await native('sms', { text }).catch(() => false)) sendText(url); }, o: () => sendText(url), c: () => copy(url) });
+  // Gdy znajomy zeskanuje kod, okno samo się zamyka.
+  const iv = setInterval(async () => { await syncPals(true); if (pals.state().friends.length > had && $('msgBody').querySelector('.qr')) $('msg').close(); }, 4000); $('msg').addEventListener('close', () => clearInterval(iv), { once: true });
+}
+async function scan() {
+  const s = await native('scan', { hint: t('Skieruj aparat na kod znajomego.'), close: t('Zamknij') }).catch(() => null); if (!s) return;
+  if (s === 'denied') return dialog(`<h1>${t('Brak dostępu do aparatu')}</h1><p>${t('Włącz aparat dla aplikacji w ustawieniach iPhone’a albo zeskanuj kod zwykłym aparatem.')}</p><button class="big" data-a="x">OK</button>`);
+  if (!invited(s)) toast('To nie jest kod znajomego.');
+}
 async function join(f) { const r = await pals.add(f); toast(r === 'self' ? 'To Twój własny link.' : r === 'known' ? 'Ta osoba już jest na liście.' : t('Dodano: {0}', f.name)); if ((tab === 'pals')) drawPals(); syncPals(true); }
 // Otwarcie linku zaproszenia
-function invited() {
-  const f = pals.on && pals.parse(location.hash); if (!f) return; const url = location.href; history.replaceState(null, '', location.pathname + location.search);
-  dialog(`<h1>${t('{0} zaprasza Cię do znajomych', esc(f.name))}</h1><p>${t('Zobaczycie się na mapie, gdy będziecie nagrywać i włączycie „Pokazuj mnie znajomym”.')}</p><label class="opt"><span>${t('Twoje imię')}</span><input id="iName" maxlength="24" value="${esc(pals.state().name)}"></label><button class="big" data-a="y">${t('Dodaj znajomego')}</button><div class="row"><button data-a="c">${t('Kopiuj link')}</button><button data-a="n">${t('Nie teraz')}</button></div><p class="mut">${t('Masz aplikację na ekranie początkowym? Skopiuj link i wklej go tam w Znajomych.')}</p>`,
-    { y: async () => { pals.rename($('iName').value); await openPals(); if (named()) join(f); else $('pLink').value = url; }, c: () => copy(url) });
+function invited(from) {
+  const f = pals.on && pals.parse(from ?? location.hash); if (!f) return false; const url = from ?? location.href; if (!from) history.replaceState(null, '', location.pathname + location.search); const ios = !native && /iPhone/.test(navigator.userAgent);
+  dialog(`<h1>${t('{0} zaprasza Cię do znajomych', esc(f.name))}</h1><p>${t('Zobaczycie się na mapie, gdy będziecie nagrywać i włączycie „Pokazuj mnie znajomym”.')}</p><label class="opt"><span>${t('Twoje imię')}</span><input id="iName" maxlength="24" value="${esc(pals.state().name)}"></label><button class="big" data-a="y">${t('Dodaj znajomego')}</button>${ios ? `<a class="big calm" data-a="i" href="arlberg-app://z#${esc(url.split('#')[1])}">${t('Otwórz w aplikacji Arlberg')}</a>` : ''}<div class="row">${native ? '' : `<button data-a="c">${t('Kopiuj link')}</button>`}<button data-a="n">${t('Nie teraz')}</button></div>${native ? '' : `<p class="mut">${t('Masz aplikację na ekranie początkowym? Skopiuj link i wklej go tam w Znajomych.')}</p>`}`,
+    { y: async () => { pals.rename($('iName').value); await openPals(); if (named()) join(f); else $('pLink').value = url; }, c: () => copy(url) }); return true;
 }
-addEventListener('hashchange', invited); document.querySelector('nav [data-tab=pals]').hidden = !pals.on; $('gSet').onclick = $('bSet').onclick = () => { Pn.open(); show(tab === 'set' ? 'ride' : 'set'); };
-$('bGo').onclick = () => { if (G.choosing) return G.close(); if (tab !== 'ride') show('ride'); closeSun(); follow = false; G.choose(); };
+const claim = async () => { const s = await native?.('link').catch(() => null); if (s) invited(s); }; addEventListener('arlberg-link', claim); // link otwarty w aplikacji na iPhonie
+addEventListener('hashchange', () => invited()); document.querySelector('nav [data-tab=pals]').hidden = !pals.on; $('gSet').onclick = $('bSet').onclick = () => { Pn.open(); show(tab === 'set' ? 'ride' : 'set'); };
+$('bGo').onclick = () => { if (G.on) return G.stop(); if (G.card) return G.close(); if (tab !== 'ride') show('ride'); closeSun(); follow = false; G.choose(); };
 
 // --- start
 if (S.goal) { goals.add({ m: 'drop', p: 'day', v: S.goal }); setOpt('goal', 0); } statics(); dress(); setIcon(false); M.options(); show('ride'); reload().then(() => { if (tab === 'ride') drawRide(); });
-let signing = Promise.resolve(); { let g = null; try { g = sessionStorage['arlberg.google']; delete sessionStorage['arlberg.google']; } catch { /* brak */ } if (g && cloud.on) signing = cloud.finish(g).then(u => { if (u) welcome(); }).catch(e => { gateway.open(true); gateway.say(e.message); }); else setTimeout(() => sync(), 2500); } invited(); syncPals(true);
+let signing = Promise.resolve(); { let g = null; try { g = sessionStorage['arlberg.google']; delete sessionStorage['arlberg.google']; } catch { /* brak */ } if (g && cloud.on) signing = cloud.finish(g).then(u => { if (u) welcome(); }).catch(e => { gateway.open(true); gateway.say(e.message); }); else setTimeout(() => sync(), 2500); } invited(); claim(); syncPals(true); sweep().catch(() => {});
 loaded.catch(() => toast('Nie udało się wczytać mapy. Sprawdź połączenie.'));
 async function resumeDay() {
   const st = native ? await native('state').catch(() => null) : null, a = await store.days(); let d = a.find(x => x.open && x.id === st?.id) ?? a.find(x => x.open);

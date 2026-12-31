@@ -3,6 +3,7 @@ import ActivityKit
 import AVFoundation
 import CoreLocation
 import CryptoKit
+import MessageUI
 import Photos
 import UIKit
 import WebKit
@@ -14,10 +15,16 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         guard let s = scene as? UIWindowScene else { return }
-        let w = UIWindow(windowScene: s)
-        w.rootViewController = WebController()
+        let w = UIWindow(windowScene: s), c = WebController()
+        c.link = options.urlContexts.first?.url.absoluteString
+        w.rootViewController = c
         w.makeKeyAndVisible()
         window = w
+    }
+    // Zaproszenie otwarte ze strony: arlberg-app://z#z=…
+    func scene(_ scene: UIScene, openURLContexts c: Set<UIOpenURLContext>) {
+        guard let u = c.first?.url, let w = window?.rootViewController as? WebController else { return }
+        w.open(u.absoluteString)
     }
 }
 
@@ -239,6 +246,52 @@ final class Beam {
     }
 }
 
+/// Aparat czytający kod QR znajomego. Oddaje treść kodu albo nil, gdy ktoś zamknie okno.
+final class Scanner: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
+    private let session = AVCaptureSession()
+    private let queue = DispatchQueue(label: "skaner")
+    private let hint: String, close: String
+    private var done: CheckedContinuation<String?, Never>?
+    private var preview: AVCaptureVideoPreviewLayer?
+
+    init(hint: String, close: String) { self.hint = hint; self.close = close; super.init(nibName: nil, bundle: nil) }
+    required init?(coder: NSCoder) { return nil }
+    func result() async -> String? { await withCheckedContinuation { done = $0 } }
+    private func finish(_ s: String?) { done?.resume(returning: s); done = nil }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .black
+        let out = AVCaptureMetadataOutput()
+        if let c = AVCaptureDevice.default(for: .video), let i = try? AVCaptureDeviceInput(device: c), session.canAddInput(i), session.canAddOutput(out) {
+            session.addInput(i); session.addOutput(out)
+            out.setMetadataObjectsDelegate(self, queue: .main)
+            if out.availableMetadataObjectTypes.contains(.qr) { out.metadataObjectTypes = [.qr] }
+            let p = AVCaptureVideoPreviewLayer(session: session)
+            p.videoGravity = .resizeAspectFill; view.layer.addSublayer(p); preview = p
+            queue.async { [session] in session.startRunning() }
+        }
+        let l = UILabel(), b = UIButton(type: .system)
+        l.text = hint; l.textColor = .white; l.numberOfLines = 0; l.textAlignment = .center; l.font = .preferredFont(forTextStyle: .headline)
+        b.setTitle(close, for: .normal); b.setTitleColor(.black, for: .normal); b.titleLabel?.font = .preferredFont(forTextStyle: .headline)
+        b.backgroundColor = .white; b.layer.cornerRadius = 25
+        b.addAction(UIAction { [weak self] _ in self?.dismiss(animated: true) }, for: .touchUpInside)
+        for v in [l, b] { v.translatesAutoresizingMaskIntoConstraints = false; view.addSubview(v) }
+        let g = view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            l.topAnchor.constraint(equalTo: g.topAnchor, constant: 28), l.leadingAnchor.constraint(equalTo: g.leadingAnchor, constant: 24), l.trailingAnchor.constraint(equalTo: g.trailingAnchor, constant: -24),
+            b.bottomAnchor.constraint(equalTo: g.bottomAnchor, constant: -24), b.centerXAnchor.constraint(equalTo: g.centerXAnchor), b.widthAnchor.constraint(equalToConstant: 180), b.heightAnchor.constraint(equalToConstant: 50)
+        ])
+    }
+    override func viewDidLayoutSubviews() { super.viewDidLayoutSubviews(); preview?.frame = view.bounds }
+    override func viewDidDisappear(_ animated: Bool) { super.viewDidDisappear(animated); queue.async { [session] in session.stopRunning() }; finish(nil) }
+    func metadataOutput(_ o: AVCaptureMetadataOutput, didOutput a: [AVMetadataObject], from c: AVCaptureConnection) {
+        guard done != nil, let s = (a.first as? AVMetadataMachineReadableCodeObject)?.stringValue else { return }
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        finish(s); dismiss(animated: true)
+    }
+}
+
 /// Zdjęcia z dnia: tylko te z zapisanym miejscem przy śladzie. Obrazki z wiadomości i zrzuty ekranu odpadają.
 enum Gallery {
     static func find(_ d: [String: Any]) async -> [String: Any] {
@@ -290,7 +343,7 @@ final class Files: NSObject, WKURLSchemeHandler {
     func webView(_ w: WKWebView, stop task: WKURLSchemeTask) {}
 }
 
-final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate, ASWebAuthenticationPresentationContextProviding {
+final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate, ASWebAuthenticationPresentationContextProviding, MFMessageComposeViewControllerDelegate {
     private var signIn: ASWebAuthenticationSession?
     func presentationAnchor(for s: ASWebAuthenticationSession) -> ASPresentationAnchor { view.window ?? ASPresentationAnchor() }
     /// Google nie pozwala logować się w oknie aplikacji, więc otwieramy systemowe okno przeglądarki.
@@ -303,8 +356,14 @@ final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WK
         }
     }
 
+    var link: String?
     private let recorder = Recorder()
     private var web: WKWebView!
+    func open(_ s: String) {
+        link = s
+        web?.evaluateJavaScript("dispatchEvent(new Event('arlberg-link'))", completionHandler: nil)
+    }
+    func messageComposeViewController(_ c: MFMessageComposeViewController, didFinishWith r: MessageComposeResult) { c.dismiss(animated: true) }
     private var dark = false
     override var preferredStatusBarStyle: UIStatusBarStyle { dark ? .lightContent : .darkContent }
 
@@ -359,6 +418,18 @@ final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WK
             view.backgroundColor = dark ? UIColor(red: 0.063, green: 0.094, blue: 0.122, alpha: 1) : UIColor(red: 0.933, green: 0.957, blue: 0.973, alpha: 1)
             setNeedsStatusBarAppearanceUpdate()
             return (true, nil)
+        case "link": defer { link = nil }; return (link, nil)
+        case "sms":
+            guard MFMessageComposeViewController.canSendText(), let text = d["text"] as? String else { return (false, nil) }
+            let m = MFMessageComposeViewController()
+            m.body = text; m.messageComposeDelegate = self
+            present(m, animated: true, completion: nil)
+            return (true, nil)
+        case "scan":
+            guard await AVCaptureDevice.requestAccess(for: .video) else { return ("denied", nil) }
+            let s = Scanner(hint: d["hint"] as? String ?? "", close: d["close"] as? String ?? "OK")
+            present(s, animated: true, completion: nil)
+            return (await s.result(), nil)
         case "share":
             if let text = d["text"] as? String { present(sheet([URL(string: text) ?? text]), animated: true, completion: nil); return (true, nil) }
             let name = URL(fileURLWithPath: d["name"] as? String ?? "slad.gpx").lastPathComponent
@@ -389,23 +460,29 @@ final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WK
     private func autotest() {
         guard ProcessInfo.processInfo.arguments.contains("-autotest") else { return }
         Task { @MainActor in
-            var clicked = false, beamed = false, iconed = false
+            var clicked = false, ready = false, iconed = false
             let args = ProcessInfo.processInfo.arguments
             let js = "document.querySelector('main').innerText.replace(/\\s+/g,' ')+' | '+document.querySelector('#toast').textContent+' | '+document.querySelector('#msgBody').innerText+' | strona wczytana '+Math.round(performance.now()/1000)+' s temu | szyfrowanie: '+!!(globalThis.crypto&&crypto.subtle)"
             while true {
                 var text = ""
                 do { let r: Any? = try await web.evaluateJavaScript(js); text = String(describing: r ?? "brak") } catch { text = "błąd: \(error)" }
-                if clicked, !beamed, recorder.on, let i = args.firstIndex(of: "-beam"), args.count > i + 4 {
-                    beamed = true
-                    recorder.beam.set(["url": args[i + 1], "uid": args[i + 2], "w": args[i + 3], "key": args[i + 4], "name": "Test"])
+                if !ready, let i = args.firstIndex(of: "-beam"), args.count > i + 3 {
+                    let id = args[i + 1], w = args[i + 2], key = args[i + 3]
+                    let r = try? await web.evaluateJavaScript("""
+                    (() => { if (globalThis.testReady) return true; if (globalThis.testAsked) return false; globalThis.testAsked = true;
+                      const s = document.createElement('script'); s.type = 'module';
+                      s.textContent = `import * as p from '/js/friends.js'; const me = await p.identity(); Object.assign(p.state(), { me: { ...me, id: '\(id)', w: '\(w)', key: '\(key)' }, live: true }); p.rename('Test'); globalThis.testReady = true;`;
+                      document.head.append(s); return false; })()
+                    """)
+                    ready = (r as? Bool) ?? false
                 }
-                if beamed, !iconed, let i = args.firstIndex(of: "-icon"), args.count > i + 1 {
+                if clicked, recorder.on, !iconed, let i = args.firstIndex(of: "-icon"), args.count > i + 1 {
                     iconed = true; let name = args[i + 1]
                     recorder.guide.set([["lat": 47.1, "lon": 10.2, "s": "test"]], lang: "pl-PL"); recorder.guide.say("test", "pl-PL")
                     UIApplication.shared.setAlternateIconName(name) { e in try? "ikona: \(e.map { String(describing: $0) } ?? "ok")".write(to: Recorder.dir.appendingPathComponent("ikona.txt"), atomically: true, encoding: .utf8) }
                     try? "ikona: wysłana \(UIApplication.shared.supportsAlternateIcons)".write(to: Recorder.dir.appendingPathComponent("ikona.txt"), atomically: true, encoding: .utf8)
                 }
-                if !clicked {
+                if ready, !clicked {
                     let r = try? await web.evaluateJavaScript("(b=>b?(b.click(),true):false)(document.querySelector('[data-a=start]:not([disabled])'))")
                     clicked = (r as? Bool) ?? false
                 }
