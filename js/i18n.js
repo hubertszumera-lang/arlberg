@@ -142,6 +142,16 @@ Dodaj znajomego|Freund hinzufügen|Add friend
 Kopiuj link|Link kopieren|Copy link
 Masz aplikację na ekranie początkowym? Skopiuj link i wklej go tam w Znajomych.|Hast du die App auf dem Startbildschirm? Kopiere den Link und füge ihn dort unter Freunde ein.|Is the app on your home screen? Copy the link and paste it there under Friends.
 Dane|Daten|Data
+Wstecz|Zurück|Back
+Prędkość, trasy i znajomi na jednej mapie.|Tempo, Pisten und Freunde auf einer Karte.|Speed, pistes and friends on one map.
+Mam już konto|Ich habe ein Konto|I have an account
+Hasło, min. 6 znaków|Passwort, mind. 6 Zeichen|Password, 6+ characters
+Pokaż hasło|Passwort zeigen|Show password
+Brak internetu. Zalogujesz się następnym razem.|Kein Internet. Melde dich beim nächsten Mal an.|No internet. You can log in next time.
+Dalej offline|Offline weiter|Continue offline
+Dni ze śladem, cele i ustawienia zapisują się na koncie. Technicznie może je odczytać też właściciel bazy aplikacji.|Tage mit Spur, Ziele und Einstellungen werden im Konto gespeichert. Technisch kann sie auch der Betreiber der App-Datenbank lesen.|Your days with tracks, goals and settings are saved to your account. Technically the owner of the app's database can read them too.
+Kopia dni na koncie|Tage im Konto sichern|Back up days
+Wyłączona: dni zostają tylko w telefonie.|Aus: Tage bleiben nur auf dem Handy|Off: days stay only on this phone
 Ekipa|Crew|Crew
 Mój profil|Mein Profil|My profile
 Brak dni w tym okresie.|Keine Tage|No days here|Brak dni

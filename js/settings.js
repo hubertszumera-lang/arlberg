@@ -6,7 +6,7 @@ export const DEF = {
   limit: 0, voice: false, awake: !native, goal: 0,
   glass: false, sport: 'ski', icon: 'szczyt', iconColor: 'zorza', note: true, navVoice: true, navMode: 'red',
   tempo: 10, camera: true, next: true,
-  unit: 'km', lang: 'auto', ice: '', saver: false, weather: true, region: 'arlberg',
+  unit: 'km', lang: 'auto', backup: true, ice: '', saver: false, weather: true, region: 'arlberg',
 };
 const KEY = 'arlberg.ustawienia', subs = new Set();
 let v = { ...DEF };

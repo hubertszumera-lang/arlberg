@@ -17,6 +17,7 @@ import * as resort from './resort.js';
 import * as shade from './shade.js';
 import { SPORTS, of as sportOf, down } from './sports.js';
 import { worldMap } from './worldmap.js';
+import { gate } from './gate.js';
 import * as wrapped from './wrapped.js';
 import * as together from './together.js';
 import * as cloud from './cloud.js';
@@ -58,7 +59,7 @@ const shown = on => { $('legend').hidden = !on; };
 night.addEventListener('change', dress);
 onChange((k, v) => {
   if (['theme', 'accent', 'big', 'glass'].includes(k)) dress(); if (k === 'icon' || k === 'iconColor') setIcon(true); if (k === 'navVoice') G.revoice(); if (k === 'unit' || k === 'lang') G.retitle(); if (['contours', 'names', 'ground', 'relief', 'sun'].includes(k)) M.options();
-  if (k === 'lang') { statics(); legend(); show('set'); }
+  if (k === 'lang') { gateway.repaint(); statics(); legend(); show('set'); }
   if (k === 'unit') { legend(); M.track(view ?? rec?.res ?? null); } if (k === 'ambient') { glow(null); if (v) { glow(12); setTimeout(() => { if (tab === 'set') glow(null); }, 2200); } }
   if (k === 'awake' && rec) wake(v); if (k === 'voice' && v) { unlock(); say(t('Zjazd pierwszy. Dobra robota.'), speech()); }
 });
@@ -429,7 +430,7 @@ $('set').onchange = e => { const k = e.target.dataset.k; if (!k) return; if (e.t
 $('set').onclick = e => ({
   regs: openRegs, save: backup, load: () => $('backFile').click(), reset: () => { reset(); drawSet(); toast('Przywrócono ustawienia domyślne.'); },
   login: () => askLogin(), acc: account, pals: openPals, rate: () => askOpinion(false),
-  wipe: () => rec ? toast('Najpierw zakończ nagrywanie.') : dialog(`<h1>${t('Usunąć wszystko?')}</h1><p>${t('Znikną wszystkie dni, pobrane rejony i znajomi. Tego nie da się cofnąć.')}</p><div class="row"><button data-a="n">${t('Zostaw')}</button><button data-a="y" class="bad">${t('Usuń')}</button></div>`, { y: async () => { await cloud.logout(); cloud.fresh(); together.wipe(); await store.wipe(); goals.wipe(); await pals.wipe(); drawPals(); drawMarks(); view = null; await use('arlberg'); toast('Usunięto wszystkie dane.'); } }),
+  wipe: () => rec ? toast('Najpierw zakończ nagrywanie.') : dialog(`<h1>${t('Usunąć wszystko?')}</h1><p>${t('Znikną wszystkie dni, pobrane rejony i znajomi. Tego nie da się cofnąć.')}</p><div class="row"><button data-a="n">${t('Zostaw')}</button><button data-a="y" class="bad">${t('Usuń')}</button></div>`, { y: async () => { await cloud.logout(); cloud.fresh(); together.wipe(); await store.wipe(); goals.wipe(); await pals.wipe(); drawPals(); drawMarks(); view = null; await use('arlberg'); toast('Usunięto wszystkie dane.'); needLogin(); } }),
 })[e.target.closest('[data-a]')?.dataset.a]?.();
 async function backup() {
   const out = []; for (const d of await store.days()) if (!d.open) out.push({ ...d, pts: (await store.points(d.id)).map(p => [p.t, p.lat, p.lon, p.acc, p.spd, p.alt]) });
@@ -552,37 +553,32 @@ function askOpinion(auto) {
 addEventListener('online', () => opinion.flush()); opinion.flush();
 
 // --- konto i kopia w chmurze
-const LOCAL = new Set(['region', 'ice', 'goal']);
+const LOCAL = new Set(['region', 'ice', 'goal', 'backup']);
 const conf = { get: () => { const o = allOpts(); for (const k of LOCAL) delete o[k]; const s = pals.state(); return { opts: o, goals: goals.list(), name: s.name, pic: s.pic }; }, put: (o, first) => { if (!first) goals.wipe(); (o.goals ?? []).forEach(g => goals.add(g)); for (const k in o.opts ?? {}) if (k in DEF && !LOCAL.has(k) && typeof o.opts[k] === typeof DEF[k]) quietSet(k, o.opts[k]); if (o.name) pals.rename(o.name); if (typeof o.pic === 'string' && (o.pic === '' || isPic(o.pic)) && (o.pic || !first)) pals.setPic(o.pic); } };
 let applying = false, ct = null; function quietSet(k, v) { applying = true; try { setOpt(k, v); } finally { applying = false; } }
 const changed = () => { if (applying || !cloud.on || !cloud.user()) return; cloud.touch(); clearTimeout(ct); ct = setTimeout(() => sync(), 4000); };
 onChange(k => { if (!LOCAL.has(k)) changed(); });
 async function sync(loud) {
-  if (!cloud.on || !cloud.user() || rec) return; try { const n = await cloud.sync(conf); if (n) { await reload(); if (tab === 'hist') drawHist(); if (tab === 'goals') drawGoals(); if (tab === 'ride' && !rec) drawRide(); } if (loud) toast(n ? t('Pobrane dni: {0}', n) : 'Kopia jest aktualna.'); }
-  catch (e) { if (e.message === 'wygasło') toast('Zaloguj się ponownie na konto.'); else if (loud) toast('Nie udało się zapisać kopii. Spróbuj później.'); } if (tab === 'set') accCard();
+  if (!cloud.on || !cloud.user() || rec || (!S.backup && !loud)) return; try { const n = await cloud.sync(conf); if (n) { await reload(); if (tab === 'hist') drawHist(); if (tab === 'goals') drawGoals(); if (tab === 'ride' && !rec) drawRide(); } if (loud) toast(n ? t('Pobrane dni: {0}', n) : 'Kopia jest aktualna.'); }
+  catch (e) { if (e.message === 'wygasło') { toast('Zaloguj się ponownie na konto.'); needLogin(); } else if (loud) toast('Nie udało się zapisać kopii. Spróbuj później.'); } if (tab === 'set') accCard();
 }
 const GG = '<svg viewBox="0 0 48 48" class="gg" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.9c-.6 3-2.3 5.5-4.8 7.2l7.7 6C44.4 38 47 32 47 24.6z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.5-.8-3-.8-4.6s.3-3.1.8-4.6l-8-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z"/></svg>';
 function accCard() {
   const el = $('acc'); if (!el) return; const u = cloud.user();
   el.innerHTML = !cloud.on ? '' : u ? `<button class="acc" data-a="acc">${face(meCard(), 'lg')}<span><b>${esc(pals.state().name || u.email)}</b><small>${cloud.syncing() ? t('Zapisuję kopię…') : u.at ? t('Kopia z {0}', `${esc(shortDate(u.at))}, ${hm(u.at)}`) : esc(u.email)}</small></span></button>` : `<button class="acc" data-a="login"><i class="av lg" style="--c:var(--me)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.500 3.600-7 8-7s8 2.500 8 7"/></svg></i><span><b>${t('Zaloguj się')}</b><small>${t('Twoje dni i cele na każdym telefonie.')}</small></span></button>`.replace(/(\.5)00/g, '$1');
 }
-function askLogin(mail = '') {
-  dialog(`<h1>${t('Twoje konto')}</h1><p>${t('Po zalogowaniu dni, cele i ustawienia z tego telefonu zapiszą się na koncie.')}</p>${cloud.google ? `<button class="goog" data-g="1">${GG}${t('Zaloguj przez Google')}</button><p class="or"><span>${t('albo')}</span></p>` : ''}
-    <form id="lForm"><input id="lMail" type="email" autocomplete="username" autocapitalize="off" placeholder="E-mail" aria-label="E-mail" value="${esc(mail)}" required><input id="lPass" type="password" autocomplete="current-password" minlength="6" placeholder="${t('Hasło')}" aria-label="${t('Hasło')}" required><p id="lErr" class="bad" role="alert" hidden></p><button class="big" value="in">${t('Zaloguj się')}</button><div class="row"><button value="up">${t('Załóż konto')}</button><button type="button" data-r="1">${t('Nie pamiętam hasła')}</button></div></form>
-    <div class="links"><button data-a="x">${t('Zamknij')}</button></div><p class="mut fine">${t('Kopię widzisz Ty, a technicznie może ją odczytać też właściciel bazy aplikacji. Zawiera ślady Twoich jazd. Znajomych dodajesz na każdym telefonie osobno.')}</p>`);
-  const err = m => { const e = $('lErr'); if (!e) return toast(m); e.hidden = !m; e.textContent = m ? t(m) : ''; }, wait = on => $('msgBody').querySelectorAll('button').forEach(b => b.disabled = on), run = async f => { err(''); wait(true); try { if (await f()) { $('msg').close(); welcome(); } } catch (e) { err(e.message); } finally { wait(false); } };
-  $('lForm').onsubmit = e => { e.preventDefault(); const m = $('lMail').value.trim(), p = $('lPass').value; run(() => e.submitter?.value === 'up' ? cloud.signup(m, p) : cloud.login(m, p)); };
-  $('msgBody').querySelector('[data-r]').onclick = () => { const m = $('lMail').value.trim(); if (!m) return err('Najpierw wpisz adres e-mail.'); run(async () => { await cloud.reset(m); err('Wysłałem link do zmiany hasła. Sprawdź pocztę.'); }); };
-  const g = $('msgBody').querySelector('[data-g]'); if (g) g.onclick = () => run(() => cloud.withGoogle());
-}
+// Konto jest obowiązkowe: bez zalogowania ekran powitalny wraca przy każdym uruchomieniu. Wyjątki: brak internetu i trwające nagranie.
+const gateway = gate($('gate'), { name: { get: () => pals.state().name, set: n => { pals.rename(n); changed(); } }, done: () => welcome(), sos: () => $('bSos').onclick(), G: GG }), askLogin = () => gateway.open(false);
+const needLogin = () => { if (cloud.on && !cloud.user() && !rec) gateway.open(true); };
 async function welcome() {
   if (tab === 'set') accCard(); const go = () => { toast('Zalogowano.'); sync(true); }; if (!cloud.other() || !(await reload()).length) return go();
-  dialog(`<h1>${t('Dodać dni z tego telefonu?')}</h1><p>${t('Na tym telefonie są dni zapisane przy innym koncie. Dodać je do konta {0}?', esc(cloud.user().email))}</p><button class="big" data-a="y">${t('Dodaj je')}</button><div class="row"><button data-a="n">${t('Wyloguj')}</button></div>`, { y: go, n: async () => { await cloud.logout(); accCard(); } });
+  dialog(`<h1>${t('Dodać dni z tego telefonu?')}</h1><p>${t('Na tym telefonie są dni zapisane przy innym koncie. Dodać je do konta {0}?', esc(cloud.user().email))}</p><button class="big" data-a="y">${t('Dodaj je')}</button><div class="row"><button data-a="n">${t('Wyloguj')}</button></div>`, { y: go, n: async () => { await cloud.logout(); accCard(); needLogin(); } });
 }
 function account() {
   const u = cloud.user(); if (!u) return askLogin();
-  dialog(`<div class="who">${face(meCard(), 'xl')}<div><h1>${esc(pals.state().name || t('Twoje konto'))}</h1><p class="mut">${esc(u.email)}</p></div></div><button class="big" data-a="s">${t('Zapisz kopię teraz')}</button>${pals.on ? `<div class="row"><button data-a="p">${t('Zmień imię i zdjęcie')}</button></div>` : ''}<div class="row"><button data-a="o">${t('Wyloguj')}</button><button data-a="d" class="bad">${t('Usuń konto')}</button></div><div class="links"><button data-a="x">${t('Zamknij')}</button></div>`,
-    { s: () => sync(true), p: openPals, o: async () => { await cloud.logout(); accCard(); toast('Wylogowano. Dni zostały w telefonie.'); }, d: () => dialog(`<h1>${t('Usunąć konto?')}</h1><p>${t('Zniknie konto i kopia w chmurze. Dni w tym telefonie zostaną.')}</p><div class="row"><button data-a="x">${t('Zostaw')}</button><button data-a="y" class="bad">${t('Usuń')}</button></div>`, { y: async () => { try { await cloud.erase(); accCard(); toast('Konto usunięte.'); } catch (e) { toast(e.message.startsWith('kopia') ? 'Nie udało się usunąć konta. Spróbuj później.' : e.message); } } }) });
+  dialog(`<div class="who">${face(meCard(), 'xl')}<div><h1>${esc(pals.state().name || t('Twoje konto'))}</h1><p class="mut">${esc(u.email)}</p></div></div><label class="opt r"><span>${t('Kopia dni na koncie')}<small>${t('Wyłączona: dni zostają tylko w telefonie.')}</small></span><input class="sw" type="checkbox" role="switch" id="aBack" ${S.backup ? 'checked' : ''}></label><button class="big" data-a="s">${t('Zapisz kopię teraz')}</button>${pals.on ? `<div class="row"><button data-a="p">${t('Zmień imię i zdjęcie')}</button></div>` : ''}<div class="row"><button data-a="o">${t('Wyloguj')}</button><button data-a="d" class="bad">${t('Usuń konto')}</button></div><div class="links"><button data-a="x">${t('Zamknij')}</button></div>`,
+    { s: () => sync(true), p: openPals, o: async () => { await cloud.logout(); accCard(); needLogin(); }, d: () => dialog(`<h1>${t('Usunąć konto?')}</h1><p>${t('Zniknie konto i kopia w chmurze. Dni w tym telefonie zostaną.')}</p><div class="row"><button data-a="x">${t('Zostaw')}</button><button data-a="y" class="bad">${t('Usuń')}</button></div>`, { y: async () => { try { await cloud.erase(); accCard(); toast('Konto usunięte.'); needLogin(); } catch (e) { toast(e.message.startsWith('kopia') ? 'Nie udało się usunąć konta. Spróbuj później.' : e.message); } } }) });
+  $('aBack').onchange = e => { setOpt('backup', e.target.checked); if (e.target.checked) sync(); };
 }
 addEventListener('online', () => sync());
 
@@ -682,16 +678,16 @@ $('bGo').onclick = () => { if (G.choosing) return G.close(); if (tab !== 'ride')
 
 // --- start
 if (S.goal) { goals.add({ m: 'drop', p: 'day', v: S.goal }); setOpt('goal', 0); } statics(); dress(); setIcon(false); M.options(); show('ride'); reload().then(() => { if (tab === 'ride') drawRide(); });
-{ let g = null; try { g = sessionStorage['arlberg.google']; delete sessionStorage['arlberg.google']; } catch { /* brak */ } if (g && cloud.on) cloud.finish(g).then(u => { if (u) { show('set'); welcome(); } }).catch(e => toast(e.message)); else setTimeout(() => sync(), 2500); } invited(); syncPals(true);
+let signing = Promise.resolve(); { let g = null; try { g = sessionStorage['arlberg.google']; delete sessionStorage['arlberg.google']; } catch { /* brak */ } if (g && cloud.on) signing = cloud.finish(g).then(u => { if (u) welcome(); }).catch(e => { gateway.open(true); gateway.say(e.message); }); else setTimeout(() => sync(), 2500); } invited(); syncPals(true);
 loaded.catch(() => toast('Nie udało się wczytać mapy. Sprawdź połączenie.'));
 store.days().then(async a => {
-  const d = a.find(x => x.open); if (!d) return; const pts = await store.points(d.id), st = native ? await native('state').catch(() => null) : null, mine = st?.id === d.id, last = pts.at(-1) ?? (mine ? { t: d.start } : null);
-  if (!last) return store.removeDay(d.id);
+  const d = a.find(x => x.open); if (!d) return signing.then(needLogin); const pts = await store.points(d.id), st = native ? await native('state').catch(() => null) : null, mine = st?.id === d.id, last = pts.at(-1) ?? (mine ? { t: d.start } : null);
+  if (!last) { signing.then(needLogin); return store.removeDay(d.id); }
   const e = await envFor(d).catch(() => null), make = () => ({ day: { ...d, region: d.region ?? 'arlberg' }, env: e, placed: true, all: pts, buf: [], next: 0, ok: null, bad: 0, last: null, res: null });
   const go = () => { rec = make(); beam(); act(); watchOn(); wake(true); drawRide(); };
   if (mine && st.on) return go();
   dialog(`<h1>${t('Nagranie zostało przerwane')}</h1><p>${t('{0}, ostatni punkt o {1}. Nic nie zginęło.', esc(date(d.start)), hm(last.t))}</p><button class="big" data-a="go">${t('Nagrywaj dalej')}</button><div class="row"><button data-a="end">${t('Zakończ ten dzień')}</button></div>`, { go, end: () => { rec = make(); stop(); } });
-}).catch(() => {});
+}).catch(() => signing.then(needLogin));
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').then(r => {
   const w = r.installing; if (w && !navigator.serviceWorker.controller) w.onstatechange = () => { if (w.state === 'activated') toast('Mapa pobrana. Aplikacja działa bez internetu.'); };
 }).catch(() => {});
