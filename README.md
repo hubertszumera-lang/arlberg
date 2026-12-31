@@ -1,4 +1,4 @@
-# Arlberg: dzień na stoku
+# SkiRival
 
 Aplikacja webowa (PWA) do nagrywania dnia na nartach w Ski Arlberg i ponad 4600 innych ośrodkach na świecie: prędkość, zjazdy, wyciągi, ślad na mapie 2D/3D i odtwarzanie każdego przejazdu. Po polsku, niemiecku i angielsku. Działa offline, dane zostają w telefonie.
 

@@ -235,6 +235,6 @@ export function parseGPX(text) {
 }
 export function toGPX(pts, name) {
   const esc = s => String(s).replace(/[<>&"]/g, c => `&#${c.charCodeAt(0)};`);
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Arlberg" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${esc(name)}</name><trkseg>\n` +
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="SkiRival" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${esc(name)}</name><trkseg>\n` +
     pts.map(p => `<trkpt lat="${p.lat}" lon="${p.lon}">${p.alt != null ? `<ele>${p.alt.toFixed(1)}</ele>` : ''}<time>${new Date(p.t).toISOString()}</time>${p.spd != null ? `<extensions><speed>${p.spd.toFixed(2)}</speed></extensions>` : ''}</trkpt>`).join('\n') + '\n</trkseg></trk></gpx>';
 }

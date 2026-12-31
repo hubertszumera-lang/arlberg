@@ -14,15 +14,15 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.arlberg.slad
-        MARKETING_VERSION: "4.1"
-        CURRENT_PROJECT_VERSION: "7"
+        MARKETING_VERSION: "4.2"
+        CURRENT_PROJECT_VERSION: "8"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: Arlberg
+        CFBundleDisplayName: SkiRival
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: pl
@@ -52,14 +52,14 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.arlberg.slad.live
-        MARKETING_VERSION: "4.1"
-        CURRENT_PROJECT_VERSION: "7"
+        MARKETING_VERSION: "4.2"
+        CURRENT_PROJECT_VERSION: "8"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
     info:
       path: Live/Info.plist
       properties:
-        CFBundleDisplayName: Arlberg
+        CFBundleDisplayName: SkiRival
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
