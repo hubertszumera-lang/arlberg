@@ -1,3 +1,4 @@
+import AVFoundation
 import CoreLocation
 import CryptoKit
 import UIKit
@@ -24,6 +25,7 @@ final class Recorder: NSObject, CLLocationManagerDelegate {
     private var points: [[Double]] = []
     private var file: FileHandle?
     let beam = Beam()
+    let guide = Guide()
     private(set) var id = ""
     private(set) var on = false
     private var startedAt = Date()
@@ -91,6 +93,7 @@ final class Recorder: NSObject, CLLocationManagerDelegate {
     func locationManager(_ m: CLLocationManager, didFailWithError e: Error) {}
     func locationManager(_ m: CLLocationManager, didUpdateLocations ls: [CLLocation]) {
         guard on else { return }
+        if let l = ls.last { guide.move(l) }
         var out = ""
         for l in ls where l.horizontalAccuracy >= 0 && l.timestamp > startedAt.addingTimeInterval(-3) {
             let t = (l.timestamp.timeIntervalSince1970 * 1000).rounded()
@@ -102,6 +105,48 @@ final class Recorder: NSObject, CLLocationManagerDelegate {
         if id.isEmpty { if points.count > 60 { points.removeFirst(points.count - 60) }; return }
         if let l = ls.last { beam.send(l) }
         if !out.isEmpty { try? file?.write(contentsOf: Data(out.utf8)) }
+    }
+}
+
+/// Wskazówki nawigacji: mówi, gdy telefon dojedzie do miejsca, także przy zablokowanym ekranie.
+final class Guide: NSObject, AVSpeechSynthesizerDelegate {
+    private struct Cue { let at: CLLocation; let r: Double; let text: String }
+    private var cues: [Cue] = []
+    private(set) var next = 0
+    private var lang = "pl-PL"
+    private let voice = AVSpeechSynthesizer()
+
+    override init() { super.init(); voice.delegate = self }
+
+    func set(_ list: [[String: Any]], lang l: String) {
+        lang = l; next = 0
+        cues = list.compactMap { c in
+            guard let la = c["lat"] as? Double, let lo = c["lon"] as? Double, let t = c["s"] as? String else { return nil }
+            return Cue(at: CLLocation(latitude: la, longitude: lo), r: (c["r"] as? NSNumber)?.doubleValue ?? 40, text: t)
+        }
+        if list.isEmpty { voice.stopSpeaking(at: .immediate) }
+    }
+
+    /// Przepuszcza najwyżej dwie pominięte wskazówki, żeby trasa biegnąca obok niczego nie przeskoczyła.
+    func move(_ l: CLLocation) {
+        guard next < cues.count, l.horizontalAccuracy >= 0, l.horizontalAccuracy < 60 else { return }
+        for i in next..<min(cues.count, next + 3) where l.distance(from: cues[i].at) < cues[i].r + min(l.horizontalAccuracy, 20) {
+            next = i + 1; say(cues[i].text, lang); return
+        }
+    }
+
+    func say(_ text: String, _ l: String) {
+        let s = AVAudioSession.sharedInstance()
+        try? s.setCategory(.playback, mode: .voicePrompt, options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
+        try? s.setActive(true)
+        voice.stopSpeaking(at: .word)
+        let u = AVSpeechUtterance(string: text)
+        u.voice = AVSpeechSynthesisVoice(language: l)
+        voice.speak(u)
+    }
+
+    func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) {
+        if !s.isSpeaking { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
     }
 }
 
@@ -194,6 +239,12 @@ final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WK
             return (state, nil)
         case "pull": return (recorder.pull(id, after: (d["after"] as? NSNumber)?.doubleValue ?? 0), nil)
         case "live": recorder.beam.set(d); return (true, nil)
+        case "cues": recorder.guide.set(d["list"] as? [[String: Any]] ?? [], lang: d["lang"] as? String ?? "pl-PL"); return (true, nil)
+        case "say": recorder.guide.say(d["text"] as? String ?? "", d["lang"] as? String ?? "pl-PL"); return (true, nil)
+        case "icon":
+            let name = (d["name"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+            do { try await UIApplication.shared.setAlternateIconName(name) } catch { return (nil, error.localizedDescription) }
+            return (true, nil)
         case "liveStats": recorder.beam.extra = d["x"] as? [String: Any] ?? [:]; return (true, nil)
         case "awake": UIApplication.shared.isIdleTimerDisabled = d["on"] as? Bool ?? false; return (true, nil)
         case "haptic": UIImpactFeedbackGenerator(style: .light).impactOccurred(); return (true, nil)
@@ -232,7 +283,7 @@ final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WK
     private func autotest() {
         guard ProcessInfo.processInfo.arguments.contains("-autotest") else { return }
         Task { @MainActor in
-            var clicked = false, beamed = false
+            var clicked = false, beamed = false, iconed = false
             let args = ProcessInfo.processInfo.arguments
             let js = "document.querySelector('main').innerText.replace(/\\s+/g,' ')+' | '+document.querySelector('#toast').textContent+' | '+document.querySelector('#msgBody').innerText+' | szyfrowanie: '+!!(globalThis.crypto&&crypto.subtle)"
             while true {
@@ -241,6 +292,12 @@ final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WK
                 if clicked, !beamed, recorder.on, let i = args.firstIndex(of: "-beam"), args.count > i + 4 {
                     beamed = true
                     recorder.beam.set(["url": args[i + 1], "uid": args[i + 2], "w": args[i + 3], "key": args[i + 4], "name": "Test"])
+                }
+                if beamed, !iconed, let i = args.firstIndex(of: "-icon"), args.count > i + 1 {
+                    iconed = true; let name = args[i + 1]
+                    recorder.guide.set([["lat": 47.1, "lon": 10.2, "s": "test"]], lang: "pl-PL"); recorder.guide.say("test", "pl-PL")
+                    UIApplication.shared.setAlternateIconName(name) { e in try? "ikona: \(e.map { String(describing: $0) } ?? "ok")".write(to: Recorder.dir.appendingPathComponent("ikona.txt"), atomically: true, encoding: .utf8) }
+                    try? "ikona: wysłana \(UIApplication.shared.supportsAlternateIcons)".write(to: Recorder.dir.appendingPathComponent("ikona.txt"), atomically: true, encoding: .utf8)
                 }
                 if !clicked {
                     let r = try? await web.evaluateJavaScript("(b=>b?(b.click(),true):false)(document.querySelector('[data-a=start]'))")

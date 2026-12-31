@@ -12,7 +12,7 @@ xcrun simctl location "$D" set "$(head -1 trasa.txt)"
 # Losowy, jednorazowy znajomy: sprawdzamy, czy pozycja wysyła się także w tle.
 DB=$(sed -n "s/.*?? '\(https[^']*\)').*/\1/p" ../js/serwer.js); id() { python3 -c "import secrets;print(secrets.token_urlsafe(16))"; }
 U=$(id); W=$(id); K=$(python3 -c "import secrets,base64;print(base64.b64encode(secrets.token_bytes(16)).decode())")
-xcrun simctl launch "$D" $B -autotest -beam "$DB/.json?print=silent" "$U" "$W" "$K"
+xcrun simctl launch "$D" $B -autotest -beam "$DB/.json?print=silent" "$U" "$W" "$K" -icon gogle-lod
 C=$(xcrun simctl get_app_container "$D" $B data)/Documents
 # Symulator bywa bardzo wolny: czekamy, aż nagrywanie naprawdę ruszy.
 for i in $(seq 80); do [ -s "$C/slad.jsonl" ] && break; sleep 3; done
@@ -32,6 +32,8 @@ xcrun simctl launch "$D" $B; sleep 12
 xcrun simctl io "$D" screenshot wynik/3.png; cp "$C/ekran.txt" wynik/ekran-po.txt; cp "$C/slad.jsonl" wynik/
 echo "Ekran po powrocie:"; cat wynik/ekran-po.txt; echo
 curl -s -m 15 -X PATCH "$DB/.json?print=silent" -d "{\"w/$U\":{\"k\":\"$W\",\"t\":{\".sv\":\"timestamp\"}},\"p/$U\":null}" || true
+cat "$C/ikona.txt" || echo "ikona: brak"; echo; ls ds/Build/Products/Debug-iphonesimulator/Arlberg.app | grep -c "@3x" || true
+python3 -c "import plistlib;d=plistlib.load(open('ds/Build/Products/Debug-iphonesimulator/Arlberg.app/Info.plist','rb'))['CFBundleIcons'];print('IKONY',list(d),len(d.get('CFBundleAlternateIcons',{})))"
 echo "ZNAJOMI klucz $K"; echo "ZNAJOMI $P1"; echo "ZNAJOMI $P2"
 python3 - "$P1" "$P2" "$OD" <<'P'
 import json,sys
