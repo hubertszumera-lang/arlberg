@@ -1,3 +1,4 @@
+import AuthenticationServices
 import AVFoundation
 import CoreLocation
 import CryptoKit
@@ -172,7 +173,7 @@ final class Beam {
         let c = l.coordinate
         var o: [String: Any] = ["a": (c.latitude * 1e5).rounded() / 1e5, "o": (c.longitude * 1e5).rounded() / 1e5, "h": l.altitude.rounded(),
                                 "v": (max(0, l.speed) * 10).rounded() / 10, "t": (l.timestamp.timeIntervalSince1970 * 1000).rounded(), "n": name]
-        for k in ["s", "u", "z"] { if let v = extra[k] { o[k] = v } }
+        for k in ["s", "u", "z", "f"] { if let v = extra[k] { o[k] = v } }
         guard let plain = try? JSONSerialization.data(withJSONObject: o), let box = try? AES.GCM.seal(plain, using: key).combined else { return }
         let d = box.base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
         let now = [".sv": "timestamp"]
@@ -202,7 +203,19 @@ final class Files: NSObject, WKURLSchemeHandler {
     func webView(_ w: WKWebView, stop task: WKURLSchemeTask) {}
 }
 
-final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate {
+final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate, ASWebAuthenticationPresentationContextProviding {
+    private var signIn: ASWebAuthenticationSession?
+    func presentationAnchor(for s: ASWebAuthenticationSession) -> ASPresentationAnchor { view.window ?? ASPresentationAnchor() }
+    /// Google nie pozwala logować się w oknie aplikacji, więc otwieramy systemowe okno przeglądarki.
+    private func google(_ url: URL) async -> String? {
+        await withCheckedContinuation { done in
+            let s = ASWebAuthenticationSession(url: url, callbackURLScheme: "arlberg-login") { back, _ in done.resume(returning: back?.absoluteString) }
+            s.presentationContextProvider = self
+            signIn = s
+            if !s.start() { signIn = nil }
+        }
+    }
+
     private let recorder = Recorder()
     private var web: WKWebView!
     private var dark = false
@@ -241,6 +254,9 @@ final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WK
         case "live": recorder.beam.set(d); return (true, nil)
         case "cues": recorder.guide.set(d["list"] as? [[String: Any]] ?? [], lang: d["lang"] as? String ?? "pl-PL"); return (true, nil)
         case "say": recorder.guide.say(d["text"] as? String ?? "", d["lang"] as? String ?? "pl-PL"); return (true, nil)
+        case "google":
+            guard let s = d["url"] as? String, let u = URL(string: s), u.host == "accounts.google.com" else { return (nil, "adres") }
+            return (await google(u) ?? "", nil)
         case "icon":
             let name = (d["name"] as? String).flatMap { $0.isEmpty ? nil : $0 }
             do { try await UIApplication.shared.setAlternateIconName(name) } catch { return (nil, error.localizedDescription) }

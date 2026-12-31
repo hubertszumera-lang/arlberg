@@ -1,2 +1,3 @@
 "NSLocationWhenInUseUsageDescription" = "Die App misst deine Geschwindigkeit und zeichnet deine Spur auf der Karte, auch bei gesperrtem Bildschirm. Die Daten bleiben auf dem Handy, außer du zeigst Freunden deine Position.";
 "NSPhotoLibraryAddUsageDescription" = "Speichert die Tageskarte in deinen Fotos, wenn du es möchtest.";
+"NSCameraUsageDescription" = "Nimmt ein Profilfoto auf, wenn du es möchtest.";

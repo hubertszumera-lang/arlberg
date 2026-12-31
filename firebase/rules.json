@@ -24,6 +24,26 @@
       "t": { ".validate": "newData.val() === now" },
       "$x": { ".validate": false }
     } },
+    "a": { "$id": {
+      ".read": true,
+      ".write": "newData.parent().parent().child('w').child($id).child('t').val() === now",
+      ".validate": "newData.hasChildren(['d', 't'])",
+      "d": { ".validate": "newData.isString() && newData.val().length < 40000" },
+      "t": { ".validate": "newData.val() === now" },
+      "$x": { ".validate": false }
+    } },
+    "u": { "$uid": {
+      ".read": "auth !== null && auth.uid === $uid",
+      ".write": "auth !== null && auth.uid === $uid",
+      "idx": { "$d": { ".validate": "$d.matches(/^[A-Za-z0-9_-]{3,40}$/) && newData.child('u').isNumber()" } },
+      "days": { "$d": {
+        "m": { ".validate": "newData.isString() && newData.val().length < 60000" },
+        "p": { ".validate": "newData.isString() && newData.val().length < 5000000" },
+        "$x": { ".validate": false }
+      } },
+      "app": { "u": { ".validate": "newData.isNumber()" }, "v": { ".validate": "newData.isString() && newData.val().length < 100000" }, "$x": { ".validate": false } },
+      "$x": { ".validate": false }
+    } },
     "i": { "$id": {
       ".read": true,
       "$from": {

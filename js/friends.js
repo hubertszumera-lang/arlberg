@@ -1,6 +1,7 @@
 // Znajomi na mapie. Pozycja jest szyfrowana w telefonie, klucz jest tylko w linku zaproszenia.
 // Baza: p/<id> ostatnia pozycja, i/<id> zaproszenia dla właściciela, w/<id> tajny klucz zapisu (nikt go nie odczyta).
 import { SERVER } from './serwer.js';
+import { isPic, tag } from './photo.js';
 const KEY = 'arlberg.znajomi', enc = new TextEncoder(), dec = new TextDecoder(), C = () => globalThis.crypto.subtle;
 export const OLD = 12 * 36e5, EVERY = 15000;
 export const b64u = a => btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -24,7 +25,7 @@ export function parse(s) {
 export const clean = s => String(s ?? '').replace(/[\u0000-\u001f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 24);
 const isCard = c => c && [c.id, c.key].every(x => /^[\w-]{22}$/.test(x)) && /^[\w-]{87}$/.test(c.pub);
 
-let st = { me: null, name: '', live: false, stats: true, fin: null, friends: [], olds: [], out: [], del: [] };
+let st = { me: null, name: '', live: false, stats: true, fin: null, pic: '', picAt: '', friends: [], olds: [], out: [], del: [] };
 try { st = { ...st, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { /* tryb prywatny */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { /* do zamknięcia */ } };
 export const state = () => st, on = !!SERVER, last = new Map(), stats = new Map(); let net = null; export const offline = () => net === false;
@@ -41,24 +42,26 @@ export async function link(base) { return `${base}#${code(await me(), st.name)}`
 // --- moje statystyki: s ostatni dzień (u: kiedy), z sezon. r zjazdy, d metry w dół, k dystans w m, m maks. w 0,1 m/s, j dni
 let extra = null, ending = null;
 export const pack = (s, u, z) => { const f = x => ({ r: Math.round(x.runs), d: Math.round(x.drop), k: Math.round(x.dist), m: Math.round(x.max * 10), ...(x.days ? { j: x.days } : {}) }); return { ...(s ? { s: f(s), u: Math.round(u) } : {}), z: f(z) }; };
-export const setExtra = x => { extra = x; }; export const getExtra = () => st.stats && extra ? extra : {};
+export const setExtra = x => { extra = x; }; export const getExtra = () => ({ ...(st.stats && extra ? extra : {}), ...(st.pic ? { f: tag(st.pic) } : {}) });
+export async function setPic(s) { st.pic = s; save(); if (st.live) await flush(); }
 const count = x => x && ['r', 'd', 'k', 'm'].every(k => Number.isFinite(x[k]) && x[k] >= 0 && x[k] < 1e9) ? { runs: x.r, drop: x.d, dist: x.k, max: Math.min(x.m / 10, 99), days: Number.isFinite(x.j) ? x.j : 0 } : null;
 
 // --- moja pozycja
 let sent = 0, busy = false, ver = 0;
 export async function send(p, force) {
-  if (!on || !st.live || !st.name || busy || (!force && Date.now() - sent < EVERY)) return; busy = true; ending = st.fin = null; const v = ver;
+  if (!on || !st.live || !st.name || busy || (!force && Date.now() - sent < EVERY)) return; busy = true; ending = st.fin = null; flush(); const v = ver;
   try { const m = await me(), d = await lock(raw(m.key), { a: +p.lat.toFixed(5), o: +p.lon.toFixed(5), h: p.alt == null ? null : Math.round(p.alt), v: +(p.spd ?? 0).toFixed(1), t: p.t, n: st.name, ...getExtra() }); if (v !== ver) return; sent = Date.now(); await call('PATCH', '', { ...proof(m), [`p/${m.id}`]: { d, t: NOW } }); if (v !== ver) { if (ending && m === st.me) { st.fin = ending; save(); await flush(); } else await hide(m); } } catch { /* następna próba za chwilę */ } finally { busy = false; }
 }
 // Usuwa pozycję z serwera. Bez zasięgu zapamiętuje i ponawia.
 export async function hide(m = st.me) { ver++; sent = 0; ending = null; st.fin = null; if (!m || !on) return; if (!st.del.some(x => x.id === m.id)) st.del.push({ id: m.id, w: m.w }); save(); await flush(); }
 // Koniec jazdy: pozycja znika, zostają same statystyki (jeśli są włączone).
 export async function end() {
-  if (!on || !st.live || !st.name) return; if (!st.stats || !extra) return hide(); await me(); ver++; sent = 0; st.fin = ending = { n: st.name, t: Date.now(), ...extra }; save(); await flush();
+  if (!on || !st.live || !st.name) return; if (!st.stats || !extra) return hide(); await me(); ver++; sent = 0; st.fin = ending = { n: st.name, t: Date.now(), ...getExtra() }; save(); await flush();
 }
 export async function setStats(v, riding) { st.stats = v; save(); if (!riding) await end(); }
 let fl = null; const flush = () => fl ??= (async () => {
-  for (const x of [...st.del]) { await call('PATCH', '', { ...proof(x), [`p/${x.id}`]: null }); st.del = st.del.filter(y => y !== x); save(); }
+  for (const x of [...st.del]) { await call('PATCH', '', { ...proof(x), [`p/${x.id}`]: null }); st.del = st.del.filter(y => y !== x); save(); call('PATCH', '', { ...proof(x), [`a/${x.id}`]: null }).catch(() => {}); if (st.me?.id === x.id) st.picAt = ''; }
+  if (st.live && st.me && st.picAt !== `${st.me.id}|${st.pic && tag(st.pic)}`) { const k = `${st.me.id}|${st.pic && tag(st.pic)}`, m = st.me; await call('PATCH', '', { ...proof(m), [`a/${m.id}`]: st.pic ? { d: await lock(raw(m.key), { p: st.pic }), t: NOW } : null }).then(() => { st.picAt = k; save(); }).catch(() => {}); }
   if (st.fin) { const x = st.fin, m = await me(), d = await lock(raw(m.key), x); await call('PATCH', '', { ...proof(m), [`p/${m.id}`]: { d, t: NOW } }); if (st.fin === x) { st.fin = null; save(); } }
   for (const x of [...st.out]) { await call('PUT', `i/${x.to}/${x.from}`, x.card); st.out = st.out.filter(y => y !== x); save(); }
 })().catch(() => {}).finally(() => fl = null);
@@ -92,9 +95,10 @@ export const sync = (box = false) => syncing ??= (async () => {
   await Promise.all(st.friends.map(async f => {
     let x; try { x = await call('GET', `p/${f.id}`); } catch { return; } if (!x) { last.delete(f.id); stats.delete(f.id); return; }
     try { const q = await open(raw(f.key), x.d); if (!Number.isFinite(q.t)) throw 0; const s = count(q.s), z = count(q.z); if (s || z) stats.set(f.id, { s, u: +q.u || 0, z }); else stats.delete(f.id);
-      if (![q.a, q.o].every(Number.isFinite) || Math.abs(q.a) > 90 || Math.abs(q.o) > 180 || Date.now() - q.t > OLD) last.delete(f.id); else last.set(f.id, { lat: q.a, lon: q.o, alt: Number.isFinite(q.h) ? q.h : null, spd: +q.v || 0, t: q.t }); const n = clean(q.n); if (n && n !== f.name) { f.name = n; save(); } } catch { last.delete(f.id); }
+      if (![q.a, q.o].every(Number.isFinite) || Math.abs(q.a) > 90 || Math.abs(q.o) > 180 || Date.now() - q.t > OLD) last.delete(f.id); else last.set(f.id, { lat: q.a, lon: q.o, alt: Number.isFinite(q.h) ? q.h : null, spd: +q.v || 0, t: q.t }); const g = typeof q.f === 'string' ? q.f.slice(0, 12) : ''; if (g !== (f.pf ?? '')) { let p = ''; if (g) try { p = (await open(raw(f.key), (await call('GET', `a/${f.id}`)).d)).p; } catch { p = null; } if (p !== null) { f.pic = isPic(p) ? p : ''; f.pf = g; save(); } }
+      const n = clean(q.n); if (n && n !== f.name) { f.name = n; save(); } } catch { last.delete(f.id); }
   })); return names;
 })().finally(() => syncing = null);
-export async function wipe() { const m = st.me; st = { me: null, name: '', live: false, stats: true, fin: null, friends: [], olds: [], out: [], del: [] }; extra = null; last.clear(); stats.clear(); save(); if (m) await hide(m); }
+export async function wipe() { const m = st.me; st = { me: null, name: '', live: false, stats: true, fin: null, pic: '', picAt: '', friends: [], olds: [], out: [], del: [] }; extra = null; last.clear(); stats.clear(); save(); if (m) await hide(m); }
 export const nativeConfig = () => on && st.live && st.name && st.me ? { url: `${SERVER}/.json?print=silent`, uid: st.me.id, w: st.me.w, key: b64uTo64(st.me.key), name: st.name } : { url: '' };
 const b64uTo64 = s => btoa(String.fromCharCode(...raw(s)));

@@ -141,6 +141,56 @@ Dodaj znajomego|Freund hinzufügen|Add friend
 Kopiuj link|Link kopieren|Copy link
 Masz aplikację na ekranie początkowym? Skopiuj link i wklej go tam w Znajomych.|Hast du die App auf dem Startbildschirm? Kopiere den Link und füge ihn dort unter Freunde ein.|Is the app on your home screen? Copy the link and paste it there under Friends.
 Dane|Daten|Data
+Pobrane dni: {0}|Geladene Tage: {0}|Days downloaded: {0}
+Kopia jest aktualna.|Die Sicherung ist aktuell.|Your backup is up to date.
+Zapisuję kopię…|Sicherung läuft …|Backing up…
+Kopia z {0}|Sicherung vom {0}|Backed up {0}
+Zaloguj się|Anmelden|Log in
+Twoje dni i cele na każdym telefonie.|Deine Tage und Ziele auf jedem Handy.|Your days and goals on every phone.
+Twoje konto|Dein Konto|Your account
+Po zalogowaniu dni, cele i ustawienia z tego telefonu zapiszą się na koncie.|Nach dem Anmelden werden Tage, Ziele und Einstellungen dieses Handys im Konto gespeichert.|After you log in, the days, goals and settings on this phone are saved to your account.
+Zaloguj przez Google|Mit Google anmelden|Continue with Google
+albo|oder|or
+Hasło|Passwort|Password
+Załóż konto|Konto erstellen|Sign up
+Nie pamiętam hasła|Passwort vergessen|Forgot password
+Kopię widzisz Ty, a technicznie może ją odczytać też właściciel bazy aplikacji. Zawiera ślady Twoich jazd. Znajomych dodajesz na każdym telefonie osobno.|Die Sicherung siehst du, technisch kann sie auch der Betreiber der App-Datenbank lesen. Sie enthält deine Spuren. Freunde fügst du auf jedem Handy einzeln hinzu.|You can see your backup, and technically so can the owner of the app's database. It includes your tracks. Friends are added on each phone separately.
+Dodać dni z tego telefonu?|Tage von diesem Handy hinzufügen?|Add the days on this phone?
+Na tym telefonie są dni zapisane przy innym koncie. Dodać je do konta {0}?|Auf diesem Handy sind Tage eines anderen Kontos. Zum Konto {0} hinzufügen?|This phone has days saved under another account. Add them to {0}?
+Dodaj je|Hinzufügen|Add them
+Wyloguj|Abmelden|Log out
+Zapisz kopię teraz|Jetzt sichern|Back up now
+Zmień imię i zdjęcie|Name und Foto ändern|Change name and photo
+Usuń konto|Konto löschen|Delete account
+Usunąć konto?|Konto löschen?|Delete your account?
+Zniknie konto i kopia w chmurze. Dni w tym telefonie zostaną.|Konto und Cloud-Sicherung werden gelöscht. Die Tage auf diesem Handy bleiben.|Your account and cloud backup will be deleted. The days on this phone stay.
+Ostatni dzień: {0}|Letzter Tag: {0}|Last day: {0}
+Ta osoba jeszcze dziś nie jeździła.|Diese Person ist heute noch nicht gefahren.|This person has not skied yet today.
+Zdjęcie profilowe|Profilfoto|Profile photo
+Usuń zdjęcie|Foto entfernen|Remove photo
+Bez podejścia się nie da: ok. {0} pieszo, {1} w górę.|Ohne Aufstieg geht es nicht: ca. {0} zu Fuß, {1} bergauf.|You cannot avoid walking here: about {0} on foot, {1} up.
+Kawałek płaski do przejścia: ok. {0}.|Ein flaches Stück zu Fuß: ca. {0}.|A flat stretch on foot: about {0}.
+Zaloguj się ponownie na konto.|Bitte melde dich erneut an.|Please log in again.
+Nie udało się zapisać kopii. Spróbuj później.|Sicherung fehlgeschlagen. Versuche es später.|Backup failed. Try again later.
+Zalogowano.|Angemeldet.|Logged in.
+Wylogowano. Dni zostały w telefonie.|Abgemeldet. Die Tage bleiben auf dem Handy.|Logged out. Your days are still on this phone.
+Konto usunięte.|Konto gelöscht.|Account deleted.
+Nie udało się usunąć konta. Spróbuj później.|Konto konnte nicht gelöscht werden. Versuche es später.|Could not delete the account. Try again later.
+Nie udało się wczytać zdjęcia.|Foto konnte nicht geladen werden.|Could not load the photo.
+Najpierw wpisz adres e-mail.|Gib zuerst deine E-Mail-Adresse ein.|Enter your email first.
+Wysłałem link do zmiany hasła. Sprawdź pocztę.|Der Link zum Ändern des Passworts ist unterwegs. Prüfe dein Postfach.|A password reset link is on its way. Check your email.
+Konto z tym adresem już istnieje. Zaloguj się.|Für diese Adresse gibt es schon ein Konto. Melde dich an.|An account with this email already exists. Log in.
+Zły adres lub hasło.|Falsche E-Mail oder falsches Passwort.|Wrong email or password.
+Sprawdź adres e-mail.|Prüfe die E-Mail-Adresse.|Check the email address.
+Wpisz hasło.|Gib ein Passwort ein.|Enter a password.
+Hasło musi mieć co najmniej 6 znaków.|Das Passwort braucht mindestens 6 Zeichen.|The password needs at least 6 characters.
+To hasło jest za słabe.|Dieses Passwort ist zu schwach.|This password is too weak.
+Za dużo prób. Spróbuj za kilka minut.|Zu viele Versuche. Versuche es in ein paar Minuten.|Too many attempts. Try again in a few minutes.
+To konto jest wyłączone.|Dieses Konto ist deaktiviert.|This account is disabled.
+Zaloguj się jeszcze raz i powtórz.|Melde dich erneut an und wiederhole es.|Log in again and retry.
+Ten sposób logowania nie jest jeszcze włączony.|Diese Anmeldung ist noch nicht aktiviert.|This way to log in is not enabled yet.
+Brak połączenia. Sprawdź internet.|Keine Verbindung. Prüfe das Internet.|No connection. Check your internet.
+Nie udało się zalogować. Spróbuj ponownie.|Anmeldung fehlgeschlagen. Versuche es erneut.|Could not log in. Try again.
 Pogoda godzina po godzinie|Wetter Stunde für Stunde|Hourly weather
 Pogoda na cały dzień|Wetter für den ganzen Tag|All-day weather
 Pogoda|Wetter|Weather
