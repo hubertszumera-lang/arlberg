@@ -107,6 +107,7 @@ final class Recorder: NSObject, CLLocationManagerDelegate {
 
 /// Wysyła zaszyfrowaną pozycję znajomym co 15 s, także przy zablokowanym ekranie.
 final class Beam {
+    var extra: [String: Any] = [:]
     private var url: URL?
     private var uid = "", w = "", name = ""
     private var key = SymmetricKey(size: .bits128)
@@ -124,8 +125,9 @@ final class Beam {
     func send(_ l: CLLocation) {
         guard let url = url, task == nil, Date().timeIntervalSince(sent) >= 15, l.horizontalAccuracy >= 0, l.horizontalAccuracy < 100 else { return }
         let c = l.coordinate
-        let o: [String: Any] = ["a": (c.latitude * 1e5).rounded() / 1e5, "o": (c.longitude * 1e5).rounded() / 1e5, "h": l.altitude.rounded(),
+        var o: [String: Any] = ["a": (c.latitude * 1e5).rounded() / 1e5, "o": (c.longitude * 1e5).rounded() / 1e5, "h": l.altitude.rounded(),
                                 "v": (max(0, l.speed) * 10).rounded() / 10, "t": (l.timestamp.timeIntervalSince1970 * 1000).rounded(), "n": name]
+        for k in ["s", "u", "z"] { if let v = extra[k] { o[k] = v } }
         guard let plain = try? JSONSerialization.data(withJSONObject: o), let box = try? AES.GCM.seal(plain, using: key).combined else { return }
         let d = box.base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
         let now = [".sv": "timestamp"]
@@ -192,6 +194,7 @@ final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WK
             return (state, nil)
         case "pull": return (recorder.pull(id, after: (d["after"] as? NSNumber)?.doubleValue ?? 0), nil)
         case "live": recorder.beam.set(d); return (true, nil)
+        case "liveStats": recorder.beam.extra = d["x"] as? [String: Any] ?? [:]; return (true, nil)
         case "awake": UIApplication.shared.isIdleTimerDisabled = d["on"] as? Bool ?? false; return (true, nil)
         case "haptic": UIImpactFeedbackGenerator(style: .light).impactOccurred(); return (true, nil)
         case "theme":

@@ -107,10 +107,22 @@ teraz|jetzt|now
 Teraz nie udostępnia pozycji|Teilt gerade keine Position|Not sharing right now
 {0} od Ciebie|{0} von dir|{0} from you
 Nowy znajomy: {0}|Neu bei deinen Freunden: {0}|New friend: {0}
+Dziś|Heute|Today
+Dziś: {0}|Heute: {0}|Today: {0}
+Sezon|Saison|Season
+Ranking|Rangliste|Leaderboard
+Ty|Du|You
+zjazdy|Abfahrten|runs
+Pokaż na mapie|Auf der Karte zeigen|Show on map
+Brak statystyk. Pojawią się, gdy ta osoba zacznie jeździć i je udostępni.|Noch keine Statistik. Sie erscheint, sobald diese Person fährt und sie teilt.|No statistics yet. They appear once this person skis and shares them.
+Dziś nikt jeszcze nie jeździł.|Heute ist noch niemand gefahren.|Nobody has skied yet today.
+Brak dni w tym sezonie.|Keine Tage in dieser Saison.|No days this season.
+Pokazuj też moje statystyki|Auch meine Statistik zeigen|Also show my statistics
+Dzień i sezon. Zostają widoczne po zakończeniu jazdy, pozycja znika.|Tag und Saison. Sie bleiben nach dem Fahren sichtbar, die Position verschwindet.|Day and season. They stay visible after you finish, your position disappears.
 Twoje imię|Dein Name|Your name
 Tak zobaczą Cię znajomi.|So sehen dich deine Freunde.|This is how friends see you.
 Pokazuj mnie znajomym|Mich Freunden zeigen|Show me to friends
-Tylko podczas nagrywania. Pozycję widzi każdy, kto ma Twój link.|Nur während der Aufnahme. Jeder mit deinem Link sieht deine Position.|Only while recording. Anyone with your link can see your position.
+Tylko podczas nagrywania. Widzi to każdy, kto ma Twój link.|Nur während der Aufnahme. Jeder mit deinem Link sieht deine Position.|Only while recording. Anyone with your link can see your position.
 Zaproś znajomego|Freund einladen|Invite a friend
 Wklej link od znajomego|Link eines Freundes einfügen|Paste a friend's link
 Dodaj|Hinzufügen|Add

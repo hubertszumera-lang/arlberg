@@ -153,7 +153,7 @@ function onPos(p, quiet = false) {
   const v = rec.last?.spd ?? 0; glow($('pocket').hidden && tab !== 'ride' ? null : v);
   if (S.limit && toV(v) > S.limit && Date.now() - beeped > 6000) { beeped = Date.now(); beep(); if (tab === 'ride') toast(t('Zwolnij: {0}', `${kmh(v)} ${U.v}`)); }
   rec.where = whereAmI(); if (rec.buf.length >= 10) flush();
-  const now = performance.now(); if (now > rec.next && rec.env) { rec.res = analyze(rec.all, rec.env); said(rec); rec.next = performance.now() + Math.max(5000, (performance.now() - now) * 30); if (tab === 'ride' && $('pocket').hidden) { M.track(rec.res); shown(rec.res.segs.length); } }
+  const now = performance.now(); if (now > rec.next && rec.env) { rec.res = analyze(rec.all, rec.env); said(rec); if (pals.state().live) tally(); rec.next = performance.now() + Math.max(5000, (performance.now() - now) * 30); if (tab === 'ride' && $('pocket').hidden) { M.track(rec.res); shown(rec.res.segs.length); } }
   paint();
 }
 function paint() {
@@ -174,10 +174,10 @@ async function start() {
 async function pause() { if (native && !rec.paused) { await poll(); watchOff(); } if (!rec) return; rec.paused = !rec.paused; rec.last = null; flush(); if (rec.paused) { wake(false); dim(); } else { beam(); watchOn(); wake(true); } drawRide(); }
 function askStop() { dialog(`<h1>${t('Zakończyć dzień?')}</h1><p>${t('Nagranie zapisze się w historii.')}</p><button class="big" data-a="y">${t('Zakończ i pokaż dzień')}</button><div class="row"><button data-a="n">${t('Nagrywaj dalej')}</button></div>`, { y: stop }); }
 async function stop() {
-  const r = rec; if (!r) return; if (native && !r.paused) await poll(); await flush(); const e = r.env ?? await envFor(r.day).catch(() => null); rec = null; glow(null); watchOff(); dim(); wake(false); here = null;
-  if (r.all.length < 2) { await store.removeDay(r.day.id).catch(() => {}); toast('Za mało danych GPS, nic nie zapisano.'); return show('ride'); }
+  const r = rec; if (!r) return; if (native && !r.paused) await poll(); await flush(); const e = r.env ?? await envFor(r.day).catch(() => null); rec = null; glow(null); watchOff(); wake(false); here = null;
+  if (r.all.length < 2) { await store.removeDay(r.day.id).catch(() => {}); dim(); toast('Za mało danych GPS, nic nie zapisano.'); return show('ride'); }
   const res = analyze(r.all, e ?? {}), day = { ...r.day, open: false, end: r.all.at(-1).t, stats: res.stats, got: gotOf(res) };
-  await store.saveDay(day).catch(() => toast('Nie udało się zapisać dnia.')); await use(day.region, false); view = { day, raw: r.all, ...res }; show('day'); if (res.stats.runs && opinion.due()) setTimeout(() => { if (!rec && !document.querySelector('dialog[open]')) askOpinion(true); }, 1800);
+  await store.saveDay(day).catch(() => toast('Nie udało się zapisać dnia.')); dim(); await use(day.region, false); view = { day, raw: r.all, ...res }; show('day'); if (res.stats.runs && opinion.due()) setTimeout(() => { if (!rec && !document.querySelector('dialog[open]')) askOpinion(true); }, 1800);
 }
 // wygaszenie, powrót, awaria
 document.addEventListener('visibilitychange', () => { if (!rec) return; if (document.hidden) flush(); else if (!rec.paused) { if (native) return poll(); wake(true); watchOff(); watchOn(); } });
@@ -392,10 +392,18 @@ addEventListener('online', () => opinion.flush()); opinion.flush();
 const HUE = ['#1583d8', '#c2410c', '#7c3aed', '#0f766e', '#be185d', '#4d7c0f', '#b45309', '#4338ca'], hue = f => HUE[[...f.pub].reduce((s, c) => s + c.charCodeAt(0), 0) % 8];
 const ago = ms => ms < 90000 ? t('teraz') : ms < 36e5 ? t('{0} min temu', Math.round(ms / 60000)) : t('{0} h temu', Math.round(ms / 36e5));
 const dist = (a, b) => { const k = Math.PI / 180; return Math.hypot((a.lon - b.lon) * Math.cos(a.lat * k), a.lat - b.lat) * 111195; };
-const about = f => { const q = pals.last.get(f.id); if (!q) return t('Teraz nie udostępnia pozycji'); const old = Date.now() - q.t, me = rec?.last ?? here; return [ago(old), old < 90000 ? `${kmh(q.spd)} ${U.v}` : '', q.alt == null ? '' : `${alt(q.alt)} ${U.h}`, me ? t('{0} od Ciebie', km(dist(me, q))) : ''].filter(Boolean).join(', '); };
+const today = u => new Date(u).toDateString() === new Date().toDateString(), brief = s => `${s.runs} ${runs(s.runs)}, ${alt(s.drop)} ${U.h} ${t('w dół')}`;
+const about = f => { const q = pals.last.get(f.id); const x = pals.stats.get(f.id); if (!q) return x?.s && today(x.u) ? t('Dziś: {0}', brief(x.s)) : t('Teraz nie udostępnia pozycji'); const old = Date.now() - q.t, me = rec?.last ?? here; return [ago(old), old < 90000 ? `${kmh(q.spd)} ${U.v}` : '', q.alt == null ? '' : `${alt(q.alt)} ${U.h}`, me ? t('{0} od Ciebie', km(dist(me, q))) : ''].filter(Boolean).join(', '); };
 // Na iPhonie pozycję wysyła część natywna, także przy zablokowanym ekranie.
-const beam = () => { if (native) native('live', pals.nativeConfig()).catch(() => {}); };
-const dim = () => { (native ? native('live', { url: '' }).catch(() => {}) : Promise.resolve()).then(() => pals.state().live && pals.hide()); };
+const beam = () => { tally(); if (native) native('live', pals.nativeConfig()).catch(() => {}); };
+const dim = () => { (native ? native('live', { url: '' }).catch(() => {}) : Promise.resolve()).then(tally).then(() => pals.end()); };
+// Statystyki dla znajomych: ostatni dzień i sezon (od 1 lipca).
+const season = () => { const d = new Date(); return +new Date(d.getFullYear() - (d.getMonth() < 6), 6, 1); };
+const sum = a => a.reduce((o, s) => ({ days: o.days + 1, runs: o.runs + s.runs, drop: o.drop + s.drop, dist: o.dist + s.dist, max: Math.max(o.max, s.max) }), { days: 0, runs: 0, drop: 0, dist: 0, max: 0 });
+let mine = null; async function tally() {
+  if (!pals.on) return; const now = rec?.res?.stats, d = (await store.days().catch(() => [])).filter(x => !x.open && !x.demo && x.stats), from = season(), s = now ?? d[0]?.stats, u = now ? Date.now() : d[0]?.end ?? d[0]?.start;
+  mine = { s: s ?? null, u, z: sum([...d.filter(x => x.start >= from).map(x => x.stats), ...(now ? [now] : [])]) }; pals.setExtra(pals.pack(mine.s, u, mine.z)); if (native) native('liveStats', { x: pals.getExtra() }).catch(() => {});
+}
 const marks = new Map();
 function drawMarks() {
   const show = pals.on && !P && tab !== 'day' ? pals.state().friends.filter(f => pals.last.has(f.id)) : [], keep = new Set(show.map(f => f.id));
@@ -406,37 +414,53 @@ function drawMarks() {
     const n = m.getElement(); n.style.setProperty('--c', hue(f)); n.classList.toggle('old', old > 3e5); n.innerHTML = `<i>${esc([...f.name][0]?.toUpperCase() ?? '?')}</i><span>${esc(f.name)}<small>${old < 90000 ? `${kmh(q.spd)} ${U.v}` : ago(old)}</small></span>`; m.setLngLat([q.lon, q.lat]);
   }
 }
-function peek(id) { const f = pals.state().friends.find(f => f.id === id), q = pals.last.get(id); if (!f || !q) return; toast(`${f.name}: ${about(f)}`); }
+function peek(id) { const f = pals.state().friends.find(f => f.id === id), q = pals.last.get(id); if (!f || !q) return; person(id); }
+function person(id) {
+  const f = pals.state().friends.find(f => f.id === id), x = pals.stats.get(id), q = pals.last.get(id); if (!f) return;
+  const box = (h, s) => `<h2>${h}</h2>${stats([runs(s.runs), num(s.runs)], [t('w dół'), alt(s.drop), U.h], [t('dystans'), ...km(s.dist).split(' ')], [t('maks.'), kmh(s.max), U.v])}`;
+  dialog(`<h1>${esc(f.name)}</h1><p class="mut">${q ? about(f) : t('Teraz nie udostępnia pozycji')}</p>${x?.s ? box(today(x.u) ? t('Dziś') : esc(date(x.u)), x.s) : ''}${x?.z?.days ? box(`${t('Sezon')}, ${x.z.days} ${plu(x.z.days, 'dzień')}`, x.z) : ''}${x?.s || x?.z?.days ? '' : `<p>${t('Brak statystyk. Pojawią się, gdy ta osoba zacznie jeździć i je udostępni.')}</p>`}
+    ${q ? `<button class="big" data-a="m">${t('Pokaż na mapie')}</button>` : ''}<div class="row"><button data-a="x">${t('Zamknij')}</button></div>`, { m: () => goto(q) });
+}
+function goto(q) { $('pals').close(); show('ride'); setUp(false); follow = false; M.fit([[q.lon - .004, q.lat - .003], [q.lon + .004, q.lat + .003]]); drawMarks(); }
+let span = 'day'; function drawRank() {
+  const el = $('pRank'); if (!el) return; const pick = x => x && (span === 'day' ? x.s && today(x.u) ? x.s : null : x.z?.days ? x.z : null);
+  const a = [{ name: t('Ty'), me: true, s: pick(mine) }, ...pals.state().friends.map(f => ({ name: f.name, s: pick(pals.stats.get(f.id)) }))].filter(x => x.s).sort((a, b) => b.s.drop - a.s.drop);
+  el.innerHTML = `<h2>${t('Ranking')}</h2><div class="seg">${[['day', 'Dziś'], ['season', 'Sezon']].map(([v, n]) => `<label><input type="radio" name="span" value="${v}" ${span === v ? 'checked' : ''} aria-label="${t(n)}"><span>${t(n)}</span></label>`).join('')}</div>
+    ${a.length ? `<table><tr><th></th><th>${t('zjazdy')}</th><th>${t('w dół')}</th><th>${t('maks.')}</th></tr>${a.map((x, i) => `<tr ${x.me ? 'class="me"' : ''}><td><i>${i + 1}</i>${esc(x.name)}</td><td>${num(x.s.runs)}</td><td>${alt(x.s.drop)} ${U.h}</td><td>${kmh(x.s.max)}</td></tr>`).join('')}</table>` : `<p class="mut">${span === 'day' ? t('Dziś nikt jeszcze nie jeździł.') : t('Brak dni w tym sezonie.')}</p>`}`;
+}
 let boxed = 0; async function syncPals(box) {
   const s = pals.state(); if (!pals.on || document.hidden || (!s.friends.length && !s.me)) return; box ||= Date.now() - boxed > 60000; if (box) boxed = Date.now();
-  const names = await pals.sync(box).catch(() => []); if (names.length) toast(t('Nowy znajomy: {0}', names.join(', '))); drawMarks(); if ($('pals').open) drawList();
+  const names = await pals.sync(box).catch(() => []); if (names.length) toast(t('Nowy znajomy: {0}', names.join(', '))); drawMarks(); if ($('pals').open) { drawList(); drawRank(); }
 }
 setInterval(() => { if (!S.saver || Date.now() - boxed > 60000) syncPals(); }, pals.EVERY); document.addEventListener('visibilitychange', () => { if (!document.hidden) syncPals(true); });
-async function openPals() { if (!$('pals').open) $('pals').showModal(); drawPals(); syncPals(true); }
+async function openPals() { if (!$('pals').open) $('pals').showModal(); drawPals(); tally().then(drawRank); syncPals(true); }
 function drawPals() {
   const s = pals.state();
   $('plist').innerHTML = `<label class="opt"><span>${t('Twoje imię')}<small>${t('Tak zobaczą Cię znajomi.')}</small></span><input id="pName" maxlength="24" autocomplete="given-name" value="${esc(s.name)}"></label>
-    <label class="opt r"><span>${t('Pokazuj mnie znajomym')}<small>${t('Tylko podczas nagrywania. Pozycję widzi każdy, kto ma Twój link.')}</small></span><input class="sw" type="checkbox" role="switch" id="pLive" ${s.live ? 'checked' : ''}></label>
+    <label class="opt r"><span>${t('Pokazuj mnie znajomym')}<small>${t('Tylko podczas nagrywania. Widzi to każdy, kto ma Twój link.')}</small></span><input class="sw" type="checkbox" role="switch" id="pLive" ${s.live ? 'checked' : ''}></label>
+    <label class="opt r"><span>${t('Pokazuj też moje statystyki')}<small>${t('Dzień i sezon. Zostają widoczne po zakończeniu jazdy, pozycja znika.')}</small></span><input class="sw" type="checkbox" role="switch" id="pShare" ${s.stats ? 'checked' : ''} ${s.live ? '' : 'disabled'}></label>
     <button class="big" data-a="invite">${t('Zaproś znajomego')}</button>
     <form id="pForm"><input id="pLink" placeholder="${t('Wklej link od znajomego')}" aria-label="${t('Wklej link od znajomego')}" autocomplete="off" autocapitalize="off"><button>${t('Dodaj')}</button></form>
-    <ul id="pFriends"></ul><p class="mut">${t('Pozycje są szyfrowane w telefonie, więc serwer nie wie, gdzie jesteście. Bez zasięgu zobaczysz ostatnie znane miejsce.')}</p>`; drawList();
+    <ul id="pFriends"></ul><div id="pRank"></div><p class="mut">${t('Pozycje są szyfrowane w telefonie, więc serwer nie wie, gdzie jesteście. Bez zasięgu zobaczysz ostatnie znane miejsce.')}</p>`; drawList(); drawRank();
 }
 function drawList() {
   const s = pals.state(), el = $('pFriends'); if (!el) return;
-  el.innerHTML = (pals.offline() ? `<li class="mut">${t('Brak internetu, pozycje mogą być nieaktualne.')}</li>` : '') + (s.friends.map(f => `<li><button data-f="${f.id}" ${pals.last.has(f.id) ? '' : 'disabled'}><i style="--c:${hue(f)}">${esc([...f.name][0]?.toUpperCase() ?? '?')}</i><span><b>${esc(f.name)}</b><small>${about(f)}</small></span></button><button class="x bad" data-d="${f.id}">${t('Usuń')}</button></li>`).join('') || `<li class="mut">${t('Nie masz jeszcze znajomych. Wyślij im swój link.')}</li>`);
+  el.innerHTML = (pals.offline() ? `<li class="mut">${t('Brak internetu, pozycje mogą być nieaktualne.')}</li>` : '') + (s.friends.map(f => `<li><button data-f="${f.id}"><i style="--c:${hue(f)}">${esc([...f.name][0]?.toUpperCase() ?? '?')}</i><span><b>${esc(f.name)}</b><small>${about(f)}</small></span></button><button class="x bad" data-d="${f.id}">${t('Usuń')}</button></li>`).join('') || `<li class="mut">${t('Nie masz jeszcze znajomych. Wyślij im swój link.')}</li>`);
 }
 const named = () => { pals.rename($('pName').value); if (pals.state().name) return true; toast('Najpierw wpisz swoje imię.'); $('pName').focus(); return false; };
 $('pals').addEventListener('change', async e => {
   if (e.target.id === 'pName') { pals.rename(e.target.value); if (rec && !rec.paused) beam(); }
-  if (e.target.id === 'pLive') { const v = e.target.checked; if (v && !named()) { e.target.checked = false; return; } if (v) await pals.me(); if (!v && native) await native('live', { url: '' }).catch(() => {}); await pals.live(v); if (v && rec && !rec.paused) { beam(); if (!native && rec.last) pals.send(rec.last, true); } if (tab === 'ride') drawRide(); }
+  if (e.target.name === 'span') { span = e.target.value; drawRank(); }
+  if (e.target.id === 'pShare') { const v = e.target.checked; await tally(); await pals.setStats(v, rec && !rec.paused); await tally(); if (rec && !rec.paused && !native && rec.last) pals.send(rec.last, true); }
+  if (e.target.id === 'pLive') { const v = e.target.checked; if (v && !named()) { e.target.checked = false; return; } if (v) await pals.me(); if (!v && native) await native('live', { url: '' }).catch(() => {}); await pals.live(v); $('pShare').disabled = !v; if (v && !(rec && !rec.paused)) { await tally(); pals.end(); } if (v && rec && !rec.paused) { beam(); if (!native && rec.last) pals.send(rec.last, true); } if (tab === 'ride') drawRide(); }
 });
 const BASE = () => native ? 'https://hubertszumera-lang.github.io/arlberg/' : location.origin + location.pathname;
 $('pals').addEventListener('submit', e => { e.preventDefault(); const f = pals.parse($('pLink').value); if (!f) return toast('To nie jest link od znajomego.'); if (named()) join(f); });
 $('pals').addEventListener('click', async e => {
   const b = e.target.closest('button')?.dataset; if (!b) return; if (b.a === 'close') return $('pals').close();
   if (b.a === 'invite' && named()) sendText(await pals.link(BASE()));
-  if (b.f) { const q = pals.last.get(b.f); $('pals').close(); show('ride'); setUp(false); follow = false; if (q) M.fit([[q.lon - .004, q.lat - .003], [q.lon + .004, q.lat + .003]]); drawMarks(); }
-  if (b.d) { const f = pals.state().friends.find(f => f.id === b.d); if (f) dialog(`<h1>${t('Usunąć {0}?', esc(f.name))}</h1><p>${t('Ta osoba przestanie widzieć Twoją pozycję, a Twój stary link przestanie działać.')}</p><div class="row"><button data-a="n">${t('Zostaw')}</button><button data-a="y" class="bad">${t('Usuń')}</button></div>`, { y: async () => { if (native) await native('live', { url: '' }).catch(() => {}); await pals.remove(b.d); if (rec && !rec.paused) beam(); drawMarks(); drawList(); } }); }
+  if (b.f) person(b.f);
+  if (b.d) { const f = pals.state().friends.find(f => f.id === b.d); if (f) dialog(`<h1>${t('Usunąć {0}?', esc(f.name))}</h1><p>${t('Ta osoba przestanie widzieć Twoją pozycję, a Twój stary link przestanie działać.')}</p><div class="row"><button data-a="n">${t('Zostaw')}</button><button data-a="y" class="bad">${t('Usuń')}</button></div>`, { y: async () => { if (native) await native('live', { url: '' }).catch(() => {}); await pals.remove(b.d); if (rec && !rec.paused) beam(); else { await tally(); pals.end(); } drawMarks(); drawList(); } }); }
 });
 async function join(f) { const r = await pals.add(f); toast(r === 'self' ? 'To Twój własny link.' : r === 'known' ? 'Ta osoba już jest na liście.' : t('Dodano: {0}', f.name)); if ($('pals').open) drawPals(); syncPals(true); }
 // Otwarcie linku zaproszenia
