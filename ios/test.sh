@@ -1,8 +1,6 @@
 #!/bin/bash
 # Test w symulatorze: czy ślad nagrywa się, gdy aplikacja jest w tle.
 set -e; cd "$(dirname "$0")"; mkdir -p wynik
-# Porównanie ze starszą wersją strony: WARIANT=stara bierze pliki sprzed zmian wyglądu.
-if [ "$WARIANT" = stara ]; then git fetch -q --depth 1 origin 5e809f24520e27cdb79bb87a77ead06bf325c24e; git checkout -q FETCH_HEAD -- ../js ../css ../index.html; rm -f ../js/studio.js; echo "WARIANT: strona z 5e809f2"; fi
 which xcodegen >/dev/null || brew install xcodegen
 ./prepare.sh
 D=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([x['udid'] for k,v in json.load(sys.stdin)['devices'].items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')][-1])")
@@ -49,8 +47,10 @@ echo "POWRÓT: jazda na ekranie: $WROCILA, po ok. $((12+i*3)) s"; cat "$C/ekran.
 curl -s -m 15 -X PATCH "$DB/.json?print=silent" -d "{\"w/$U\":{\"k\":\"$W\",\"t\":{\".sv\":\"timestamp\"}},\"p/$U\":null}" || true
 # Ekran po dłuższej chwili: jazda ma być narysowana, a strona nie może być zamykana w kółko.
 sleep 25; xcrun simctl io "$D" screenshot wynik/3b.png; echo "PO CHWILI: $(cut -c1-120 "$C/ekran.txt") $(grep -oE 'strona wczytana [0-9]+ s temu' "$C/ekran.txt" || true)"
+# W symulatorze sterownik grafiki MTLSimDriver wywraca się przy rysowaniu mapy i strona wczytuje się od nowa.
+# Na telefonie tego sterownika nie ma. Inny winowajca w raporcie oznacza prawdziwy błąd.
 echo "UBITE STRONY przez system:"; cat "$C/ubite.txt" 2>/dev/null || echo "ani razu"
-echo "RAPORTY AWARII:"; for f in $(ls -t ~/Library/Logs/DiagnosticReports/*WebKit* ~/Library/Logs/DiagnosticReports/*WebContent* 2>/dev/null | sort -u | head -3); do echo "== $f"; python3 - "$f" <<'P' || head -c 1500 "$f"
+echo "RAPORTY AWARII:"; for f in $(ls -t ~/Library/Logs/DiagnosticReports/*WebKit* ~/Library/Logs/DiagnosticReports/*WebContent* 2>/dev/null | sort -u | head -1); do echo "== $f"; python3 - "$f" <<'P' || head -c 1500 "$f"
 import json,sys
 t=open(sys.argv[1]).read().split('\n',1); h=json.loads(t[0]); d=json.loads(t[1]); print(h.get('app_name'),h.get('timestamp'),d.get('exception'),d.get('termination'),d.get('asi'))
 th=d['threads'][d.get('faultingThread',0)]; im=d['usedImages']

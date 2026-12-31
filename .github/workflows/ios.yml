@@ -19,11 +19,9 @@ jobs:
   symulator:
     runs-on: ${{ inputs.mac || 'macos-15-intel' }}
     timeout-minutes: 40
-    strategy: { fail-fast: false, matrix: { wariant: [nowa, stara] } }
-    env: { WARIANT: '${{ matrix.wariant }}' }
     steps:
       - uses: actions/checkout@v4
       - run: ios/test.sh
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: 'symulator-${{ matrix.wariant }}', path: ios/wynik }
+        with: { name: symulator, path: ios/wynik }
