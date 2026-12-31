@@ -6,7 +6,7 @@ import { native, fromNative } from './native.js';
 import { replay } from './replay.js';
 import { card } from './share.js';
 import { enter, snow, spin, mood } from './anim.js';
-import { duel } from './duel.js';
+import { chase } from './chase.js';
 import { skyCard, sun, nextSun, weather, glow, unlock, beep, say } from './scene.js';
 import * as reg from './region.js';
 import * as pals from './friends.js';
@@ -92,7 +92,7 @@ const Pn = panel($('sheet'), { wide, change: s => { setTimeout(() => { if (!P &&
 function speedo() { const e = $('spd'), on = !!rec && root.dataset.sheet === 'min' && !G.card; e.hidden = !on; if (on) { const p = rec.last, stale = rec.paused || !p || Date.now() - p.t > 15000; e.innerHTML = `<b>${stale ? '–' : kmh(p.spd ?? 0)}</b> ${U.v}`; } }
 
 // --- wyścig z duchem
-const D = duel({ M, dialog, toast, buzz, share: (...a) => sendBox(a[0], BASE() + a[1], `${a[2]} ${BASE()}${a[1]}`, a[3], a[4]), me: () => pals.state().name, trace: () => anal(rec.all, rec.env, rec.day).pts, redraw: () => { if (tab === 'ride') drawRide(); }, pocket: () => !$('pocket').hidden });
+const D = chase({ M, dialog, toast, buzz, share: (...a) => sendBox(a[0], BASE() + a[1], `${a[2]} ${BASE()}${a[1]}`, a[3], a[4]), me: () => pals.state().name, trace: () => anal(rec.all, rec.env, rec.day).pts, redraw: () => { if (tab === 'ride') drawRide(); }, pocket: () => !$('pocket').hidden });
 
 // --- prowadzenie
 const G = guide({ $, M, env: () => env, here: () => rec?.last ?? here, badge, toast, dur, find: () => $('bSearch').onclick(), watchOn: () => watchOn(), sheet: on => { Pn.unmini(); if (on && Pn.state === 'full') setUp(false); root.toggleAttribute('data-card', on); setTimeout(speedo); $('sheet').classList.toggle('play', on); $('ride').hidden = on || tab !== 'ride'; if (on) shown(false); } });

@@ -119,3 +119,8 @@ test('duch: tor, wyścig, wyzwanie w linku', async () => {
   gh.arm({ pts, name: 'Kandahar', who: '' }); const { ev } = ride(.93), z = ev.at(-1), fast = part.map((p, i) => ({ ...p, t: T0 + (p.t - part[0].t) * .93 })), nowy = gh.redo(z, fast), r = gh.result(z, nowy); assert.deepEqual(r, { win: true, next: true }); assert.ok(Math.abs(gh.state().g.dur - .93 * c.dur) < 1500); assert.ok(Math.abs(gh.state().g.len - c.len) < 60); assert.equal(gh.result(z, nowy), null);
   gh.arm({ pts, name: 'Kandahar', who: 'Ania' }); assert.deepEqual(gh.result(z, nowy), { win: true, next: false }); assert.equal(gh.state().g.who, 'Ania'); assert.ok(gh.state().mine); gh.clear();
 });
+
+test('wszystkie pliki strony są poprawnym kodem', async () => {
+  const { execFileSync } = await import('node:child_process'), { readdirSync } = await import('node:fs'), dir = new URL('../js/', import.meta.url);
+  for (const f of readdirSync(dir)) execFileSync(process.execPath, ['--check', new URL(f, dir).pathname], { stdio: 'pipe' });
+});
