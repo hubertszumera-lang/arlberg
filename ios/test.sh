@@ -45,10 +45,14 @@ echo "Ekran po powrocie:"; cat wynik/ekran-po.txt; echo
 WROCILA=nie; for i in $(seq 40); do if grep -qE "[0-9]+ (km/h|mph).*(Pause|Pauza)" "$C/ekran.txt" && ! grep -qE "distance 0 m|dystans 0 m" "$C/ekran.txt"; then WROCILA=tak; break; fi; sleep 3; done
 echo "POWRÓT: jazda na ekranie: $WROCILA, po ok. $((12+i*3)) s"; cat "$C/ekran.txt"; echo; cp "$C/ekran.txt" wynik/ekran-koniec.txt
 curl -s -m 15 -X PATCH "$DB/.json?print=silent" -d "{\"w/$U\":{\"k\":\"$W\",\"t\":{\".sv\":\"timestamp\"}},\"p/$U\":null}" || true
+# Ekran po dłuższej chwili: jazda ma być narysowana, a strona nie może być zamykana w kółko.
+sleep 25; xcrun simctl io "$D" screenshot wynik/3b.png; echo "PO CHWILI: $(cut -c1-120 "$C/ekran.txt") $(grep -oE 'strona wczytana [0-9]+ s temu' "$C/ekran.txt" || true)"
+echo "UBITE STRONY przez system:"; cat "$C/ubite.txt" 2>/dev/null || echo "ani razu"
 # Link zaproszenia otwarty w aplikacji (tylko informacja w dzienniku).
 Z=$(python3 -c "import os,base64;b=lambda x:base64.urlsafe_b64encode(x).decode().rstrip('=');print('z='+b(os.urandom(32)+bytes([4])+os.urandom(64))+'.'+b('Ania'.encode()))")
 xcrun simctl openurl "$D" "arlberg-app://z#$Z" || true; sleep 12; grep -qE "Ania (invites|zaprasza)" "$C/ekran.txt" && echo "LINK: zaproszenie otwarte w aplikacji" || { echo "LINK: brak okna zaproszenia"; cut -c1-600 "$C/ekran.txt"; }
 xcrun simctl io "$D" screenshot wynik/4.png || true
+echo "UBITE STRONY na końcu: $(wc -l < "$C/ubite.txt" 2>/dev/null || echo 0)"
 echo "W tle: $(grep -oE 'strona wczytana [0-9]+ s temu' wynik/ekran-w-tle.txt || true)"
 echo "DUCH: $(tr '\n' ';' < "$C/duch.txt" 2>/dev/null || echo brak)"
 cat "$C/ikona.txt" || echo "ikona: brak"; echo; ls ds/Build/Products/Debug-iphonesimulator/Arlberg.app | grep -c "@3x" || true

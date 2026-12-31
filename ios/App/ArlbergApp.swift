@@ -492,7 +492,13 @@ final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WK
         #endif
     }
     private func load() { web.load(URLRequest(url: URL(string: "arlberg://app/index.html")!)) }
-    func webViewWebContentProcessDidTerminate(_ w: WKWebView) { load() }
+    func webViewWebContentProcessDidTerminate(_ w: WKWebView) {
+        #if DEBUG
+        let f = Recorder.dir.appendingPathComponent("ubite.txt"), old = (try? String(contentsOf: f, encoding: .utf8)) ?? ""
+        try? (old + "\(Date()) stan \(UIApplication.shared.applicationState.rawValue)\n").write(to: f, atomically: true, encoding: .utf8)
+        #endif
+        load()
+    }
 
     func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage) async -> (Any?, String?) {
         guard m.frameInfo.isMainFrame, let d = m.body as? [String: Any], let cmd = d["cmd"] as? String else { return (nil, "zły format") }
