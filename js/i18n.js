@@ -134,6 +134,42 @@ Twoje imię|Dein Name|Your name
 Tak zobaczą Cię znajomi.|Für deine Freunde|What friends see|Widoczne dla znajomych
 Pokazuj mnie znajomym|Mich Freunden zeigen|Show me to friends
 Tylko podczas nagrywania. Widzi to każdy, kto ma Twój link.|Nur während der Aufnahme. Jeder mit deinem Link sieht deine Position.|Only while recording. Anyone with your link can see your position.
+Start. Goń ducha.|Start. Jag den Geist.|Go. Chase the ghost.
+Start. Ścigasz się z: {0}.|Start. Du fährst gegen {0}.|Go. You are racing {0}.
+Łeb w łeb.|Kopf an Kopf.|Neck and neck.
+Przewaga: {0}.|Vorsprung: {0}.|Ahead by {0}.
+Strata: {0}.|Rückstand: {0}.|Behind by {0}.
+Wyprzedzasz ducha.|Du überholst den Geist.|You are passing the ghost.
+Duch Cię wyprzedził.|Der Geist hat dich überholt.|The ghost has passed you.
+Meta. Wygrywasz. Przewaga: {0}.|Ziel. Du gewinnst. Vorsprung: {0}.|Finish. You win by {0}.
+Meta. Strata: {0}.|Ziel. Rückstand: {0}.|Finish. Behind by {0}.
+Meta. Remis.|Ziel. Unentschieden.|Finish. It is a tie.
+Koniec wyścigu, to inna trasa.|Rennen beendet, das ist eine andere Strecke.|Race over, this is a different route.
+Meta! Wygrywasz: {0}|Ziel! Gewonnen: {0}|Finish! You win: {0}
+Meta! Strata: {0}|Ziel! Rückstand: {0}|Finish! Behind: {0}
+Duch: {0}|Geist: {0}|Ghost: {0}
+przed duchem|vor dem Geist|ahead of the ghost
+za duchem|hinter dem Geist|behind the ghost
+Ostatnio: {0}|Zuletzt: {0}|Last: {0}
+najlepiej: {0}|bestes: {0}|best: {0}
+Wyścig ruszy sam na starcie trasy.|Das Rennen startet am Pistenanfang von selbst.|The race starts by itself at the top.
+Usuń ducha|Geist entfernen|Remove the ghost
+Rzuć wyzwanie znajomemu|Freund herausfordern|Challenge a friend
+Rzuć wyzwanie|Herausfordern|Challenge
+Ścigaj się|Rennen fahren|Race this
+Duch gotowy|Geist ist bereit|Ghost is ready
+Włącz nagrywanie i rusz z tego samego miejsca. Wyścig zacznie się sam, a telefon powie, ile masz przewagi.|Starte die Aufnahme und fahr an derselben Stelle los. Das Rennen beginnt von selbst, und das Handy sagt dir deinen Vorsprung.|Start recording and set off from the same spot. The race begins by itself and your phone tells you how far ahead you are.
+Ścigaj się tylko na pustej trasie i tak, żeby zawsze móc się zatrzymać.|Fahr nur auf freier Piste um die Wette und so, dass du immer anhalten kannst.|Race only on an empty piste, and always be able to stop.
+Pobijesz mój czas? {0}: {1}. Ścigaj się z moim duchem w aplikacji Arlberg:|Schlägst du meine Zeit? {0}: {1}. Fahr gegen meinen Geist in der App Arlberg:|Can you beat my time? {0}: {1}. Race my ghost in the Arlberg app:
+W linku jest ślad tego jednego zjazdu i Twoje imię.|Der Link enthält die Spur dieser einen Abfahrt und deinen Namen.|The link holds the track of this one run and your name.
+Ten zjazd jest za krótki na wyścig.|Diese Abfahrt ist zu kurz für ein Rennen.|This run is too short for a race.
+{0} rzuca Ci wyzwanie|{0} fordert dich heraus|{0} challenges you
+Ktoś rzuca Ci wyzwanie|Du wirst herausgefordert|You have been challenged
+Pojedź tę samą trasę z włączonym nagrywaniem. Duch pojedzie razem z Tobą.|Fahr dieselbe Strecke mit laufender Aufnahme. Der Geist fährt mit.|Ski the same route while recording. The ghost rides along with you.
+Przyjmuję|Annehmen|Accept
+Duch czeka na starcie.|Der Geist wartet am Start.|The ghost is waiting at the start.
+Głos wyścigu|Rennansagen|Race voice
+Mówi, ile sekund zyskujesz albo tracisz do ducha.|Sagt, wie viele Sekunden du vor oder hinter dem Geist bist.|Tells you how many seconds you gain or lose on the ghost.
 Zaproś znajomego|Einladen|Invite|Zaproś
 Skanuj kod znajomego|Code scannen|Scan a friend's code|Skanuj kod
 Kod QR z zaproszeniem|QR-Code mit Einladung|QR code with the invite
@@ -683,6 +719,7 @@ Oszczędzaj internet|Daten sparen|Save data
 Bez pogody i bez terenu poza pobranymi rejonami.|Kein Wetter, kein neues Gelände|No weather, no new terrain|Bez pogody i nowego terenu`;
 export const DICT = new Map(T.trim().split('\n').map(l => { const [k, de, en, pl = k] = l.split('|'); return [k, { pl, de, en }]; }));
 const PLU = {
+  sekunda: { pl: ['sekunda', 'sekundy', 'sekund'], de: ['Sekunde', 'Sekunden'], en: ['second', 'seconds'] },
   zjazd: { pl: ['zjazd', 'zjazdy', 'zjazdów'], de: ['Abfahrt', 'Abfahrten'], en: ['run', 'runs'] },
   dzień: { pl: ['dzień', 'dni', 'dni'], de: ['Tag', 'Tage'], en: ['day', 'days'] },
   trasa: { pl: ['trasa', 'trasy', 'tras'], de: ['Piste', 'Pisten'], en: ['piste', 'pistes'] },

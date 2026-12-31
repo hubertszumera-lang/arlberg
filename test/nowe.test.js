@@ -104,3 +104,18 @@ test('zdjęcia: czas i miejsce z EXIF, odrzucanie obcych', async () => {
   assert.deepEqual(exif(new Uint8Array([0xFF, 0xD8, 0xFF, 0xDB, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0]).buffer), {}); assert.deepEqual(exif(new Uint8Array(40).buffer), {});
   const t0 = Date.UTC(2027, 0, 5, 8), pts = Array.from({ length: 500 }, (_, i) => ({ t: t0 + i * 6e4 / 2, lat: 47.13, lon: 10.2 + i * 1e-4 })); assert.equal(why(pts, { t: t0 + 9e5, lat: 47.131, lon: 10.21 }), null); assert.equal(why(pts, { t: t0 + 9e5 }), null); assert.equal(why(pts, { t: t0 + 9e5, lat: 52.2, lon: 21 }), 'far'); assert.equal(why(pts, { t: t0 - 864e5, lat: 47.13, lon: 10.21 }), 'time'); assert.equal(why(pts, {}), 'time'); assert.deepEqual(bare({ id: 1, photos: [1], nophoto: [2] }), { id: 1 });
 });
+
+test('duch: tor, wyścig, wyzwanie w linku', async () => {
+  const gh = await import('../js/ghost.js'), { analyze } = await import('../js/track.js'), e = await arlberg(), demo = JSON.parse(readFileSync(new URL('../data/demo.json', import.meta.url))), T0 = 1e12;
+  const raw = demo.map(p => ({ t: T0 + p[0] * 1000, lat: p[1], lon: p[2], acc: p[3], spd: p[4], alt: p[5] })), v = analyze(raw, e), runs = v.segs.filter(g => g.type === 'run' && g.dist > 1500), g = runs[0];
+  const pts = gh.cut(v.pts, g.a, g.b); assert.ok(pts.length > 50 && pts.length <= 160); const c = gh.course(pts); assert.ok(Math.abs(c.len - g.dist) < g.dist * .03, `${c.len} ${g.dist}`); assert.equal(c.dur, Math.round((g.t1 - g.t0) / 100) * 100);
+  const part = v.pts.slice(g.a, g.b + 1), ride = (k, noise = 0, list = part) => { const r = gh.race(pts), ev = []; let i = 0; for (const p of list) { const n = noise ? Math.sin(i++ * 2.3) * noise / 111195 : 0, x = r.step({ t: T0 + (p.t - list[0].t) * k, lat: p.lat + n, lon: p.lon, acc: 6, spd: p.v / k }); if (x) ev.push(x); } return { ev, r }; };
+  for (const [k, sign] of [[.93, -1], [1, 0], [1.08, 1]]) { const { ev } = ride(k), z = ev.at(-1), want = (k - 1) * c.dur; assert.equal(ev[0].what, 'go'); assert.equal(z.what, 'end'); assert.ok(Math.abs(z.d - want) < 1500, `${k}: ${z.d} zamiast ${want}`); assert.ok(ev.filter(x => x.what === 'mark').length === 3); if (sign) assert.equal(Math.sign(z.d), sign); }
+  assert.ok(Math.abs(ride(.93, 12).ev.at(-1).d + .07 * c.dur) < 2500); // szum GPS ±12 m
+  const other = runs.find(x => gh.course(gh.cut(v.pts, x.a, x.b)).find(pts[0][0], pts[0][1], 0, 1e9).d > 300); assert.ok(other); assert.deepEqual(ride(1, 0, v.pts.slice(other.a, other.b + 1)).ev, []); // inna trasa nie startuje wyścigu
+  const half = ride(1, 0, [...part.slice(0, 60), ...part.slice(60, 160).map(p => ({ ...p, lat: p.lat + .004 }))]); assert.equal(half.ev.at(-1).what, 'lost'); assert.equal(half.r.on, false);
+  const link = gh.encode({ pts, name: 'Kandahar', who: 'Zoë 🎿' }), back = gh.decode(`https://x/#${link}`); assert.ok(link.length < 1600, link.length); assert.deepEqual(back.pts, pts); assert.equal(back.name, 'Kandahar'); assert.equal(back.who, 'Zoë 🎿');
+  for (const bad of ['', '#d=AAAA', `#${link.slice(0, 300)}`, '#d=AQL_____________________.YQ.YQ', `#d=${'A'.repeat(500)}.YQ.YQ`]) assert.equal(gh.decode(bad), null);
+  gh.arm({ pts, name: 'Kandahar', who: '' }); const { ev } = ride(.93), z = ev.at(-1), fast = part.map((p, i) => ({ ...p, t: T0 + (p.t - part[0].t) * .93 })), nowy = gh.redo(z, fast), r = gh.result(z, nowy); assert.deepEqual(r, { win: true, next: true }); assert.ok(Math.abs(gh.state().g.dur - .93 * c.dur) < 1500); assert.ok(Math.abs(gh.state().g.len - c.len) < 60); assert.equal(gh.result(z, nowy), null);
+  gh.arm({ pts, name: 'Kandahar', who: 'Ania' }); assert.deepEqual(gh.result(z, nowy), { win: true, next: false }); assert.equal(gh.state().g.who, 'Ania'); assert.ok(gh.state().mine); gh.clear();
+});

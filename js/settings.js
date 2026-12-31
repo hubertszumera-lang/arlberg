@@ -4,7 +4,7 @@ export const DEF = {
   theme: 'auto', accent: 'zorza', ambient: 1, big: false, font: 1,
   contours: true, names: true, ground: true, relief: 1.25, sun: true, turn: false,
   limit: 0, voice: false, awake: !native, goal: 0,
-  glass: false, sport: 'ski', icon: 'szczyt', iconColor: 'zorza', note: true, navVoice: true, navMode: 'red',
+  glass: false, sport: 'ski', icon: 'szczyt', iconColor: 'zorza', note: true, navVoice: true, ghostVoice: true, navMode: 'red',
   tempo: 10, camera: true, next: true,
   unit: 'km', lang: 'auto', photos: true, backup: true, ice: '', saver: false, weather: true, region: 'arlberg',
 };
@@ -39,6 +39,7 @@ export const FORM = [
   ['Nawigacja', [
     { k: 'navMode', t: 'seg', n: 'Którędy prowadzić', o: [['blue', 'Łatwe trasy'], ['red', 'Bez czarnych'], ['all', 'Najszybciej']] },
     { k: 'navVoice', t: 'sw', n: 'Głos wskazówek', d: 'Mówi, gdzie skręcić i do którego wyciągu jechać.' },
+    { k: 'ghostVoice', t: 'sw', n: 'Głos wyścigu', d: 'Mówi, ile sekund zyskujesz albo tracisz do ducha.' },
   ]],
   ['Mapa', [
     { k: 'relief', t: 'seg', n: 'Wypukłość gór w 3D', o: [[1, 'Prawdziwa'], [1.25, 'Lekka'], [1.7, 'Mocna']] },

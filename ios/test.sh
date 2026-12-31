@@ -12,7 +12,17 @@ xcrun simctl location "$D" set "$(head -1 trasa.txt)"
 # Losowy, jednorazowy znajomy: sprawdzamy, czy pozycja wysyła się także w tle.
 DB=$(sed -n "s/.*?? '\(https[^']*\)').*/\1/p" ../js/serwer.js); id() { python3 -c "import secrets;print(secrets.token_urlsafe(16))"; }
 U=$(id); W=$(id); K=$(id)
-xcrun simctl launch "$D" $B -autotest -beam "$U" "$W" "$K" -icon gogle-lod
+# Duch: pierwszy kilometr trasy, o 10% wolniej niż jedzie symulator. Oczekujemy startu i wygranej przy aplikacji w tle.
+DUCH=$(python3 - <<'P'
+import math
+p=[tuple(map(float,l.split(','))) for l in open('trasa.txt') if l.strip()]; s=0; o=[(*p[0],0)]
+for a,b in zip(p,p[1:]):
+    s+=math.hypot((b[0]-a[0])*111195,(b[1]-a[1])*111195*math.cos(math.radians(a[0]))); o.append((*b,int(s/14*1100/100)*100))
+    if s>1000: break
+print(' '.join(f'{x},{y},{t}' for x,y,t in o))
+P
+)
+xcrun simctl launch "$D" $B -autotest -beam "$U" "$W" "$K" -duch "$DUCH" -icon gogle-lod
 C=$(xcrun simctl get_app_container "$D" $B data)/Documents
 # Symulator bywa bardzo wolny: czekamy, aż nagrywanie naprawdę ruszy.
 for i in $(seq 80); do [ -s "$C/slad.jsonl" ] && break; sleep 3; done
@@ -40,6 +50,7 @@ Z=$(python3 -c "import os,base64;b=lambda x:base64.urlsafe_b64encode(x).decode()
 xcrun simctl openurl "$D" "arlberg-app://z#$Z" || true; sleep 12; grep -qE "Ania (invites|zaprasza)" "$C/ekran.txt" && echo "LINK: zaproszenie otwarte w aplikacji" || { echo "LINK: brak okna zaproszenia"; cut -c1-600 "$C/ekran.txt"; }
 xcrun simctl io "$D" screenshot wynik/4.png || true
 echo "W tle: $(grep -oE 'strona wczytana [0-9]+ s temu' wynik/ekran-w-tle.txt || true)"
+echo "DUCH: $(tr '\n' ';' < "$C/duch.txt" 2>/dev/null || echo brak)"
 cat "$C/ikona.txt" || echo "ikona: brak"; echo; ls ds/Build/Products/Debug-iphonesimulator/Arlberg.app | grep -c "@3x" || true
 python3 -c "import plistlib;d=plistlib.load(open('ds/Build/Products/Debug-iphonesimulator/Arlberg.app/Info.plist','rb'))['CFBundleIcons'];print('IKONY',list(d),len(d.get('CFBundleAlternateIcons',{})))"
 echo "ZNAJOMI klucz $K"; echo "ZNAJOMI $P1"; echo "ZNAJOMI $P2"

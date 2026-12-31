@@ -36,6 +36,7 @@ struct RideLive: Widget {
                 HStack {
                     Text("\(c.attributes.icon) \(c.attributes.title)").font(.subheadline.weight(.semibold))
                     Spacer()
+                    if let r = c.state.race { Text(r).font(.subheadline.weight(.bold)).monospacedDigit().foregroundColor(tint) }
                     Text(c.attributes.start, style: .timer).font(.subheadline).monospacedDigit().multilineTextAlignment(.trailing).frame(maxWidth: 90)
                 }
                 HStack(alignment: .bottom) {
@@ -60,7 +61,7 @@ struct RideLive: Widget {
                         Now(s: c.state, pause: c.attributes.pauseLabel, size: 44).foregroundColor(tint)
                         Spacer()
                         VStack(alignment: .trailing, spacing: 0) {
-                            Text("\(c.state.extra) \(c.state.extraLabel)").font(.subheadline.weight(.semibold))
+                            Text(c.state.race ?? "\(c.state.extra) \(c.state.extraLabel)").font(.subheadline.weight(.semibold)).monospacedDigit()
                             Text("\(c.attributes.icon) \(c.attributes.title)").font(.caption).foregroundColor(.secondary)
                         }
                     }.padding(.horizontal, 6)
@@ -68,7 +69,7 @@ struct RideLive: Widget {
             } compactLeading: {
                 Text(c.attributes.icon)
             } compactTrailing: {
-                Text(c.state.paused ? "II" : "\(c.state.fast(c.state.speed)) \(c.state.unit)").font(.system(size: 14, weight: .bold, design: .rounded)).monospacedDigit().foregroundColor(tint)
+                Text(c.state.paused ? "II" : c.state.race ?? "\(c.state.fast(c.state.speed)) \(c.state.unit)").font(.system(size: 14, weight: .bold, design: .rounded)).monospacedDigit().foregroundColor(tint)
             } minimal: {
                 Text(c.state.paused ? "II" : c.state.fast(c.state.speed)).font(.system(size: 14, weight: .bold, design: .rounded)).monospacedDigit().foregroundColor(tint)
             }

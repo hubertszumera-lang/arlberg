@@ -11,6 +11,7 @@ struct Ride: ActivityAttributes {
         var extraLabel: String
         var paused: Bool
         var mi: Bool
+        var race: String? // wyścig z duchem
     }
     var title: String
     var icon: String

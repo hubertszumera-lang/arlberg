@@ -36,11 +36,15 @@ final class Recorder: NSObject, CLLocationManagerDelegate {
     private var file: FileHandle?
     let beam = Beam()
     let guide = Guide()
+    let ghost = Ghost()
     private var islandBox: Any?
     @available(iOS 16.2, *) var island: Island { if let i = islandBox as? Island { return i }; let i = Island(); islandBox = i; return i }
     private(set) var id = ""
     private(set) var on = false
     private var startedAt = Date()
+    #if DEBUG
+    private static var log: [String] = []
+    #endif
     static let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     private static let url = dir.appendingPathComponent("slad.jsonl")
 
@@ -105,13 +109,21 @@ final class Recorder: NSObject, CLLocationManagerDelegate {
     func locationManager(_ m: CLLocationManager, didFailWithError e: Error) {}
     func locationManager(_ m: CLLocationManager, didUpdateLocations ls: [CLLocation]) {
         guard on else { return }
-        if let l = ls.last { guide.move(l); if #available(iOS 16.2, *) { island.move(l) } }
+        if let l = ls.last { guide.move(l) }
+        defer { if let l = ls.last, #available(iOS 16.2, *) { island.move(l, race: ghost.text) } }
         var out = ""
         for l in ls where l.horizontalAccuracy >= 0 && l.timestamp > startedAt.addingTimeInterval(-3) {
             let t = (l.timestamp.timeIntervalSince1970 * 1000).rounded()
             if let last = points.last, t <= last[0] { continue }
             let p = [t, l.coordinate.latitude, l.coordinate.longitude, l.horizontalAccuracy, l.speed, l.altitude]
             points.append(p)
+            if !id.isEmpty, let e = ghost.step(t, l) {
+                if let s = ghost.line(e), !s.isEmpty { guide.say(s, ghost.lang) }
+                #if DEBUG
+                print("DUCH \(e.what) \(Int(e.d))")
+                Self.log.append("\(e.what) \(Int(e.d))"); try? Self.log.joined(separator: "\n").write(to: Self.dir.appendingPathComponent("duch.txt"), atomically: true, encoding: .utf8)
+                #endif
+            }
             out += "[" + p.map { String($0) }.joined(separator: ",") + "]\n"
         }
         if id.isEmpty { if points.count > 60 { points.removeFirst(points.count - 60) }; return }
@@ -144,7 +156,8 @@ final class Island {
         push(true)
     }
 
-    func move(_ l: CLLocation) {
+    func move(_ l: CLLocation, race: String?) {
+        state.race = race
         guard activity != nil, !state.paused, l.horizontalAccuracy >= 0, l.horizontalAccuracy < 60 else { return }
         state.speed = max(0, l.speed)
         if l.speed >= 0, l.speed < 45, l.horizontalAccuracy <= 20 { state.max = Swift.max(state.max, down && climbing(l) ? 0 : l.speed) }
@@ -166,6 +179,98 @@ final class Island {
         activity = nil; last = nil; recent = []
         let c = ActivityContent(state: state, staleDate: nil)
         Task { await a.end(c, dismissalPolicy: .immediate) }
+    }
+}
+
+/// Wyścig z duchem. Ten sam silnik co js/ghost.js, tu działa także przy zablokowanym ekranie. Zmieniaj oba naraz.
+final class Ghost {
+    struct Event { let what: String; let d: Double }
+    private(set) var lang = "pl-PL"
+    private var id = "", say: [String: Any] = [:]
+    private var xy: [(Double, Double)] = [], cum: [Double] = [], ms: [Double] = [], marks: [Double] = []
+    private var la0 = 0.0, lo0 = 0.0, kx = 1.0
+    private var on = false, at = 0.0, t0 = 0.0, cand: (at: Double, t: Double)?, off = 0.0, k = 0, lead = 0, said = 0.0, was = 0.0, d = 0.0, shown = 0.0
+    private static let ky = 111195.0
+    private var len: Double { cum.last ?? 0 }
+    private var dur: Double { ms.last ?? 0 }
+
+    /// Ten sam identyfikator: strona się przeładowała, a wyścig trwa, więc nic nie zmieniamy.
+    func set(_ d: [String: Any]) {
+        let n = d["id"] as? String ?? ""
+        guard n != id else { return }
+        id = n; lang = d["lang"] as? String ?? "pl-PL"; say = d["say"] as? [String: Any] ?? [:]
+        let p = (d["pts"] as? [[Double]] ?? []).filter { $0.count == 3 }
+        on = false; cand = nil; was = 0; shown = 0; xy = []; cum = []; ms = []; marks = []
+        guard p.count > 1 else { return }
+        la0 = p[0][0]; lo0 = p[0][1]; kx = Self.ky * cos(la0 * .pi / 180)
+        xy = p.map { (($0[1] - lo0) * kx, ($0[0] - la0) * Self.ky) }; ms = p.map { $0[2] }; cum = [0]
+        for i in 1..<xy.count { cum.append(cum[i - 1] + hypot(xy[i].0 - xy[i - 1].0, xy[i].1 - xy[i - 1].1)) }
+        marks = (len < 500 ? [0.5] : [0.25, 0.5, 0.75]).map { $0 * len }
+    }
+
+    /// Napis na ekran blokady: w czasie wyścigu i minutę po mecie.
+    var text: String? {
+        guard on || (shown > 0 && was - shown < 60000) else { return nil }
+        return (on ? "👻 " : "🏁 ") + (d < 0 ? "−" : "+") + String(format: "%.1f s", locale: .current, abs(d) / 1000)
+    }
+
+    func line(_ e: Event) -> String? {
+        let n = min(60, Int((abs(e.d) / 1000).rounded()))
+        let pick = { (k: String) -> String? in let a = self.say[k] as? [String] ?? []; return n < a.count ? a[n] : nil }
+        switch e.what {
+        case "mark": return n == 0 ? say["even"] as? String : pick(e.d < 0 ? "ahead" : "behind")
+        case "end": return n == 0 ? say["tie"] as? String : pick(e.d < 0 ? "win" : "lose")
+        default: return say[e.what] as? String
+        }
+    }
+
+    private func time(_ m: Double) -> Double {
+        var i = 1
+        while i < cum.count - 1 && cum[i] < m { i += 1 }
+        let w = cum[i] - cum[i - 1], f = w > 0 ? max(0, min(1, (m - cum[i - 1]) / w)) : 0
+        return ms[i - 1] + (ms[i] - ms[i - 1]) * f
+    }
+
+    private func find(_ la: Double, _ lo: Double, _ a: Double, _ b: Double) -> (d: Double, at: Double) {
+        let x = (lo - lo0) * kx, y = (la - la0) * Self.ky
+        var best = (d: Double.infinity, at: 0.0)
+        for i in 1..<xy.count where cum[i] >= a && cum[i - 1] <= b {
+            let p = xy[i - 1], dx = xy[i].0 - p.0, dy = xy[i].1 - p.1, l2 = dx * dx + dy * dy
+            let f = l2 > 0 ? max(0, min(1, ((x - p.0) * dx + (y - p.1) * dy) / l2)) : 0
+            let r = hypot(x - p.0 - f * dx, y - p.1 - f * dy)
+            if r < best.d { best = (r, cum[i - 1] + f * l2.squareRoot()) }
+        }
+        return best
+    }
+
+    private func quit(_ what: String) -> Event { on = false; cand = nil; if what == "end" { shown = was }; return Event(what: what, d: d) }
+
+    func step(_ t: Double, _ l: CLLocation) -> Event? {
+        guard xy.count > 1 else { return nil }
+        let acc = l.horizontalAccuracy, v = l.speed, dt = was > 0 ? t - was : 0, la = l.coordinate.latitude, lo = l.coordinate.longitude
+        if acc < 0 || acc > 60 { return nil }
+        if !on {
+            let q = find(la, lo, 0, 150); was = t
+            if q.d > 35 + min(acc, 15) { cand = nil; return nil }
+            guard let c = cand, q.at >= c.at - 5, !(v >= 0 && v < 1.5), t - c.t <= 15000 else { cand = (q.at, t); return nil }
+            if q.at - c.at < 15 { return nil }
+            on = true; at = q.at; t0 = c.t - time(c.at); off = 0; lead = 0; d = 0; said = t; shown = 0
+            k = marks.firstIndex { $0 > at } ?? marks.count
+            return Event(what: "go", d: 0)
+        }
+        if dt > 120000 || t - t0 > 3 * dur + 600000 { return quit("lost") }
+        was = t
+        let q = find(la, lo, at - 60, at + max(80, dt * 0.045))
+        if q.d > 45 + min(acc, 20) { if off == 0 { off = t }; return t - off > 20000 ? quit("lost") : nil }
+        off = 0; at = max(at, q.at); d = t - t0 - time(at)
+        if at >= len - 20 { return quit("end") }
+        var hit = false
+        while k < marks.count && at >= marks[k] { k += 1; hit = true }
+        let s = d < -1000 ? -1 : d > 1000 ? 1 : 0, turn = s != 0 && lead != 0 && s != lead && t - said > 8000
+        if s != 0 { lead = s }
+        guard hit || turn else { return nil }
+        said = t
+        return Event(what: hit ? "mark" : s < 0 ? "lead" : "lag", d: d)
     }
 }
 
@@ -418,6 +523,7 @@ final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WK
             view.backgroundColor = dark ? UIColor(red: 0.063, green: 0.094, blue: 0.122, alpha: 1) : UIColor(red: 0.933, green: 0.957, blue: 0.973, alpha: 1)
             setNeedsStatusBarAppearanceUpdate()
             return (true, nil)
+        case "ghost": recorder.ghost.set(d); return (true, nil)
         case "link": defer { link = nil }; return (link, nil)
         case "sms":
             guard MFMessageComposeViewController.canSendText(), let text = d["text"] as? String else { return (false, nil) }
@@ -468,10 +574,11 @@ final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WK
                 do { let r: Any? = try await web.evaluateJavaScript(js); text = String(describing: r ?? "brak") } catch { text = "błąd: \(error)" }
                 if !ready, let i = args.firstIndex(of: "-beam"), args.count > i + 3 {
                     let id = args[i + 1], w = args[i + 2], key = args[i + 3]
+                    let tor = args.firstIndex(of: "-duch").flatMap { args.count > $0 + 1 ? args[$0 + 1] : nil } ?? ""
                     let r = try? await web.evaluateJavaScript("""
                     (() => { if (globalThis.testReady) return true; if (globalThis.testAsked) return false; globalThis.testAsked = true;
                       const s = document.createElement('script'); s.type = 'module';
-                      s.textContent = `import * as p from '/js/friends.js'; const me = await p.identity(); Object.assign(p.state(), { me: { ...me, id: '\(id)', w: '\(w)', key: '\(key)' }, live: true }); p.rename('Test'); globalThis.testReady = true;`;
+                      s.textContent = `import * as p from '/js/friends.js'; const me = await p.identity(); Object.assign(p.state(), { me: { ...me, id: '\(id)', w: '\(w)', key: '\(key)' }, live: true }); p.rename('Test'); const tor = '\(tor)'.split(' ').filter(Boolean).map(x => x.split(',').map(Number)); if (tor.length > 1) { const d = await import('/js/ghost.js'); d.arm({ pts: tor, name: 'Test', who: 'Test' }); } globalThis.testReady = true;`;
                       document.head.append(s); return false; })()
                     """)
                     ready = (r as? Bool) ?? false
