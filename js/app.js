@@ -8,6 +8,7 @@ import { card } from './share.js';
 import { skyCard, sun, nextSun, weather, glow, unlock, beep, say } from './scene.js';
 import * as reg from './region.js';
 import * as pals from './friends.js';
+import * as opinion from './opinion.js';
 import * as store from './store.js';
 import { S, set as setOpt, reset, onChange, FORM, all as allOpts, DEF } from './settings.js';
 import { t, plu, speech, locale, statics } from './i18n.js';
@@ -176,7 +177,7 @@ async function stop() {
   const r = rec; if (!r) return; if (native && !r.paused) await poll(); await flush(); const e = r.env ?? await envFor(r.day).catch(() => null); rec = null; glow(null); watchOff(); dim(); wake(false); here = null;
   if (r.all.length < 2) { await store.removeDay(r.day.id).catch(() => {}); toast('Za mało danych GPS, nic nie zapisano.'); return show('ride'); }
   const res = analyze(r.all, e ?? {}), day = { ...r.day, open: false, end: r.all.at(-1).t, stats: res.stats, got: gotOf(res) };
-  await store.saveDay(day).catch(() => toast('Nie udało się zapisać dnia.')); await use(day.region, false); view = { day, raw: r.all, ...res }; show('day');
+  await store.saveDay(day).catch(() => toast('Nie udało się zapisać dnia.')); await use(day.region, false); view = { day, raw: r.all, ...res }; show('day'); if (res.stats.runs && opinion.due()) setTimeout(() => { if (!rec && !document.querySelector('dialog[open]')) askOpinion(true); }, 1800);
 }
 // wygaszenie, powrót, awaria
 document.addEventListener('visibilitychange', () => { if (!rec) return; if (document.hidden) flush(); else if (!rec.paused) { if (native) return poll(); wake(true); watchOff(); watchOn(); } });
@@ -302,13 +303,13 @@ function drawSet() {
     return `<fieldset class="opt"><span>${t(o.n)}${o.k === 'limit' ? ` (${U.v})` : ''}${d}</span><div class="${o.t === 'dot' ? 'dots' : 'seg'}">${o.o.map(([x, n], i) => `<label><input type="radio" name="s-${o.k}" data-k="${o.k}" data-n="${i}" aria-label="${t(o.n)}: ${t(n)}" ${x === v ? 'checked' : ''}><span ${o.t === 'dot' ? `style="--d:${DOT[x]}"` : ''}>${o.k === 'goal' && x && S.unit === 'mi' ? alt(x) : t(n)}</span></label>`).join('')}</div></fieldset>`;
   };
   $('set').innerHTML = `<h1>${t('Ustawienia')}</h1>${FORM.map(([h, a]) => `<h2>${t(h)}</h2>${a.map(row).join('')}`).join('')}
-    <h2>${t('Dane')}</h2><p class="mut" id="used">${t('Wszystko jest zapisane tylko w tym telefonie.')}</p><div class="row"><button data-a="regs">${t('Rejony')}</button>${pals.on ? `<button data-a="pals">${t('Znajomi')}</button>` : ''}<button data-a="save">${t('Zapisz kopię')}</button><button data-a="load">${t('Wczytaj kopię')}</button></div><div class="row"><button data-a="reset">${t('Domyślne ustawienia')}</button><button data-a="wipe" class="bad">${t('Usuń wszystko')}</button></div>`;
+    ${opinion.on ? `<h2>${t('Opinia')}</h2><div class="row"><button data-a="rate">${t('Oceń aplikację')}</button></div>` : ''}<h2>${t('Dane')}</h2><p class="mut" id="used">${t('Wszystko jest zapisane tylko w tym telefonie.')}</p><div class="row"><button data-a="regs">${t('Rejony')}</button>${pals.on ? `<button data-a="pals">${t('Znajomi')}</button>` : ''}<button data-a="save">${t('Zapisz kopię')}</button><button data-a="load">${t('Wczytaj kopię')}</button></div><div class="row"><button data-a="reset">${t('Domyślne ustawienia')}</button><button data-a="wipe" class="bad">${t('Usuń wszystko')}</button></div>`;
   navigator.storage?.estimate?.().then(e => { if ($('used') && e.usage) $('used').textContent = t('Wszystko jest zapisane tylko w tym telefonie. Zajęte miejsce: {0} MB.', num(e.usage / 1e6)); }).catch(() => {});
 }
 $('set').onchange = e => { const k = e.target.dataset.k; if (!k) return; const o = FORM.flatMap(f => f[1]).find(o => o.k === k); setOpt(k, o.t === 'sw' ? e.target.checked : o.t === 'tel' ? e.target.value.replace(/[^\d+ ]/g, '').trim() : o.o[+e.target.dataset.n][0]); buzz(); if (k === 'unit' || k === 'lang') { const y = $('set').scrollTop; drawSet(); $('set').scrollTop = y; } };
 $('set').onclick = e => ({
   regs: openRegs, save: backup, load: () => $('backFile').click(), reset: () => { reset(); drawSet(); toast('Przywrócono ustawienia domyślne.'); },
-  pals: openPals,
+  pals: openPals, rate: () => askOpinion(false),
   wipe: () => rec ? toast('Najpierw zakończ nagrywanie.') : dialog(`<h1>${t('Usunąć wszystko?')}</h1><p>${t('Znikną wszystkie dni, pobrane rejony i znajomi. Tego nie da się cofnąć.')}</p><div class="row"><button data-a="n">${t('Zostaw')}</button><button data-a="y" class="bad">${t('Usuń')}</button></div>`, { y: async () => { await store.wipe(); await pals.wipe(); drawPals(); drawMarks(); view = null; await use('arlberg'); toast('Usunięto wszystkie dane.'); } }),
 })[e.target.closest('[data-a]')?.dataset.a]?.();
 async function backup() {
@@ -375,6 +376,17 @@ function find() {
 }
 $('q').oninput = find;
 $('found').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const x = hits[b.dataset.i]; $('search').close(); if (P) { closePlay(); drawDay(false); } follow = false; setUp(false); M.focus(x.lines); M.fit(x.lines.flat()); };
+
+// --- opinia
+function askOpinion(auto) {
+  if (auto) opinion.later(); // zamknięcie okna bez wyboru też znaczy „później”
+  dialog(`<h1>${auto ? t('Jak Ci się jeździło z aplikacją?') : t('Oceń aplikację')}</h1><fieldset class="stars"><legend class="mut">${t('Wybierz liczbę gwiazdek.')}</legend>${[1, 2, 3, 4, 5].map(n => `<label><input type="radio" name="g" value="${n}" aria-label="${t('Gwiazdki: {0} z 5', n)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 2.85 5.9 6.450.9-4.7 4.5 1.15 6.4L12 17.4l-5.75 3.1 1.15-6.4-4.7-4.5 6.450-.9z"/></svg></label>`).join('')}</fieldset>
+    <textarea id="oText" maxlength="1000" rows="3" placeholder="${t('Co Ci się podoba, a co poprawić? (nieobowiązkowe)')}" aria-label="${t('Twój opis')}"></textarea><button class="big" data-a="s" id="oSend" disabled>${t('Wyślij opinię')}</button>
+    <div class="row"><button data-a="l">${auto ? t('Przypomnij później') : t('Anuluj')}</button>${auto ? `<button data-a="n">${t('Nie pytaj więcej')}</button>` : ''}</div><p class="mut">${t('Opinia trafi do twórcy aplikacji bez Twojego imienia i pozycji.')}</p>`,
+    { n: opinion.never, s: async () => { const g = +document.querySelector('.stars input:checked').value, r = await opinion.send(g, $('oText').value); toast(r === 'ok' ? 'Dziękuję za opinię!' : r === 'wait' ? 'Dziękuję! Opinia wyśle się, gdy będzie internet.' : 'Nie udało się wysłać opinii.'); } });
+  document.querySelector('.stars').onchange = () => { $('oSend').disabled = false; };
+}
+addEventListener('online', () => opinion.flush()); opinion.flush();
 
 // --- znajomi
 const HUE = ['#1583d8', '#c2410c', '#7c3aed', '#0f766e', '#be185d', '#4d7c0f', '#b45309', '#4338ca'], hue = f => HUE[[...f.pub].reduce((s, c) => s + c.charCodeAt(0), 0) % 8];

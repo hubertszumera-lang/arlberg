@@ -129,6 +129,20 @@ Dodaj znajomego|Freund hinzufügen|Add friend
 Kopiuj link|Link kopieren|Copy link
 Masz aplikację na ekranie początkowym? Skopiuj link i wklej go tam w Znajomych.|Hast du die App auf dem Startbildschirm? Kopiere den Link und füge ihn dort unter Freunde ein.|Is the app on your home screen? Copy the link and paste it there under Friends.
 Dane|Daten|Data
+Opinia|Bewertung|Feedback
+Oceń aplikację|App bewerten|Rate the app
+Jak Ci się jeździło z aplikacją?|Wie war dein Skitag mit der App?|How was your day with the app?
+Wybierz liczbę gwiazdek.|Wähle die Anzahl der Sterne.|Choose a number of stars.
+Gwiazdki: {0} z 5|Sterne: {0} von 5|Stars: {0} of 5
+Co Ci się podoba, a co poprawić? (nieobowiązkowe)|Was gefällt dir, was sollen wir verbessern? (freiwillig)|What do you like, what could be better? (optional)
+Twój opis|Deine Beschreibung|Your comment
+Wyślij opinię|Bewertung senden|Send feedback
+Przypomnij później|Später erinnern|Remind me later
+Nie pytaj więcej|Nicht mehr fragen|Don't ask again
+Opinia trafi do twórcy aplikacji bez Twojego imienia i pozycji.|Die Bewertung geht ohne Namen und Position an den Entwickler der App.|Your feedback goes to the app's creator without your name or location.
+Dziękuję za opinię!|Danke für deine Bewertung!|Thanks for your feedback!
+Dziękuję! Opinia wyśle się, gdy będzie internet.|Danke! Die Bewertung wird gesendet, sobald Internet da ist.|Thanks! Your feedback will be sent when you are online.
+Nie udało się wysłać opinii.|Die Bewertung konnte nicht gesendet werden.|Could not send your feedback.
 Wszystko jest zapisane tylko w tym telefonie.|Alles ist nur auf diesem Handy gespeichert.|Everything is stored only on this phone.
 Wszystko jest zapisane tylko w tym telefonie. Zajęte miejsce: {0} MB.|Alles ist nur auf diesem Handy gespeichert. Belegt: {0} MB.|Everything is stored only on this phone. Space used: {0} MB.
 Rejony|Skigebiete|Ski areas

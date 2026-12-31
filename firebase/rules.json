@@ -1,5 +1,14 @@
 {
   "rules": {
+    "o": { "$id": {
+      ".write": "$id.matches(/^[a-f0-9]{24}$/) && !data.exists() && newData.exists()",
+      ".validate": "newData.hasChildren(['g', 'x', 'l', 't'])",
+      "g": { ".validate": "newData.val() === 1 || newData.val() === 2 || newData.val() === 3 || newData.val() === 4 || newData.val() === 5" },
+      "x": { ".validate": "newData.isString() && newData.val().length <= 1000" },
+      "l": { ".validate": "newData.val() === 'pl' || newData.val() === 'de' || newData.val() === 'en'" },
+      "t": { ".validate": "newData.val() === now" },
+      "$x": { ".validate": false }
+    } },
     "w": { "$id": {
       ".write": "$id.matches(/^[A-Za-z0-9_-]{22}$/) && newData.exists() && (!data.exists() || data.child('k').val() === newData.child('k').val())",
       ".validate": "newData.hasChildren(['k', 't'])",
