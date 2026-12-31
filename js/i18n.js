@@ -1,5 +1,6 @@
 import { S } from './settings.js';
-// Języki: polski jest w kodzie, tu są niemieckie i angielskie odpowiedniki. Wiersz: polski | niemiecki | angielski.
+// Języki: polski jest w kodzie, tu są niemieckie i angielskie odpowiedniki. Wiersz: klucz | niemiecki | angielski | krótszy polski, jeśli inny niż klucz.
+// Każdy język ma brzmieć naturalnie i krótko, nie musi być dosłowny.
 const T = `
 poza trasą|abseits der Piste|off piste
 Kolory prędkości w {0}|Farben der Geschwindigkeit in {0}|Speed colours in {0}
@@ -20,46 +21,46 @@ przelotny deszcz|Schauer|showers
 burza|Gewitter|thunderstorm
 Cel dnia|Tagesziel|Daily goal
 {0} z {1}|{0} von {1}|{0} of {1}
-Zacznij nagrywać|Aufnahme starten|Start recording
-Wczytaj GPX|GPX laden|Import GPX
-Przykładowy dzień|Beispieltag|Sample day
-Dane zostają w tym telefonie.|Deine Daten bleiben auf diesem Handy.|Your data stays on this phone.
+Zacznij nagrywać|Start|Start recording|Start
+Wczytaj GPX|GPX laden|Import GPX|Import GPX
+Przykładowy dzień|Demo|Demo|Demo
+Dane zostają w tym telefonie.|Daten bleiben auf dem Handy|Data stays on your phone|Dane zostają w telefonie
 Pauza|Pause|Pause
-Szukam GPS…|Suche GPS …|Finding GPS…
+Szukam GPS…|GPS …|Finding GPS…
 w dół|bergab|down
 dystans|Strecke|distance
 maks.|max.|max
 w ruchu|in Fahrt|moving
 rekord|Rekord|record
-Możesz zablokować telefon i schować go do kieszeni. Nagrywanie trwa dalej.|Du kannst das Handy sperren und einstecken. Die Aufnahme läuft weiter.|You can lock the phone and put it in your pocket. Recording continues.
-Schowaj do kieszeni|In die Tasche stecken|Pocket mode
+Możesz zablokować telefon i schować go do kieszeni. Nagrywanie trwa dalej.|Handy sperren ist okay, die Aufnahme läuft weiter.|You can lock your phone. Recording continues.|Możesz zablokować telefon, nagrywanie trwa.
+Schowaj do kieszeni|Taschenmodus|Pocket mode|Tryb kieszeni
 Wznów|Fortsetzen|Resume
-Zakończ dzień|Tag beenden|Finish day
-Nie zamykaj aplikacji przesunięciem w górę, bo to kończy pomiar.|Schließe die App nicht durch Hochwischen, sonst endet die Messung.|Do not swipe the app closed, or tracking will stop.
-Nie blokuj telefonu bocznym przyciskiem, bo iPhone zatrzyma wtedy GPS.|Sperre das Handy nicht mit der Seitentaste, sonst stoppt das iPhone das GPS.|Do not lock the phone with the side button, or iPhone will stop GPS.
-Lokalizacja wyłączona|Ortung ist aus|Location is off
-Brak zgody na lokalizację. Włącz ją w Ustawieniach telefonu dla tej aplikacji lub Safari i spróbuj ponownie.|Kein Zugriff auf den Standort. Erlaube ihn in den Handy-Einstellungen für diese App oder Safari und versuche es erneut.|Location access is not allowed. Turn it on in the phone settings for this app or Safari and try again.
-Telefon nie może teraz ustalić pozycji.|Das Handy kann die Position gerade nicht bestimmen.|The phone cannot find your position right now.
-GPS nie odpowiada. Wyjdź na otwartą przestrzeń.|GPS antwortet nicht. Geh ins Freie.|GPS is not responding. Move to an open area.
+Zakończ dzień|Beenden|Finish|Zakończ
+Nie zamykaj aplikacji przesunięciem w górę, bo to kończy pomiar.|App nicht wegwischen, sonst endet die Aufnahme.|Don't swipe the app away, it stops recording.|Nie zamykaj aplikacji, bo nagrywanie się skończy.
+Nie blokuj telefonu bocznym przyciskiem, bo iPhone zatrzyma wtedy GPS.|Bildschirm nicht sperren, sonst stoppt das GPS.|Don't lock the screen, or GPS stops.|Nie blokuj ekranu, bo GPS się zatrzyma.
+Lokalizacja wyłączona|Ortung aus|Location off|Brak lokalizacji
+Brak zgody na lokalizację. Włącz ją w Ustawieniach telefonu dla tej aplikacji lub Safari i spróbuj ponownie.|Erlaube den Standort in den Handy-Einstellungen für diese App oder Safari.|Allow location for this app or Safari in your phone settings.|Włącz lokalizację dla tej aplikacji lub Safari w ustawieniach telefonu.
+Telefon nie może teraz ustalić pozycji.|Kein GPS-Signal|No GPS signal|Brak sygnału GPS
+GPS nie odpowiada. Wyjdź na otwartą przestrzeń.|Kein GPS. Geh ins Freie.|No GPS. Move into the open.|Brak GPS. Wyjdź na otwartą przestrzeń.
 Wyciąg|Lift|Lift
 wyciąg|Lift|lift
-Jesteś w rejonie {0}|Du bist im Gebiet {0}|You are in {0}
-Pobrać mapę tras i wyciągów (ok. {0} MB)? Nagrywanie trwa cały czas.|Karte mit Pisten und Liften laden (ca. {0} MB)? Die Aufnahme läuft weiter.|Download the map of pistes and lifts (about {0} MB)? Recording continues.
+Jesteś w rejonie {0}|Du bist in {0}|You're in {0}|Jesteś w {0}
+Pobrać mapę tras i wyciągów (ok. {0} MB)? Nagrywanie trwa cały czas.|Karte laden (ca. {0} MB)? Die Aufnahme läuft weiter.|Get the map (about {0} MB)? Recording continues.|Pobrać mapę (ok. {0} MB)? Nagrywanie trwa.
 Pobierz mapę|Karte laden|Download map
-Nie teraz|Nicht jetzt|Not now
+Nie teraz|Später|Not now|Później
 Zwolnij: {0}|Langsamer: {0}|Slow down: {0}
 Nagrywam|Aufnahme läuft|Recording
-Zakończyć dzień?|Tag beenden?|Finish the day?
-Nagranie zapisze się w historii.|Die Aufnahme wird im Verlauf gespeichert.|The recording will be saved to your history.
-Zakończ i pokaż dzień|Beenden und Tag zeigen|Finish and show day
-Nagrywaj dalej|Weiter aufnehmen|Keep recording
-Jeszcze bez śladu|Noch keine Spur|No track yet
-Nagraj dzień, wczytaj plik GPX (na przykład z zegarka) albo obejrzyj przykład.|Nimm einen Tag auf, lade eine GPX-Datei (zum Beispiel von der Uhr) oder sieh dir das Beispiel an.|Record a day, import a GPX file (for example from a watch) or view the sample.
-Symulacja na prawdziwych trasach|Simulation auf echten Pisten|Simulation on real pistes
+Zakończyć dzień?|Beenden?|Finish?|Zakończyć?
+Nagranie zapisze się w historii.|Der Tag landet im Verlauf.|It will be saved to History.|Dzień trafi do historii.
+Zakończ i pokaż dzień|Beenden|Finish|Zakończ
+Nagrywaj dalej|Weiter|Keep going|Jadę dalej
+Jeszcze bez śladu|Noch kein Tag|No days yet|Brak dni
+Nagraj dzień, wczytaj plik GPX (na przykład z zegarka) albo obejrzyj przykład.|Nimm einen Tag auf, lade ein GPX oder sieh dir die Demo an.|Record a day, import a GPX or try the demo.|Nagraj dzień, wczytaj GPX albo zobacz demo.
+Symulacja na prawdziwych trasach|Simulation|Simulation|Symulacja
 Odtwórz cały dzień|Ganzen Tag abspielen|Replay the whole day
 Zrób kartę dnia|Tageskarte erstellen|Make a day card
-Przerwy w sygnale GPS: {0}. W tym czasie prędkość nie była mierzona.|Lücken im GPS-Signal: {0}. In dieser Zeit wurde keine Geschwindigkeit gemessen.|Gaps in the GPS signal: {0}. Speed was not measured during them.
-W tym śladzie nie ma zjazdów.|Diese Spur enthält keine Abfahrten.|There are no runs in this track.
+Przerwy w sygnale GPS: {0}. W tym czasie prędkość nie była mierzona.|GPS-Lücken: {0}. Dort fehlt das Tempo.|GPS gaps: {0}. No speed was measured then.|Przerwy w GPS: {0}. Wtedy nie mierzyłem prędkości.
+W tym śladzie nie ma zjazdów.|Keine Abfahrten|No runs here|Brak zjazdów
 Odtwórz zjazd {0}|Abfahrt {0} abspielen|Replay run {0}
 Zjazd|Abfahrt|Run
 zjazd|Abfahrt|run
@@ -68,7 +69,7 @@ postój|Pause|stop
 Zapisz GPX|GPX speichern|Save GPX
 Usuń dzień|Tag löschen|Delete day
 Cały dzień|Ganzer Tag|Whole day
-postoje są pomijane|Pausen werden übersprungen|stops are skipped
+postoje są pomijane|ohne Pausen|stops skipped|bez postojów
 Zjazd {0} z {1}|Abfahrt {0} von {1}|Run {0} of {1}
 Dzień na nartach|Skitag|Ski day
 Karta dnia ze śladem i statystykami|Tageskarte mit Spur und Statistik|Day card with track and statistics
@@ -79,24 +80,24 @@ Tego nie da się cofnąć.|Das lässt sich nicht rückgängig machen.|This canno
 Zostaw|Behalten|Keep
 Usuń|Löschen|Delete
 To rejon {0}|Das ist {0}|This is {0}
-Pobierz jego mapę (ok. {0} MB), a rozpoznam trasy i wyciągi z tego śladu.|Lade die Karte (ca. {0} MB), dann erkennt die App Pisten und Lifte dieser Spur.|Download its map (about {0} MB) to recognise the pistes and lifts in this track.
+Pobierz jego mapę (ok. {0} MB), a rozpoznam trasy i wyciągi z tego śladu.|Lade die Karte (ca. {0} MB), um Pisten und Lifte zu erkennen.|Get the map (about {0} MB) to see pistes and lifts.|Pobierz mapę (ok. {0} MB), żeby zobaczyć trasy i wyciągi.
 Historia|Verlauf|History
 Tu pojawią się zapisane dni, zdobyte góry i kolekcja przejechanych tras.|Hier erscheinen deine Tage, bezwungene Berge und gefahrene Pisten.|Your saved days, conquered mountains and collected pistes will appear here.
-Zobacz przykładowy dzień|Beispieltag ansehen|View the sample day
+Zobacz przykładowy dzień|Demo ansehen|View demo|Zobacz demo
 Następna góra: {0}|Nächster Berg: {0}|Next mountain: {0}
-Wszystkie góry zdobyte|Alle Berge bezwungen|All mountains conquered
+Wszystkie góry zdobyte|Alles geschafft|All conquered|Wszystkie zdobyte
 Kilimandżaro|Kilimandscharo|Kilimanjaro
 Trzy Everesty|Dreimal Everest|Three Everests
 Dziesięć Everestów|Zehnmal Everest|Ten Everests
-Kolekcja tras: {0}|Pistensammlung: {0}|Piste collection: {0}
-Przejechane trasy|Gefahrene Pisten|Pistes skied
-Zdobyte trasy świecą na mapie na żółto.|Gefahrene Pisten leuchten auf der Karte gelb.|Pistes you have skied glow yellow on the map.
-Przejedź trasę z numerem lub nazwą, a pojawi się tutaj.|Fahre eine Piste mit Nummer oder Namen, dann erscheint sie hier.|Ski a numbered or named piste and it will appear here.
+Kolekcja tras: {0}|Pisten: {0}|Pistes: {0}|Trasy: {0}
+Przejechane trasy|Gefahren|Skied|Przejechane
+Zdobyte trasy świecą na mapie na żółto.|Auf der Karte gelb|Shown in yellow on the map|Na mapie świecą na żółto
+Przejedź trasę z numerem lub nazwą, a pojawi się tutaj.|Gefahrene Pisten erscheinen hier.|Pistes you ski appear here.|Tu pojawią się przejechane trasy.
 Dni|Tage|Days
 Ustawienia|Einstellungen|Settings
 Znajomi|Freunde|Friends
-Gdy nagrywasz, znajomi widzą Twoją pozycję.|Während der Aufnahme sehen Freunde deine Position.|While you record, friends can see your position.
-Znajomi widzą Twoją pozycję.|Freunde sehen deine Position.|Friends can see your position.
+Gdy nagrywasz, znajomi widzą Twoją pozycję.|Freunde sehen dich beim Aufnehmen|Friends see you while recording|Znajomi widzą Cię podczas nagrywania
+Znajomi widzą Twoją pozycję.|Freunde sehen dich|Friends can see you|Znajomi Cię widzą
 Znikną wszystkie dni, pobrane rejony i znajomi. Tego nie da się cofnąć.|Alle Tage, geladenen Gebiete und Freunde werden gelöscht. Das lässt sich nicht rückgängig machen.|All days, downloaded areas and friends will be deleted. This cannot be undone.
 Nie udało się skopiować linku.|Der Link konnte nicht kopiert werden.|Could not copy the link.
 Link skopiowany.|Link kopiert.|Link copied.
@@ -104,7 +105,7 @@ Twój link|Dein Link|Your link
 teraz|jetzt|now
 {0} min temu|vor {0} Min.|{0} min ago
 {0} h temu|vor {0} Std.|{0} h ago
-Teraz nie udostępnia pozycji|Teilt gerade keine Position|Not sharing right now
+Teraz nie udostępnia pozycji|Offline|Not sharing|Nie udostępnia
 {0} od Ciebie|{0} von dir|{0} from you
 Nowy znajomy: {0}|Neu bei deinen Freunden: {0}|New friend: {0}
 Dziś|Heute|Today
@@ -114,22 +115,22 @@ Ranking|Rangliste|Leaderboard
 Ty|Du|You
 zjazdy|Abfahrten|runs
 Pokaż na mapie|Auf der Karte zeigen|Show on map
-Brak statystyk. Pojawią się, gdy ta osoba zacznie jeździć i je udostępni.|Noch keine Statistik. Sie erscheint, sobald diese Person fährt und sie teilt.|No statistics yet. They appear once this person skis and shares them.
-Dziś nikt jeszcze nie jeździł.|Heute ist noch niemand gefahren.|Nobody has skied yet today.
+Brak statystyk. Pojawią się, gdy ta osoba zacznie jeździć i je udostępni.|Noch keine Statistik|No stats yet|Brak statystyk
+Dziś nikt jeszcze nie jeździł.|Heute noch niemand|Nobody yet today|Dziś jeszcze nikt
 Brak dni w tym sezonie.|Keine Tage in dieser Saison.|No days this season.
-Pokazuj też moje statystyki|Auch meine Statistik zeigen|Also show my statistics
+Pokazuj też moje statystyki|Statistik teilen|Share my stats|Pokazuj statystyki
 Dzień i sezon. Zostają widoczne po zakończeniu jazdy, pozycja znika.|Tag und Saison. Sie bleiben nach dem Fahren sichtbar, die Position verschwindet.|Day and season. They stay visible after you finish, your position disappears.
 Twoje imię|Dein Name|Your name
-Tak zobaczą Cię znajomi.|So sehen dich deine Freunde.|This is how friends see you.
+Tak zobaczą Cię znajomi.|Für deine Freunde|What friends see|Widoczne dla znajomych
 Pokazuj mnie znajomym|Mich Freunden zeigen|Show me to friends
 Tylko podczas nagrywania. Widzi to każdy, kto ma Twój link.|Nur während der Aufnahme. Jeder mit deinem Link sieht deine Position.|Only while recording. Anyone with your link can see your position.
-Zaproś znajomego|Freund einladen|Invite a friend
-Wklej link od znajomego|Link eines Freundes einfügen|Paste a friend's link
+Zaproś znajomego|Einladen|Invite|Zaproś
+Wklej link od znajomego|Link einfügen|Paste a link|Wklej link
 Dodaj|Hinzufügen|Add
 Pozycje są szyfrowane w telefonie, więc serwer nie wie, gdzie jesteście. Bez zasięgu zobaczysz ostatnie znane miejsce.|Positionen werden auf dem Handy verschlüsselt, der Server weiß also nicht, wo ihr seid. Ohne Empfang siehst du den letzten bekannten Ort.|Positions are encrypted on the phone, so the server does not know where you are. Without signal you see the last known place.
-Brak internetu, pozycje mogą być nieaktualne.|Kein Internet, Positionen können veraltet sein.|No internet, positions may be out of date.
-Nie masz jeszcze znajomych. Wyślij im swój link.|Noch keine Freunde. Schick ihnen deinen Link.|No friends yet. Send them your link.
-Najpierw wpisz swoje imię.|Gib zuerst deinen Namen ein.|Enter your name first.
+Brak internetu, pozycje mogą być nieaktualne.|Offline, Positionen evtl. alt|Offline, positions may be old|Offline, pozycje mogą być stare
+Nie masz jeszcze znajomych. Wyślij im swój link.|Noch niemand hier. Schick deinen Link.|No friends yet. Send your link.|Pusto. Wyślij komuś swój link.
+Najpierw wpisz swoje imię.|Erst Namen eingeben|Enter your name first|Najpierw wpisz imię
 To nie jest link od znajomego.|Das ist kein Einladungslink.|This is not a friend link.
 Ta osoba przestanie widzieć Twoją pozycję, a Twój stary link przestanie działać.|Diese Person sieht deine Position nicht mehr, und dein alter Link gilt nicht mehr.|This person will no longer see your position, and your old link will stop working.
 To Twój własny link.|Das ist dein eigener Link.|That is your own link.
@@ -141,12 +142,50 @@ Dodaj znajomego|Freund hinzufügen|Add friend
 Kopiuj link|Link kopieren|Copy link
 Masz aplikację na ekranie początkowym? Skopiuj link i wklej go tam w Znajomych.|Hast du die App auf dem Startbildschirm? Kopiere den Link und füge ihn dort unter Freunde ein.|Is the app on your home screen? Copy the link and paste it there under Friends.
 Dane|Daten|Data
+Ekipa|Crew|Crew
+Mój profil|Mein Profil|My profile
+Brak dni w tym okresie.|Keine Tage|No days here|Brak dni
+Twoja zima|Dein Winter|Your winter
+Twój rok|Dein Jahr|Your year
+Kraje: {0}|Länder: {0}|Countries: {0}
+Najczęściej: {0}|Meistens: {0}|Mostly on {0}
+Przejechane|Gefahren|You covered
+To jak {0}|Das ist {0}|That's {0}
+{0}× {1}|{0}× {1}|{0}× {1}
+W dół|Bergab|Vertical
+Top speed|Top-Speed|Top speed
+Najlepszy dzień|Dein bester Tag|Your best day
+Ulubiona trasa|Lieblingspiste|Favourite piste
+W {0} dniach|An {0} Tagen|On {0} days
+Nowe ośrodki|Neue Skigebiete|New ski areas
+Razem z ekipą|Mit der Crew|With your crew
+Najwięcej: {0}, {1}|Am meisten: {0}, {1}|Most with {0}, {1}
+Największy rywal|Größter Rivale|Biggest rival
+Ta runda dla Ciebie.|Die Runde geht an dich.|This round is yours.
+Czas na rewanż.|Zeit für eine Revanche.|Time for a rematch.
+Remis. Będzie dogrywka.|Unentschieden. Fortsetzung folgt.|A tie. To be continued.
+Twój typ|Dein Typ|Your type
+Odkrywca|Entdecker|Explorer
+Nowy ośrodek? Już tam jesteś.|Neues Skigebiet? Du bist schon da.|New resort? You're already there.
+Rakieta|Rakete|Rocket
+Najpierw prędkość, potem widoki.|Erst Tempo, dann Aussicht.|Speed first, views later.
+Maratończyk|Dauerläufer|Marathoner
+Zjeżdżasz, aż zamkną wyciągi.|Du fährst, bis die Lifte schließen.|Last lift? You're on it.
+Ranny ptaszek|Frühaufsteher|Early bird
+Pierwszy sztruks jest Twój.|Die erste Spur gehört dir.|First tracks are yours.
+Dusza ekipy|Teamplayer|Team player
+Razem jeździ się lepiej.|Zusammen fährt es sich besser.|Better together.
+Zimowy maniak|Winterfan|Winter addict
+Lato to tylko przerwa.|Der Sommer ist nur Pause.|Summer is just a break.
+Mistrz luzu|Genießer|Easy rider
+Dobry zjazd i dobra herbata.|Gute Abfahrt, guter Tee.|Good runs, good tea.
+Jeszcze raz|Nochmal|Again
 Prowadź do miejsca|Navigation|Directions
-Dokąd prowadzić?|Wohin?|Where to?
-Dotknij miejsca na mapie albo wpisz nazwę.|Tippe auf die Karte oder gib einen Namen ein.|Tap a place on the map or type a name.
-Trasa, numer lub wyciąg|Piste, Nummer oder Lift|Piste, number or lift
-Ruszaj|Losfahren|Start
-Zmień cel|Ziel ändern|Change destination
+Dokąd prowadzić?|Wohin?|Where to?|Dokąd?
+Dotknij miejsca na mapie albo wpisz nazwę.|Karte antippen oder Namen eingeben|Tap the map or type a name|Dotknij mapy albo wpisz nazwę
+Trasa, numer lub wyciąg|Piste oder Lift|Piste or lift|Trasa lub wyciąg
+Ruszaj|Los|Go|Jedź
+Zmień cel|Anderes Ziel|Change
 Sport|Sport|Sport
 Narty|Ski|Skiing
 Snowboard|Snowboard|Snowboarding
@@ -165,10 +204,10 @@ Snowkite|Snowkite|Snowkiting
 Psi zaprzęg|Hundeschlitten|Dog sledding
 Skijöring|Skijöring|Skijoring
 Skuter śnieżny|Schneemobil|Snowmobile
-O ośrodku i mapka|Gebiet und Plan|Resort and map
-Słońce i cień|Sonne, Schatten|Sun and shade
+O ośrodku i mapka|Skigebiet|Resort|Ośrodek
+Słońce i cień|Sonne|Sun|Słońce
 w górę|bergauf|up
-Zjazdy, wyciągi i odznaki liczą sporty zjazdowe. Pozostałe mierzą dystans, tempo i metry w górę.|Abfahrten, Lifte und Abzeichen zählen bei Abfahrtssport. Andere messen Strecke, Tempo und Aufstieg.|Runs, lifts and badges count for downhill sports. Others measure distance, speed and climb.
+Zjazdy, wyciągi i odznaki liczą sporty zjazdowe. Pozostałe mierzą dystans, tempo i metry w górę.|Abzeichen gibt es nur im Abfahrtssport.|Badges count for downhill sports only.|Odznaki dają tylko sporty zjazdowe.
 Odcinek {0}|Abschnitt {0}|Leg {0}
 Odcinek {0} z {1}|Abschnitt {0} von {1}|Leg {0} of {1}
 Zjazdowe|Abfahrt|Downhill
@@ -180,29 +219,29 @@ najniżej|tiefster|lowest
 Trasy według koloru|Pisten nach Farbe|Pistes by colour
 Mapka ośrodka|Pistenplan|Trail map
 Twoje zdjęcie mapki|Dein Foto des Plans|Your photo of the map
-Do otwarcia mapki potrzebny jest internet.|Zum Öffnen des Plans brauchst du Internet.|You need the internet to open the trail map.
+Do otwarcia mapki potrzebny jest internet.|Dafür brauchst du Internet.|You need internet for this.|Do mapki potrzebny jest internet.
 Otwórz mapkę|Plan öffnen|Open trail map
-Szukaj mapki w sieci|Plan im Netz suchen|Search for the map online
-Strona ośrodka|Website|Resort website
-Zmień zdjęcie mapki|Foto des Plans ändern|Change map photo
-Dodaj własne zdjęcie mapki|Eigenes Foto des Plans hinzufügen|Add your own map photo
-Mapki otwierają się w archiwum Skimap.org. Zdjęcie mapki z telefonu działa też bez internetu.|Pläne öffnen sich im Archiv Skimap.org. Ein eigenes Foto funktioniert auch offline.|Maps open in the Skimap.org archive. Your own photo also works offline.
-Zdjęcie mapki z telefonu działa też bez internetu.|Ein eigenes Foto des Plans funktioniert auch offline.|Your own map photo also works offline.
+Szukaj mapki w sieci|Plan suchen|Search online|Szukaj mapki
+Strona ośrodka|Website|Website|Strona www
+Zmień zdjęcie mapki|Foto ändern|Change photo|Zmień zdjęcie
+Dodaj własne zdjęcie mapki|Eigenes Foto|Add a photo|Dodaj zdjęcie
+Mapki otwierają się w archiwum Skimap.org. Zdjęcie mapki z telefonu działa też bez internetu.|Plan von Skimap.org. Dein Foto geht auch offline.|Map from Skimap.org. Your photo works offline.|Mapka ze Skimap.org. Zdjęcie działa też offline.
+Zdjęcie mapki z telefonu działa też bez internetu.|Dein Foto geht auch offline.|Your photo works offline.|Zdjęcie działa też offline.
 Profil góry|Bergprofil|Mountain profile
-Słońce i cień na mapie|Sonne und Schatten auf der Karte|Sun and shade on the map
-Stromizna liczona z modelu terenu wzdłuż tras, na odcinkach ok. 60 m. Krótkie ścianki mogą być bardziej strome.|Neigung aus dem Geländemodell entlang der Pisten, über ca. 60 m. Kurze Steilstücke können steiler sein.|Steepness comes from a terrain model along the pistes, over about 60 m. Short pitches can be steeper.
+Słońce i cień na mapie|Sonne auf der Karte|Sun on the map|Słońce na mapie
+Stromizna liczona z modelu terenu wzdłuż tras, na odcinkach ok. 60 m. Krótkie ścianki mogą być bardziej strome.|Neigung über ca. 60 m. Kurze Stücke können steiler sein.|Steepness over about 60 m. Short pitches can be steeper.|Stromizna na odcinkach ok. 60 m. Krótkie ścianki bywają bardziej strome.
 dziś|heute|today
 Godzina|Uhrzeit|Time
 Najwięcej słońca|Am meisten Sonne|Most sun
-Cień gór policzony z terenu. Nie uwzględnia chmur ani drzew.|Schatten der Berge aus dem Gelände berechnet, ohne Wolken und Bäume.|Mountain shadows worked out from the terrain. Clouds and trees are not included.
+Cień gór policzony z terenu. Nie uwzględnia chmur ani drzew.|Ohne Wolken und Bäume|Clouds and trees not included|Bez chmur i drzew
 {0}% tras w słońcu|{0} % der Pisten in der Sonne|{0}% of pistes in the sun
-O tej porze trasy są głównie w cieniu.|Um diese Zeit liegen die Pisten meist im Schatten.|At this time the pistes are mostly in shade.
+O tej porze trasy są głównie w cieniu.|Fast alles im Schatten|Mostly in shade|Prawie wszystko w cieniu
 ośrodki|Skigebiete|ski areas
 kraje|Länder|countries
 na świecie|weltweit|worldwide
-Otwórz mapę świata|Weltkarte öffnen|Open world map
+Otwórz mapę świata|Weltkarte|World map|Mapa świata
 od|seit|since
-Ośrodek zaznaczy się po pierwszym zjeździe.|Ein Skigebiet erscheint nach der ersten Abfahrt.|A ski area is marked after your first run there.
+Ośrodek zaznaczy się po pierwszym zjeździe.|Erscheint nach der ersten Abfahrt|Appears after your first run|Pojawi się po pierwszym zjeździe
 Mapka zapisana w telefonie.|Plan auf dem Handy gespeichert.|Map saved on this phone.
 Dziś słońce tu nie wschodzi.|Heute geht hier die Sonne nicht auf.|The sun does not rise here today.
 Metry w górę|Aufstieg|Climb
@@ -234,10 +273,10 @@ Kopia jest aktualna.|Die Sicherung ist aktuell.|Your backup is up to date.
 Zapisuję kopię…|Sicherung läuft …|Backing up…
 Kopia z {0}|Sicherung vom {0}|Backed up {0}
 Zaloguj się|Anmelden|Log in
-Twoje dni i cele na każdym telefonie.|Deine Tage und Ziele auf jedem Handy.|Your days and goals on every phone.
+Twoje dni i cele na każdym telefonie.|Tage und Ziele überall|Your days on every phone|Dni i cele na każdym telefonie
 Twoje konto|Dein Konto|Your account
 Po zalogowaniu dni, cele i ustawienia z tego telefonu zapiszą się na koncie.|Nach dem Anmelden werden Tage, Ziele und Einstellungen dieses Handys im Konto gespeichert.|After you log in, the days, goals and settings on this phone are saved to your account.
-Zaloguj przez Google|Mit Google anmelden|Continue with Google
+Zaloguj przez Google|Mit Google|Continue with Google
 albo|oder|or
 Hasło|Passwort|Password
 Załóż konto|Konto erstellen|Sign up
@@ -247,13 +286,13 @@ Dodać dni z tego telefonu?|Tage von diesem Handy hinzufügen?|Add the days on t
 Na tym telefonie są dni zapisane przy innym koncie. Dodać je do konta {0}?|Auf diesem Handy sind Tage eines anderen Kontos. Zum Konto {0} hinzufügen?|This phone has days saved under another account. Add them to {0}?
 Dodaj je|Hinzufügen|Add them
 Wyloguj|Abmelden|Log out
-Zapisz kopię teraz|Jetzt sichern|Back up now
-Zmień imię i zdjęcie|Name und Foto ändern|Change name and photo
+Zapisz kopię teraz|Jetzt sichern|Back up now|Zapisz teraz
+Zmień imię i zdjęcie|Profil ändern|Edit profile|Edytuj profil
 Usuń konto|Konto löschen|Delete account
 Usunąć konto?|Konto löschen?|Delete your account?
 Zniknie konto i kopia w chmurze. Dni w tym telefonie zostaną.|Konto und Cloud-Sicherung werden gelöscht. Die Tage auf diesem Handy bleiben.|Your account and cloud backup will be deleted. The days on this phone stay.
 Ostatni dzień: {0}|Letzter Tag: {0}|Last day: {0}
-Ta osoba jeszcze dziś nie jeździła.|Diese Person ist heute noch nicht gefahren.|This person has not skied yet today.
+Ta osoba jeszcze dziś nie jeździła.|Heute noch nicht gefahren|Not skied yet today|Dziś jeszcze nie jeździ
 Zdjęcie profilowe|Profilfoto|Profile photo
 Usuń zdjęcie|Foto entfernen|Remove photo
 Bez podejścia się nie da: ok. {0} pieszo, {1} w górę.|Ohne Aufstieg geht es nicht: ca. {0} zu Fuß, {1} bergauf.|You cannot avoid walking here: about {0} on foot, {1} up.
@@ -261,7 +300,7 @@ Kawałek płaski do przejścia: ok. {0}.|Ein flaches Stück zu Fuß: ca. {0}.|A 
 Zaloguj się ponownie na konto.|Bitte melde dich erneut an.|Please log in again.
 Nie udało się zapisać kopii. Spróbuj później.|Sicherung fehlgeschlagen. Versuche es später.|Backup failed. Try again later.
 Zalogowano.|Angemeldet.|Logged in.
-Wylogowano. Dni zostały w telefonie.|Abgemeldet. Die Tage bleiben auf dem Handy.|Logged out. Your days are still on this phone.
+Wylogowano. Dni zostały w telefonie.|Abgemeldet. Tage bleiben hier.|Logged out. Your days stay here.
 Konto usunięte.|Konto gelöscht.|Account deleted.
 Nie udało się usunąć konta. Spróbuj później.|Konto konnte nicht gelöscht werden. Versuche es später.|Could not delete the account. Try again later.
 Nie udało się wczytać zdjęcia.|Foto konnte nicht geladen werden.|Could not load the photo.
@@ -280,7 +319,7 @@ Ten sposób logowania nie jest jeszcze włączony.|Diese Anmeldung ist noch nich
 Brak połączenia. Sprawdź internet.|Keine Verbindung. Prüfe das Internet.|No connection. Check your internet.
 Nie udało się zalogować. Spróbuj ponownie.|Anmeldung fehlgeschlagen. Versuche es erneut.|Could not log in. Try again.
 Pogoda godzina po godzinie|Wetter Stunde für Stunde|Hourly weather
-Pogoda na cały dzień|Wetter für den ganzen Tag|All-day weather
+Pogoda na cały dzień|Wetter|Forecast|Prognoza
 Pogoda|Wetter|Weather
 Pogoda jest wyłączona w ustawieniach.|Das Wetter ist in den Einstellungen ausgeschaltet.|Weather is turned off in settings.
 Sprawdzam prognozę…|Vorhersage wird geladen …|Checking the forecast…
@@ -295,7 +334,7 @@ porywy {0}|Böen {0}|gusts {0}
 śnieg {0} cm|Schnee {0} cm|snow {0} cm
 deszcz {0} mm|Regen {0} mm|rain {0} mm
 Temperatura w ciągu dnia|Temperatur im Tagesverlauf|Temperature through the day
-To prognoza z modelu, na grani bywa inaczej.|Das ist eine Modellvorhersage, am Grat kann es anders sein.|This is a model forecast, conditions on the ridge may differ.
+To prognoza z modelu, na grani bywa inaczej.|Modellwerte, am Grat oft anders|Model forecast, ridges can differ|Prognoza z modelu, na grani bywa inaczej
 Jutro|Morgen|Tomorrow
 Cel osiągnięty: {0}|Ziel erreicht: {0}|Goal reached: {0}
 Cel osiągnięty|Ziel erreicht|Goal reached
@@ -303,15 +342,15 @@ Nowe odznaki|Neue Abzeichen|New badges
 Nowa odznaka|Neues Abzeichen|New badge
 Super|Super|Great
 Jak było?|Wie war es?|How was it?
-Opis dnia|Notiz zum Tag|Day note
-Warunki, z kim, co się udało…|Bedingungen, mit wem, was gelungen ist …|Conditions, who with, what went well…
+Opis dnia|Notiz|Note|Opis
+Warunki, z kim, co się udało…|Schnee, Leute, Highlights …|Snow, friends, highlights…|Śnieg, ekipa, wrażenia…
 Zapisz|Speichern|Save
 Pomiń|Überspringen|Skip
-To pytanie wyłączysz w ustawieniach.|Diese Frage kannst du in den Einstellungen ausschalten.|You can turn this question off in settings.
+To pytanie wyłączysz w ustawieniach.|In den Einstellungen abschaltbar|Turn off in Settings|Wyłączysz to w ustawieniach
 Zmień opis|Notiz ändern|Edit note
-Odtwórz dzień|Tag abspielen|Replay day
-Karta dnia|Tageskarte|Day card
-Dodaj opis|Notiz|Add note
+Odtwórz dzień|Abspielen|Replay|Odtwórz
+Karta dnia|Karte|Card|Karta
+Dodaj opis|Notiz|Note|Opis
 Pierwsze do porównania|Erste Auswahl|First to compare
 Drugie do porównania|Zweite Auswahl|Second to compare
 Tu pojawią się zapisane dni, porównania i odznaki.|Hier erscheinen deine Tage, Vergleiche und Abzeichen.|Your saved days, comparisons and badges will appear here.
@@ -319,23 +358,23 @@ Porównaj|Vergleich|Compare
 Odznaki|Abzeichen|Badges
 Średni dzień|Durchschnittstag|Average day
 Rekordy|Rekorde|Records
-Ten sezon razem|Diese Saison gesamt|This season total
-Wszystko razem|Alles zusammen|All time total
+Ten sezon razem|Saison|Season|Sezon
+Wszystko razem|Gesamt|All time|Łącznie
 Ostatnie dni|Letzte Tage|Recent days
 Obok siebie|Nebeneinander|Side by side
 Liczę…|Wird berechnet …|Working it out…
 Ośrodki|Skigebiete|Ski areas
 kraje: {0}|Länder: {0}|countries: {0}
-Odznakę dostajesz po pierwszym zjeździe w nowym ośrodku. Srebrna od 3 dni, złota od 7.|Ein Abzeichen gibt es nach der ersten Abfahrt in einem neuen Skigebiet. Silber ab 3 Tagen, Gold ab 7.|You earn a badge after your first run in a new ski area. Silver from 3 days, gold from 7.
-Zdobyte góry|Bezwungene Berge|Mountains conquered
+Odznakę dostajesz po pierwszym zjeździe w nowym ośrodku. Srebrna od 3 dni, złota od 7.|Nach der ersten Abfahrt. Silber ab 3 Tagen, Gold ab 7.|Earned on your first run. Silver from 3 days, gold from 7.|Za pierwszy zjazd. Srebro od 3 dni, złoto od 7.
+Zdobyte góry|Berge|Mountains|Góry
 Cele|Ziele|Goals
-zostało {0}|noch {0}|{0} to go
-zostało {0}, {1} do końca|noch {0}, {1} übrig|{0} to go, {1} left
-zostało {0}, {1}|noch {0}, {1}|{0}, {1} left
+zostało {0}|noch {0}|{0} to go|jeszcze {0}
+zostało {0}, {1} do końca|noch {0}, {1}|{0} to go, {1} left|jeszcze {0}, {1}
+zostało {0}, {1}|noch {0}, {1}|{0}, {1} left|jeszcze {0}, {1}
 Usuń cel|Ziel löschen|Delete goal
-Ustaw, ile chcesz przejechać dziś, w sezonie albo w roku. Postęp liczy się sam.|Lege fest, wie viel du heute, in der Saison oder im Jahr fahren willst. Der Fortschritt zählt von selbst.|Set how much you want to ski today, this season or this year. Progress is tracked for you.
-Dodaj cel|Ziel hinzufügen|Add goal
-Cele odnawiają się same: dzienny codziennie, tygodniowy w poniedziałek, sezonowy 1 lipca.|Ziele beginnen von selbst neu: täglich, montags für die Woche, am 1. Juli für die Saison.|Goals restart on their own: daily, weekly on Monday, seasonal on 1 July.
+Ustaw, ile chcesz przejechać dziś, w sezonie albo w roku. Postęp liczy się sam.|Setz dir ein Ziel für heute, die Saison oder das Jahr.|Set a goal for today, the season or the year.|Ustaw cel na dziś, sezon albo rok.
+Dodaj cel|Neues Ziel|New goal|Nowy cel
+Cele odnawiają się same: dzienny codziennie, tygodniowy w poniedziałek, sezonowy 1 lipca. Cel na jutro jest jednorazowy.|„Heute“ zählt täglich neu, „Morgen“ einmal. Woche ab Montag, Saison ab 1. Juli.|Today resets daily, tomorrow counts once. Weeks start Monday, seasons on 1 July.|„Dziś” liczy się codziennie, „Jutro” tylko raz. Tydzień od poniedziałku, sezon od 1 lipca.
 Nowy cel|Neues Ziel|New goal
 Ile|Wie viel|How much
 Zapisz cel|Ziel speichern|Save goal
@@ -353,26 +392,26 @@ Wyciągi|Lifte|Lifts
 Czas jazdy|Fahrzeit|Moving time
 Najwyższy punkt|Höchster Punkt|Highest point
 Własny kolor|Eigene Farbe|Custom colour
-Ostatnie kółko to dowolny kolor z całej palety.|Der letzte Kreis öffnet die ganze Farbpalette.|The last circle opens the full colour palette.
-Ikona zmieni się od razu.|Das Symbol ändert sich sofort.|The icon changes right away.
-Wybraną ikonę zobaczysz po dodaniu strony do ekranu początkowego. Jeśli już tam jest, usuń ją i dodaj ponownie.|Das Symbol erscheint, wenn du die Seite zum Home-Bildschirm hinzufügst. Ist sie schon dort, entferne sie und füge sie neu hinzu.|You will see the icon after adding this page to your home screen. If it is already there, remove it and add it again.
-Prowadź do tej osoby|Zu dieser Person führen|Directions to this person
+Ostatnie kółko to dowolny kolor z całej palety.|Letzter Kreis: jede Farbe|Last circle: any colour|Ostatnie kółko: dowolny kolor
+Ikona zmieni się od razu.|Ändert sich sofort|Changes right away|Zmienia się od razu
+Wybraną ikonę zobaczysz po dodaniu strony do ekranu początkowego. Jeśli już tam jest, usuń ją i dodaj ponownie.|Sichtbar nach „Zum Home-Bildschirm“. Schon dort? Neu hinzufügen, vorher sichern.|Shows after you add the page to your home screen. Already there? Back up, then add it again.|Pojawi się po dodaniu do ekranu początkowego. Już tam jest? Zapisz kopię i dodaj ponownie.
+Prowadź do tej osoby|Hinführen|Directions|Prowadź
 Nie udało się zmienić ikony.|Symbol konnte nicht geändert werden.|Could not change the icon.
-Kolor aplikacji|Farbe der App|App colour
+Kolor aplikacji|Farbe|Colour|Kolor
 Liquid glass|Liquid Glass|Liquid glass
-Panele jak ze szkła, mapa prześwituje pod spodem.|Flächen wie aus Glas, die Karte scheint durch.|Glass-like panels with the map showing through.
+Panele jak ze szkła, mapa prześwituje pod spodem.|Glas-Look|Glass look|Panele jak ze szkła
 Ikona aplikacji|App-Symbol|App icon
 Wzór|Motiv|Design
 Kolor ikony|Farbe des Symbols|Icon colour
 Nawigacja|Navigation|Navigation
-Którędy prowadzić|Welche Strecke|Which way
-Łatwe trasy|Leichte Pisten|Easy pistes
+Którędy prowadzić|Strecke|Route|Trasa
+Łatwe trasy|Leicht|Easy|Łatwe
 Bez czarnych|Ohne schwarze|No blacks
-Najszybciej|Schnellste|Fastest
-Głos wskazówek|Sprachansagen|Spoken directions
-Mówi, gdzie skręcić i do którego wyciągu jechać.|Sagt, wo du abbiegst und welchen Lift du nimmst.|Tells you where to turn and which lift to take.
-Opis po jeździe|Notiz nach dem Fahren|Note after skiing
-Po zakończeniu dnia zapyta, czy chcesz coś dopisać.|Fragt am Ende des Tages, ob du etwas notieren willst.|Asks if you want to add a note when you finish the day.
+Najszybciej|Schnell|Fast|Szybko
+Głos wskazówek|Ansagen|Voice|Głos
+Mówi, gdzie skręcić i do którego wyciągu jechać.|Sagt Abzweige und Lifte an|Turns and lifts|Mówi skręty i wyciągi
+Opis po jeździe|Notiz nach dem Tag|Note after the day|Opis dnia
+Po zakończeniu dnia zapyta, czy chcesz coś dopisać.|Fragt am Tagesende|Asks when you finish|Pyta po zakończeniu
 Turkus|Türkis|Turquoise
 Laguna|Lagune|Lagoon
 Szafir|Saphir|Sapphire
@@ -413,65 +452,65 @@ w lewo|links|left
 w prawo|rechts|right
 Zmieniam drogę.|Neue Route.|Rerouting.
 Zaznaczony punkt|Markierter Punkt|Marked point
-Wybierz start na mapie|Start auf der Karte wählen|Choose start on map
-Start jest daleko od tras w tym rejonie.|Der Start liegt weit weg von den Pisten dieses Gebiets.|The start is far from the pistes in this area.
-Ten punkt jest daleko od tras i wyciągów.|Dieser Punkt liegt weit weg von Pisten und Liften.|This point is far from pistes and lifts.
-Nie ma stąd połączenia trasami i wyciągami. Może trzeba podjechać skibusem.|Von hier gibt es keine Verbindung über Pisten und Lifte. Vielleicht hilft der Skibus.|There is no connection from here by pistes and lifts. You may need the ski bus.
-Dotknij na mapie miejsca, z którego ruszasz.|Tippe auf der Karte auf deinen Startpunkt.|Tap the place you start from on the map.
-Czekam na Twoją pozycję z GPS…|Warte auf deine GPS-Position …|Waiting for your GPS position…
+Wybierz start na mapie|Start wählen|Pick start|Wybierz start
+Start jest daleko od tras w tym rejonie.|Du bist weit weg von den Pisten.|You're far from the pistes.|Jesteś daleko od tras.
+Ten punkt jest daleko od tras i wyciągów.|Zu weit weg von Pisten und Liften|Too far from pistes and lifts|Za daleko od tras i wyciągów
+Nie ma stąd połączenia trasami i wyciągami. Może trzeba podjechać skibusem.|Keine Verbindung auf Ski. Vielleicht per Skibus?|No way there on skis. Try the ski bus.|Na nartach nie dojedziesz. Może skibus?
+Dotknij na mapie miejsca, z którego ruszasz.|Tippe auf deinen Start|Tap your start point|Dotknij startu na mapie
+Czekam na Twoją pozycję z GPS…|Warte auf GPS …|Waiting for GPS…|Czekam na GPS…
 czas|Zeit|time
 wyciągi|Lifte|lifts
-Na tej drodze jest czarna trasa albo skiroute. Inaczej się nie da lub jest dużo dalej.|Diese Strecke enthält eine schwarze Piste oder Skiroute. Anders geht es nicht oder es ist viel weiter.|This way includes a black piste or ski route. There is no other way, or it is much longer.
+Na tej drodze jest czarna trasa albo skiroute. Inaczej się nie da lub jest dużo dalej.|Achtung: schwarze Piste oder Skiroute dabei|Heads up: includes a black piste or ski route|Uwaga: po drodze czarna trasa lub skiroute
 Prowadź|Losfahren|Start
-Licz od mojej pozycji|Von meiner Position aus|Use my position
-Mapa nie wie, co jest dziś otwarte. Sprawdź tablice w ośrodku.|Die Karte weiß nicht, was heute geöffnet ist. Beachte die Anzeigen im Skigebiet.|The map does not know what is open today. Check the boards at the resort.
+Licz od mojej pozycji|Von hier|From here|Ode mnie
+Mapa nie wie, co jest dziś otwarte. Sprawdź tablice w ośrodku.|Prüfe vor Ort, was heute offen ist.|Check locally what's open today.|Sprawdź na miejscu, co jest dziś otwarte.
 Droga kończy się {0} od punktu.|Die Strecke endet {0} vor dem Punkt.|The way ends {0} from the point.
 Poza trasą|Abseits der Strecke|Off the route
 Wróć na trasę lub do wyciągu.|Fahre zurück zur Piste oder zum Lift.|Head back to a piste or lift.
 Koniec prowadzenia|Navigation beenden|End directions
 jedziesz: {0}|du fährst: {0}|you are on: {0}
 Opinia|Bewertung|Feedback
-Oceń aplikację|App bewerten|Rate the app
-Jak Ci się jeździło z aplikacją?|Wie war dein Skitag mit der App?|How was your day with the app?
-Wybierz liczbę gwiazdek.|Wähle die Anzahl der Sterne.|Choose a number of stars.
+Oceń aplikację|Bewerten|Rate|Oceń
+Jak Ci się jeździło z aplikacją?|Wie gefällt dir die App?|How do you like the app?|Jak Ci się podoba?
+Wybierz liczbę gwiazdek.|Tippe auf die Sterne|Tap the stars|Dotknij gwiazdek
 Gwiazdki: {0} z 5|Sterne: {0} von 5|Stars: {0} of 5
-Co Ci się podoba, a co poprawić? (nieobowiązkowe)|Was gefällt dir, was sollen wir verbessern? (freiwillig)|What do you like, what could be better? (optional)
+Co Ci się podoba, a co poprawić? (nieobowiązkowe)|Was ist gut, was fehlt? (optional)|What's good, what's missing? (optional)|Co fajne, co poprawić? (opcjonalnie)
 Twój opis|Deine Beschreibung|Your comment
-Wyślij opinię|Bewertung senden|Send feedback
-Przypomnij później|Später erinnern|Remind me later
-Nie pytaj więcej|Nicht mehr fragen|Don't ask again
+Wyślij opinię|Senden|Send|Wyślij
+Przypomnij później|Später|Later|Później
+Nie pytaj więcej|Nicht mehr|Don't ask again|Nie pytaj
 Opinia trafi do twórcy aplikacji bez Twojego imienia i pozycji.|Die Bewertung geht ohne Namen und Position an den Entwickler der App.|Your feedback goes to the app's creator without your name or location.
-Dziękuję za opinię!|Danke für deine Bewertung!|Thanks for your feedback!
-Dziękuję! Opinia wyśle się, gdy będzie internet.|Danke! Die Bewertung wird gesendet, sobald Internet da ist.|Thanks! Your feedback will be sent when you are online.
+Dziękuję za opinię!|Danke!|Thanks!|Dzięki!
+Dziękuję! Opinia wyśle się, gdy będzie internet.|Danke! Wird online gesendet.|Thanks! Sends when online.|Dzięki! Wyśle się, gdy będzie sieć.
 Nie udało się wysłać opinii.|Die Bewertung konnte nicht gesendet werden.|Could not send your feedback.
 Wszystko jest zapisane tylko w tym telefonie.|Alles ist nur auf diesem Handy gespeichert.|Everything is stored only on this phone.
 Wszystko jest zapisane tylko w tym telefonie. Zajęte miejsce: {0} MB.|Alles ist nur auf diesem Handy gespeichert. Belegt: {0} MB.|Everything is stored only on this phone. Space used: {0} MB.
 Rejony|Skigebiete|Ski areas
 Zapisz kopię|Sicherung speichern|Save backup
 Wczytaj kopię|Sicherung laden|Load backup
-Domyślne ustawienia|Zurücksetzen|Reset settings
-Usuń wszystko|Alles löschen|Delete everything
+Domyślne ustawienia|Zurücksetzen|Reset|Resetuj
+Usuń wszystko|Alles löschen|Delete all
 Usunąć wszystko?|Alles löschen?|Delete everything?
 Wczytane dni: {0}|Geladene Tage: {0}|Days loaded: {0}
 Pobierz|Laden|Download
-Nie znalazłem takiego ośrodka. Spróbuj nazwy najbliższej miejscowości.|Kein solches Gebiet gefunden. Versuche den nächsten Ort.|No such ski area found. Try the nearest town.
-Do pobrania nowego rejonu potrzebny jest internet.|Zum Laden eines neuen Gebiets brauchst du Internet.|You need the internet to download a new area.
-W telefonie|Auf dem Handy|On this phone
+Nie znalazłem takiego ośrodka. Spróbuj nazwy najbliższej miejscowości.|Nichts gefunden. Versuche den nächsten Ort.|Nothing found. Try the nearest town.|Brak wyników. Wpisz najbliższą miejscowość.
+Do pobrania nowego rejonu potrzebny jest internet.|Zum Laden brauchst du Internet.|You need internet to download.|Do pobrania potrzebny jest internet.
+W telefonie|Auf dem Handy|On this phone|Pobrane
 otwarty|geöffnet|open
 wbudowany|eingebaut|built in
 Wyślij|Senden|Send
 Znalezione|Gefunden|Results
-Najbliżej Ciebie|In deiner Nähe|Near you
-Największe na świecie|Die größten der Welt|Largest in the world
-Wczytaj mapę z pliku|Karte aus Datei laden|Load map from file
-Pobranie zużyje ok. {0} MB, najlepiej przez Wi-Fi. Potem mapa działa bez internetu.|Der Download braucht ca. {0} MB, am besten über WLAN. Danach funktioniert die Karte offline.|The download uses about {0} MB, best over Wi-Fi. The map then works offline.
+Najbliżej Ciebie|In der Nähe|Nearby|W pobliżu
+Największe na świecie|Die größten|Largest|Największe
+Wczytaj mapę z pliku|Karte aus Datei|Map from file|Mapa z pliku
+Pobranie zużyje ok. {0} MB, najlepiej przez Wi-Fi. Potem mapa działa bez internetu.|Ca. {0} MB. Danach auch offline.|About {0} MB. Then it works offline.|Ok. {0} MB. Potem działa offline.
 Anuluj|Abbrechen|Cancel
 Usunąć {0}?|{0} löschen?|Delete {0}?
-Nagrane dni zostaną. Mapę można pobrać ponownie.|Aufgenommene Tage bleiben. Die Karte kannst du erneut laden.|Recorded days will stay. You can download the map again.
-Szukam tras i wyciągów…|Suche Pisten und Lifte …|Finding pistes and lifts…
-Pobieram góry: {0}%|Lade Berge: {0} %|Downloading mountains: {0}%
+Nagrane dni zostaną. Mapę można pobrać ponownie.|Deine Tage bleiben.|Your days stay.|Twoje dni zostaną.
+Szukam tras i wyciągów…|Pisten und Lifte …|Pistes and lifts…|Trasy i wyciągi…
+Pobieram góry: {0}%|Gelände: {0} %|Terrain: {0}%|Teren: {0}%
 Wczytuję mapę|Karte wird geladen|Loading map
-Pomoc na stoku|Hilfe am Berg|Help on the slope
+Pomoc na stoku|Hilfe|Help|Pomoc
 Numer alarmowy|Notruf|Emergency number
 Ratownictwo górskie|Bergrettung|Mountain rescue
 Pogotowie|Rettungsdienst|Ambulance
@@ -479,16 +518,16 @@ GOPR i TOPR|GOPR und TOPR|GOPR and TOPR
 Bliska osoba|Kontaktperson|Emergency contact
 Twoja pozycja|Deine Position|Your position
 sprzed {0} min|vor {0} Min.|{0} min ago
-Pozycja nieznana. Dotknij strzałki na mapie, żeby ją ustalić.|Position unbekannt. Tippe auf den Pfeil auf der Karte.|Position unknown. Tap the arrow on the map to find it.
+Pozycja nieznana. Dotknij strzałki na mapie, żeby ją ustalić.|Position unbekannt. Tippe auf den Pfeil auf der Karte.|Position unknown. Tap the arrow on the map.|Pozycja nieznana. Dotknij strzałki na mapie.
 bardzo łatwa|sehr leicht|very easy
 łatwa|leicht|easy
 średnia|mittel|intermediate
 trudna|schwer|difficult
 skiroute|Skiroute|ski route
 Nic nie znaleziono.|Nichts gefunden.|Nothing found.
-Nagranie zostało przerwane|Die Aufnahme wurde unterbrochen|The recording was interrupted
-{0}, ostatni punkt o {1}. Nic nie zginęło.|{0}, letzter Punkt um {1}. Nichts ist verloren.|{0}, last point at {1}. Nothing was lost.
-Zakończ ten dzień|Diesen Tag beenden|Finish this day
+Nagranie zostało przerwane|Aufnahme unterbrochen|Recording interrupted|Nagrywanie przerwane
+{0}, ostatni punkt o {1}. Nic nie zginęło.|{0}, bis {1}. Alles gespeichert.|{0}, until {1}. Nothing lost.|{0}, do {1}. Wszystko zapisane.
+Zakończ ten dzień|Beenden|Finish|Zakończ
 Zamknij odtwarzacz|Wiedergabe schließen|Close player
 Poprzedni|Vorherige|Previous
 Następny|Nächste|Next
@@ -508,8 +547,8 @@ Włącz „Dokładne położenie” w Ustawieniach, bez tego pomiar nie zadział
 Ta przeglądarka nie udostępnia lokalizacji.|Dieser Browser bietet keine Ortung.|This browser does not provide location.
 Ustaw w telefonie autoblokadę na „Nigdy”, żeby ekran nie zgasł.|Stelle die automatische Sperre auf „Nie“, damit der Bildschirm an bleibt.|Set Auto-Lock to Never so the screen stays on.
 Nie mogę zapisać danych w telefonie. Zwolnij miejsce.|Speichern nicht möglich. Bitte Platz schaffen.|Cannot save data. Free up some space.
-Tryb prywatny: dzień nie zapisze się po zamknięciu.|Privater Modus: Der Tag geht beim Schließen verloren.|Private mode: the day will be lost when you close it.
-Za mało danych GPS, nic nie zapisano.|Zu wenig GPS-Daten, nichts gespeichert.|Not enough GPS data, nothing was saved.
+Tryb prywatny: dzień nie zapisze się po zamknięciu.|Privater Modus: Tag wird nicht gespeichert.|Private mode: this day won't be saved.|Tryb prywatny: dzień się nie zapisze.
+Za mało danych GPS, nic nie zapisano.|Zu wenig GPS, nichts gespeichert.|Too little GPS, nothing saved.|Za mało GPS, nic nie zapisano.
 Nie udało się zapisać dnia.|Der Tag konnte nicht gespeichert werden.|Could not save the day.
 Nie udało się zrobić karty.|Die Karte konnte nicht erstellt werden.|Could not make the card.
 Nie udało się zapisać pliku.|Die Datei konnte nicht gespeichert werden.|Could not save the file.
@@ -518,20 +557,20 @@ Nie udało się zapisać dnia w telefonie.|Der Tag konnte nicht auf dem Handy ge
 Nie udało się wczytać danych mapy.|Kartendaten konnten nicht geladen werden.|Could not load the map data.
 Nie udało się wczytać|Laden fehlgeschlagen|Could not load
 Nie udało się pobrać mapy|Karte konnte nicht geladen werden|Could not download the map
-Przywrócono ustawienia domyślne.|Einstellungen zurückgesetzt.|Settings have been reset.
-Najpierw zakończ nagrywanie.|Beende zuerst die Aufnahme.|Finish recording first.
-Usunięto wszystkie dane.|Alle Daten gelöscht.|All data deleted.
-Nie ma jeszcze żadnych dni do zapisania.|Es gibt noch keine Tage zum Speichern.|There are no days to save yet.
+Przywrócono ustawienia domyślne.|Zurückgesetzt|Reset|Zresetowano
+Najpierw zakończ nagrywanie.|Erst Aufnahme beenden|Finish recording first|Najpierw zakończ nagrywanie
+Usunięto wszystkie dane.|Alles gelöscht|All deleted|Usunięto
+Nie ma jeszcze żadnych dni do zapisania.|Noch keine Tage|No days yet|Brak dni do zapisania
 To nie jest kopia zapasowa z tej aplikacji.|Das ist keine Sicherung aus dieser App.|This is not a backup from this app.
 Nie udało się przygotować pliku.|Die Datei konnte nicht vorbereitet werden.|Could not prepare the file.
-Ten rejon jest teraz nagrywany.|In diesem Gebiet läuft gerade eine Aufnahme.|This area is being recorded right now.
-Jedna mapa już się pobiera.|Es wird bereits eine Karte geladen.|A map is already downloading.
-Mapa jest w telefonie i działa bez internetu.|Die Karte ist gespeichert und funktioniert offline.|The map is saved and works offline.
+Ten rejon jest teraz nagrywany.|Hier läuft eine Aufnahme|Recording here now|Tu trwa nagrywanie
+Jedna mapa już się pobiera.|Karte wird schon geladen|Already downloading|Mapa już się pobiera
+Mapa jest w telefonie i działa bez internetu.|Karte ist offline bereit|Map ready offline|Mapa gotowa, działa offline
 Sprawdź internet i spróbuj ponownie.|Prüfe das Internet und versuche es erneut.|Check your internet and try again.
 To nie jest plik z mapą rejonu.|Das ist keine Kartendatei.|This is not an area map file.
-Szukam Twojej pozycji…|Suche deine Position …|Finding your position…
+Szukam Twojej pozycji…|Suche dich …|Finding you…|Szukam Cię…
 Nie udało się wczytać mapy. Sprawdź połączenie.|Karte konnte nicht geladen werden. Prüfe die Verbindung.|Could not load the map. Check your connection.
-Mapa pobrana. Aplikacja działa bez internetu.|Karte gespeichert. Die App funktioniert offline.|Map saved. The app works offline.
+Mapa pobrana. Aplikacja działa bez internetu.|Bereit für offline|Ready to use offline|Gotowe do pracy offline
 Tego rejonu nie ma już w telefonie.|Dieses Gebiet ist nicht mehr auf dem Handy.|This area is no longer on the phone.
 W tym miejscu nie ma tras ani wyciągów.|Hier gibt es keine Pisten oder Lifte.|There are no pistes or lifts here.
 Ten obszar jest za duży. Wybierz mniejszy rejon.|Dieses Gebiet ist zu groß. Wähle ein kleineres.|This area is too large. Choose a smaller one.
@@ -546,15 +585,15 @@ Zmień rejon|Gebiet wechseln|Change area
 Rozwiń lub zwiń panel|Bereich auf- oder zuklappen|Expand or collapse panel
 Jazda|Fahren|Ride
 Dzień|Tag|Day
-Przytrzymaj, aby odblokować|Zum Entsperren halten|Hold to unlock
-Numer lub nazwa trasy, wyciąg|Pistennummer, Name oder Lift|Piste number, name or lift
+Przytrzymaj, aby odblokować|Halten zum Entsperren|Hold to unlock|Przytrzymaj
+Numer lub nazwa trasy, wyciąg|Piste oder Lift|Piste or lift|Trasa lub wyciąg
 Szukaj|Suchen|Search
 Gotowe|Fertig|Done
-Szukaj ośrodka na świecie|Skigebiet weltweit suchen|Search ski areas worldwide
+Szukaj ośrodka na świecie|Skigebiet suchen|Search ski areas|Szukaj ośrodka
 Szukaj ośrodka|Skigebiet suchen|Search ski areas
 Język|Sprache|Language
-Język aplikacji|Sprache der App|App language
-Jak telefon|Wie Handy|Same as phone
+Język aplikacji|Sprache|Language|Język
+Jak telefon|System|System|Auto
 Wygląd|Aussehen|Appearance
 Motyw|Design|Theme
 Noc|Nacht|Night
@@ -564,52 +603,52 @@ Lodowiec|Gletscher|Glacier
 Alpenglow|Alpenglühen|Alpenglow
 Słońce|Sonne|Sun
 Jagoda|Beere|Berry
-Światło ambientowe|Ambientelicht|Ambient light
-Brzegi ekranu świecą kolorem prędkości.|Der Bildschirmrand leuchtet in der Farbe der Geschwindigkeit.|The screen edges glow in the colour of your speed.
+Światło ambientowe|Ambientelicht|Ambient light|Ambient
+Brzegi ekranu świecą kolorem prędkości.|Rand leuchtet in Tempofarbe|Edges glow in your speed colour|Brzegi świecą kolorem prędkości
 Wył.|Aus|Off
 Delikatne|Dezent|Soft
 Mocne|Stark|Strong
 Duże cyfry|Große Ziffern|Large digits
-Łatwiej odczytać prędkość w goglach.|Mit Skibrille leichter abzulesen.|Easier to read your speed in goggles.
+Łatwiej odczytać prędkość w goglach.|Besser lesbar mit Skibrille|Easier to read in goggles|Lepiej widać w goglach
 Mapa|Karte|Map
-Wypukłość gór w 3D|Höhe der Berge in 3D|Mountain height in 3D
+Wypukłość gór w 3D|Berge in 3D|3D mountains|Góry w 3D
 Prawdziwa|Echt|Real
 Lekka|Leicht|Light
 Mocna|Stark|Strong
-Prawdziwe słońce w 3D|Echtes Sonnenlicht in 3D|Real sunlight in 3D
-Światło pada tak jak o danej godzinie.|Das Licht fällt wie zur jeweiligen Uhrzeit.|Light falls as it does at that time of day.
-Obracaj mapę w kierunku jazdy|Karte in Fahrtrichtung drehen|Rotate map to direction of travel
-Nazwy tras i wyciągów|Namen von Pisten und Liften|Piste and lift names
-Lasy, drogi i zabudowa|Wälder, Straßen und Orte|Forests, roads and buildings
-Dostępne dla Ski Arlberg.|Verfügbar für Ski Arlberg.|Available for Ski Arlberg.
+Prawdziwe słońce w 3D|Echtes Licht in 3D|Real light in 3D|Słońce w 3D
+Światło pada tak jak o danej godzinie.|Je nach Uhrzeit|By time of day|Zależnie od godziny
+Obracaj mapę w kierunku jazdy|Karte mitdrehen|Rotate with me|Obracaj mapę ze mną
+Nazwy tras i wyciągów|Namen|Names|Nazwy
+Lasy, drogi i zabudowa|Wald, Straßen, Orte|Forests, roads, towns|Lasy, drogi, domy
+Dostępne dla Ski Arlberg.|Nur Ski Arlberg|Ski Arlberg only|Tylko Ski Arlberg
 Warstwice|Höhenlinien|Contour lines
-Dostępne dla Ski Arlberg, po zbliżeniu.|Verfügbar für Ski Arlberg, beim Heranzoomen.|Available for Ski Arlberg when zoomed in.
-Podczas jazdy|Während der Fahrt|While riding
+Dostępne dla Ski Arlberg, po zbliżeniu.|Nur Ski Arlberg, beim Zoomen|Ski Arlberg only, zoomed in|Tylko Ski Arlberg, po zbliżeniu
+Podczas jazdy|Unterwegs|While riding|Jazda
 Cel dnia: metry w dół|Tagesziel: Höhenmeter|Daily goal: vertical metres
 Brak|Keins|None
-Ostrzegaj o prędkości|Bei Geschwindigkeit warnen|Speed warning
-Dźwięk po przekroczeniu. Działa przy włączonym ekranie.|Ton beim Überschreiten. Nur bei eingeschaltetem Bildschirm.|Sounds when you go over. Works while the screen is on.
-Głos po każdym zjeździe|Ansage nach jeder Abfahrt|Voice after every run
-Czyta prędkość i metry w dół. Działa przy włączonym ekranie.|Liest Geschwindigkeit und Höhenmeter vor. Nur bei eingeschaltetem Bildschirm.|Reads out speed and vertical drop. Works while the screen is on.
-Nie wygaszaj ekranu podczas nagrywania|Bildschirm beim Aufnehmen anlassen|Keep screen on while recording
-W Safari zostaw włączone, bo po wygaszeniu GPS się zatrzyma.|In Safari eingeschaltet lassen, sonst stoppt das GPS.|Keep this on in Safari, or GPS stops when the screen turns off.
-Odtwarzanie zjazdów|Abfahrten abspielen|Run replay
-Tempo na start|Tempo zu Beginn|Starting speed
-Kamera jedzie za mną|Kamera folgt mir|Camera follows me
-Po zjeździe włącz następny|Danach nächste Abfahrt abspielen|Play the next run automatically
+Ostrzegaj o prędkości|Tempowarnung|Speed alert|Alert prędkości
+Dźwięk po przekroczeniu. Działa przy włączonym ekranie.|Ton, nur bei aktivem Bildschirm|Sound, screen must be on|Dźwięk, przy włączonym ekranie
+Głos po każdym zjeździe|Ansage nach Abfahrt|Voice after a run|Głos po zjeździe
+Czyta prędkość i metry w dół. Działa przy włączonym ekranie.|Tempo und Höhenmeter, nur bei aktivem Bildschirm|Speed and vertical, screen must be on|Czyta wynik, przy włączonym ekranie
+Nie wygaszaj ekranu podczas nagrywania|Bildschirm anlassen|Keep screen on|Nie wygaszaj ekranu
+W Safari zostaw włączone, bo po wygaszeniu GPS się zatrzyma.|In Safari anlassen, sonst stoppt das GPS|Keep on in Safari, or GPS stops|W Safari zostaw włączone, inaczej GPS stanie
+Odtwarzanie zjazdów|Wiedergabe|Replay|Odtwarzanie
+Tempo na start|Tempo|Speed|Tempo
+Kamera jedzie za mną|Kamera folgt|Follow camera|Kamera za mną
+Po zjeździe włącz następny|Automatisch weiter|Autoplay next|Następny automatycznie
 Jednostki|Einheiten|Units
-Prędkość i wysokość|Geschwindigkeit und Höhe|Speed and altitude
-km/h i metry|km/h und Meter|km/h and metres
-mph i stopy|mph und Fuß|mph and feet
+Prędkość i wysokość|Einheiten|Units|Jednostki
+km/h i metry|km/h, m|km/h, m|km/h, m
+mph i stopy|mph, ft|mph, ft|mph, ft
 Bezpieczeństwo|Sicherheit|Safety
-Telefon bliskiej osoby|Telefon einer Kontaktperson|Emergency contact number
-Pojawi się pod przyciskiem SOS. Zostaje tylko w tym telefonie.|Erscheint unter der SOS-Taste. Bleibt nur auf diesem Handy.|Appears under the SOS button. Stays only on this phone.
+Telefon bliskiej osoby|Notfallkontakt|Emergency contact|Kontakt awaryjny
+Pojawi się pod przyciskiem SOS. Zostaje tylko w tym telefonie.|Unter SOS. Bleibt auf dem Handy.|Under SOS. Stays on your phone.|Pod przyciskiem SOS. Zostaje w telefonie.
 Internet|Internet|Internet
-Pogoda w rejonie|Wetter im Gebiet|Area weather
+Pogoda w rejonie|Wetter|Weather|Pogoda
 Wysyła do Open-Meteo położenie rejonu, nie Twoje.|Sendet den Ort des Gebiets an Open-Meteo, nicht deinen.|Sends the location of the area to Open-Meteo, not yours.
 Oszczędzaj internet|Daten sparen|Save data
-Bez pogody i bez terenu poza pobranymi rejonami.|Kein Wetter und kein Gelände außerhalb geladener Gebiete.|No weather and no terrain outside downloaded areas.`;
-export const DICT = new Map(T.trim().split('\n').map(l => { const [k, de, en] = l.split('|'); return [k, { de, en }]; }));
+Bez pogody i bez terenu poza pobranymi rejonami.|Kein Wetter, kein neues Gelände|No weather, no new terrain|Bez pogody i nowego terenu`;
+export const DICT = new Map(T.trim().split('\n').map(l => { const [k, de, en, pl = k] = l.split('|'); return [k, { pl, de, en }]; }));
 const PLU = {
   zjazd: { pl: ['zjazd', 'zjazdy', 'zjazdów'], de: ['Abfahrt', 'Abfahrten'], en: ['run', 'runs'] },
   dzień: { pl: ['dzień', 'dni', 'dni'], de: ['Tag', 'Tage'], en: ['day', 'days'] },

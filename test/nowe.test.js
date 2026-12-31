@@ -32,12 +32,13 @@ test('słońce: St. Anton, 31 grudnia', async () => {
 });
 test('każdy napis ma wersję niemiecką i angielską z tymi samymi polami', async () => {
   const { DICT, t, plu } = await import('../js/i18n.js'), { FORM } = await import('../js/settings.js'), miss = new Set(), need = k => { if (k && !DICT.has(k)) miss.add(k); };
-  for (const [k, x] of DICT) for (const l of ['de', 'en']) { assert.ok(x[l], k); assert.deepEqual((x[l].match(/\{\d\}/g) ?? []).sort(), (k.match(/\{\d\}/g) ?? []).sort(), k); }
-  const src = ['app', 'replay', 'share', 'profile', 'region', 'track', 'scene', 'guide', 'meteo', 'badges', 'goals', 'nav', 'cloud', 'photo', 'resort', 'shade'].map(f => readFileSync(`js/${f}.js`, 'utf8')).join('\n');
+  for (const [k, x] of DICT) for (const l of ['pl', 'de', 'en']) { assert.ok(x[l], k); assert.deepEqual((x[l].match(/\{\d\}/g) ?? []).sort(), (k.match(/\{\d\}/g) ?? []).sort(), k); }
+  const src = ['app', 'replay', 'share', 'profile', 'region', 'track', 'scene', 'guide', 'meteo', 'badges', 'goals', 'nav', 'cloud', 'photo', 'resort', 'shade', 'wrapped'].map(f => readFileSync(`js/${f}.js`, 'utf8')).join('\n');
   for (const m of src.matchAll(/\bt\('([^']+)'/g)) need(m[1]); for (const m of src.matchAll(/(?:toast|oops|err)\('([^']+)'/g)) need(m[1]); for (const m of src.matchAll(/[A-Z_]{8,}: '([^']+)'/g)) need(m[1]); for (const m of src.matchAll(/Error\('([A-ZŁŚ][^']+)'/g)) need(m[1]);
   for (const [h, a] of FORM) { need(h); for (const o of a) { need(o.n); need(o.d); for (const [, n] of o.o ?? []) if (/[a-ząćęłńóśźż]{3}/i.test(n) && !/^(Polski|Deutsch|English)$/.test(n)) need(n); } }
   const g = await import('../js/goals.js'); for (const o of [g.METRIC, g.PERIOD, Object.fromEntries(g.ROWS), Object.fromEntries(g.MOVE)]) Object.values(o).forEach(need); const { SPORTS } = await import('../js/sports.js'); Object.values(SPORTS).forEach(x => need(x.n)); ['prosto', 'zawróć', 'w lewo', 'w prawo'].forEach(need);
   for (const m of src.matchAll(/(?:const names|shapes) = \{([^}]+)\}/g)) for (const x of m[1].matchAll(/: '([^']+)'/g)) need(x[1]); for (const m of src.matchAll(/\[\[('[^\]]+'\](?:, \['[^\]]+'\])*)\]/g)) for (const x of m[0].matchAll(/\['\w+', '([^']+)'\]/g)) need(x[1]);
+  for (const m of (readFileSync('js/wrapped.js', 'utf8').match(/const TYPE = .*/)[0]).matchAll(/'([A-ZŁ][^']{3,})'/g)) need(m[1]);
   assert.deepEqual([...miss], []);
   set('lang', 'de'); assert.equal(t('Zjazd {0} z {1}', 2, 9), 'Abfahrt 2 von 9'); assert.equal(plu(1, 'zjazd'), 'Abfahrt'); assert.equal(km(1500), '1,5 km');
   set('lang', 'en'); assert.equal(plu(5, 'trasa'), 'pistes'); assert.equal(km(1500), '1.5 km'); set('lang', 'pl'); assert.equal(plu(22, 'zjazd'), 'zjazdy'); assert.equal(plu(12, 'zjazd'), 'zjazdów');
@@ -84,4 +85,17 @@ test('prowadzenie na żywo: wskazówki po kolei, zmiana drogi i dojazd', async (
     const [x, y] = nav.at(r.pts, 1700); let p = null; for (let i = 0; i < 9; i++) { p = toLL(x + 260, y + 90 - i * 5); go(...p); } assert.ok(said.includes('Zmieniam drogę.'), said.join('|'));
     const r2 = nav.route(g, { lon: p[0], lat: p[1] }, { lon: B[0], lat: B[1] }, 'red'), done = ride(r2, 0, r2.len); assert.equal(done, 'Galzigbahn', said.join('|')); assert.equal(G.on, false); assert.ok(said.slice(n).length >= 3 && said.at(-1) === 'Jesteś na miejscu.', said.join('|')); assert.equal(new Set(said).size > 4, true);
   } finally { Date.now = real; }
+});
+test('wrapped: czas ze znajomymi, rywal i podsumowanie', async () => {
+  const m = new Map(); globalThis.localStorage ??= { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; const g = await import('../js/together.js'), w = await import('../js/wrapped.js'), t0 = +new Date(2027, 0, 5, 10), f = { pub: 'P', name: 'Ola' }; g.wipe();
+  for (let i = 0; i <= 30; i++) g.seen(f, { t: t0 + i * 2e4 }, { t: t0 + i * 2e4 }, 40, t0 + i * 2e4); g.seen(f, { t: t0 + 9e5 }, { t: t0 + 9e5 }, 2000, t0 + 9e5); g.seen(f, { t: t0 + 9.2e5 }, { t: t0 + 9.2e5 }, 30, t0 + 9.2e5);
+  g.score(f, { u: t0, s: { drop: 4000, dist: 2e4, runs: 9, max: 20 } }); const D = (y, mo, d, o) => ({ start: +new Date(y, mo, d, 9), end: +new Date(y, mo, d, 15), stats: { runs: 10, lifts: 9, drop: 4200, dist: 3e4, max: 22, ski: 3e6, avg: 10, high: 2300, ...o }, got: ['64|St. Christoph'], spots: [{ name: 'A', cc: 'AT' }] }), all = [D(2027, 0, 5), D(2026, 11, 30, { max: 25 }), D(2026, 1, 2)], r = w.range('season', t0), x = w.facts(all, r);
+  assert.equal(r.name, '2026/27'); assert.equal(x.n, 2); assert.equal(x.near[0].ms, 6e5); assert.equal(x.rival.name, 'Ola'); assert.equal(x.rival.win, 1); assert.equal(x.piste[1], 2); assert.equal(x.fresh, 0); assert.equal(Math.round(x.max.stats.max), 25); assert.equal(w.range('year', t0).name, '2026'); assert.equal(w.range('year', +new Date(2026, 11, 20)).name, '2026'); assert.equal(w.facts([], r), null);
+});
+test('cel na jutro: jednorazowy, jutro staje się dzisiejszy, potem znika', async () => {
+  const g = await import('../js/goals.js'), now = Date.now(), at = g.tomorrow(now), noon = at + 12 * 36e5, D = (start, dist) => ({ start, stats: { dist, runs: 5 } }); g.wipe();
+  g.add({ m: 'dist', p: 'day', v: 20000 }); assert.ok(g.add({ m: 'dist', p: 'once', v: 50000, at })); assert.equal(g.add({ m: 'dist', p: 'once', v: 5 }), false, 'bez daty'); const x = g.list(now).find(q => q.p === 'once');
+  assert.equal(g.label(x, now), 'Jutro'); assert.deepEqual(g.today(now).map(q => q.p), ['day']); assert.equal(g.progress(x, [D(now, 50000)], now).v, 0, 'dzisiejsza jazda się nie liczy');
+  assert.equal(g.label(x, noon), 'Dziś'); assert.deepEqual(g.today(noon).map(q => q.p), ['once'], 'zastępuje codzienny'); assert.equal(g.progress(x, [D(now - 864e5, 9e4), D(noon - 36e5, 25000)], noon).part, .5);
+  assert.deepEqual(g.list(noon + 864e5).map(q => q.p), ['day']); g.wipe();
 });

@@ -8,6 +8,7 @@ Aplikacja webowa (PWA) do nagrywania dnia na nartach w Ski Arlberg i ponad 4600 
 - `tools/build_world.py`: buduje `world/`, czyli trasy i wyciągi wszystkich ośrodków do pobierania w aplikacji
 - `js/nav.js`: nawigacja po trasach i wyciągach, `js/guide.js`: prowadzenie na żywo
 - `js/icons.js` i `node tools/make_icons.cjs`: wzory ikon aplikacji w 18 kolorach
+- `tools/build_info.py`: buduje `world/info.json` (stromizna tras i odnośniki do mapek ze spisu Skimap.org)
 - `js/i18n.js`: słownik języków; `npm test` wykrywa brakujące tłumaczenia
 - `node tools/make_demo.mjs`: generuje przykładowy dzień
 
@@ -19,3 +20,11 @@ Adres bazy Firebase jest w `js/serwer.js` (pusty = funkcja ukryta), reguły w `f
 
 ## iPhone
 Katalog `ios/` to natywna otoczka, która mierzy GPS także przy zablokowanym ekranie. GitHub Actions (`iOS`) buduje niepodpisany plik `Arlberg.ipa` i sprawdza nagrywanie w tle w symulatorze.
+
+## Konto
+Logowanie włącza się po wpisaniu `API_KEY` w `js/serwer.js` (klucz internetowy Firebase), a przycisk Google po wpisaniu `GOOGLE`. Adres powrotu dla Google: `login.html`. Kopia trafia do `u/<uid>` i czyta ją tylko właściciel konta oraz właściciel bazy.
+
+## Dynamic Island
+`ios/Live` to rozszerzenie z aktywnością na żywo, `ios/Shared/Ride.swift` to wspólne dane. Prędkość i dystans liczy część natywna, więc działa przy zablokowanym ekranie.
+
+Obrysy krajów: Natural Earth (domena publiczna).

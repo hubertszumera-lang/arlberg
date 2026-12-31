@@ -17,6 +17,8 @@ import * as resort from './resort.js';
 import * as shade from './shade.js';
 import { SPORTS, of as sportOf, down } from './sports.js';
 import { worldMap } from './worldmap.js';
+import * as wrapped from './wrapped.js';
+import * as together from './together.js';
 import * as cloud from './cloud.js';
 import { crop, isPic } from './photo.js';
 import { panel } from './panel.js';
@@ -71,11 +73,11 @@ const envFor = day => reg.env(day.region ?? 'arlberg').catch(() => reg.env('arlb
 
 // --- zakładki
 function show(to) {
-  closePlay(); closeSun(); if (G.card) G.close(); tab = to; queueMicrotask(drawMarks); for (const s of ['ride', 'day', 'goals', 'hist', 'set']) { $(s).hidden = s !== to; $(s).scrollTop = 0; } glow(null);
+  closePlay(); closeSun(); if (G.card) G.close(); tab = to; queueMicrotask(drawMarks); for (const s of ['ride', 'day', 'goals', 'hist', 'pals', 'set']) { $(s).hidden = s !== to; $(s).scrollTop = 0; } glow(null);
   document.querySelectorAll('nav button').forEach(b => b.dataset.tab === to ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   if (to !== 'hist') M.got(null);
   if (to === 'ride') { M.focus(null); drawRide(); if (rec) use(rec.day.region, false); M.track(rec?.res ?? null); shown(rec?.res?.segs.length); if (here) M.me(here, true); else M.me(null); }
-  if (to === 'day') drawDay(true); if (to === 'hist') drawHist(); if (to === 'goals') drawGoals(); if (to === 'set') drawSet();
+  if (to === 'day') drawDay(true); if (to === 'hist') drawHist(); if (to === 'goals') drawGoals(); if (to === 'pals') { drawPals(); tally().then(drawRank); syncPals(true); } for (const b of ['bSet', 'gSet']) $(b).setAttribute('aria-pressed', to === 'set'); if (to === 'set') drawSet();
 }
 document.querySelector('nav').onclick = e => { const to = e.target.closest('[data-tab]')?.dataset.tab; if (to) { Pn.open(); show(to); } };
 // --- panel: sam pasek, pół ekranu albo cała strona
@@ -94,9 +96,9 @@ function sky() {
 // Cele dnia pod wynikami: z zapisanych dni i trwającej jazdy.
 let saved = []; const reload = async () => saved = (await store.days().catch(() => [])).filter(d => !d.open && d.stats), withNow = () => rec?.res ? [{ start: rec.day.start, stats: rec.res.stats, spots: [], sport: rec.day.sport }, ...saved] : saved;
 const gfmt = (m, v) => m === 'dist' ? km(v) : m === 'drop' || m === 'up' ? `${alt(v)} ${U.h}` : num(v);
-const goalRow = (g, a) => { const p = goals.progress(g, a); return `<div class="goal"><span><b>${t(goals.PERIOD[g.p])}: ${t(goals.METRIC[g.m]).toLowerCase()}</b><span>${t('{0} z {1}', gfmt(g.m, p.v), gfmt(g.m, g.v))}</span></span><div class="bar"><i style="width:${p.part * 100}%"></i></div></div>`; };
-const todays = () => { const a = withNow(); return goals.list().filter(g => g.p === 'day').map(g => goalRow(g, a)).join(''); };
-let cheered = new Set(); function cheer() { const a = withNow(); for (const g of goals.list()) { const k = `${g.id}|${goals.from(g.p)}|${g.v}`; if (cheered.has(k)) continue; if (goals.progress(g, a).done) { cheered.add(k); if (rec && !cheer.first) { buzz(); toast(t('Cel osiągnięty: {0}', gfmt(g.m, g.v))); if (S.voice) say(t('Cel osiągnięty: {0}', gfmt(g.m, g.v)), speech()); } } } cheer.first = false; }
+const goalRow = (g, a) => { const p = goals.progress(g, a); return `<div class="goal"><span><b>${t(goals.label(g))}: ${t(goals.METRIC[g.m]).toLowerCase()}</b><span>${t('{0} z {1}', gfmt(g.m, p.v), gfmt(g.m, g.v))}</span></span><div class="bar"><i style="width:${p.part * 100}%"></i></div></div>`; };
+const todays = () => { const a = withNow(); return goals.today().map(g => goalRow(g, a)).join(''); };
+let cheered = new Set(); function cheer() { const a = withNow(); for (const g of goals.list()) { const k = `${g.id}|${goals.span(g)[0]}|${g.v}`; if (cheered.has(k)) continue; if (goals.progress(g, a).done) { cheered.add(k); if (rec && !cheer.first) { buzz(); toast(t('Cel osiągnięty: {0}', gfmt(g.m, g.v))); if (S.voice) say(t('Cel osiągnięty: {0}', gfmt(g.m, g.v)), speech()); } } } cheer.first = false; }
 function drawRide() {
   const el = $('ride');
   if (!rec) {
@@ -333,9 +335,14 @@ async function drawHist() {
   el.innerHTML = `<h1>${t('Historia')}</h1>${tabs('hTab', hTab, [['days', 'Dni'], ['cmp', 'Porównaj'], ['got', 'Odznaki'], ['world', 'Świat']])}<div id="hBody"></div>`; ({ days: histDays, cmp: histCmp, got: histGot, world: histWorld })[hTab](d);
 }
 const line = x => down(x) ? `${x.stats.runs} ${runs(x.stats.runs)}, ${alt(x.stats.drop)} ${U.h} ${t('w dół')}` : `${km(x.stats.dist)}, ${alt(x.stats.up ?? 0)} ${U.h} ${t('w górę')}`;
+let stopW = null; async function openWrap(kind) {
+  const all = await fillSpots((await reload()).filter(down)).then(() => saved), f = wrapped.facts(all, wrapped.range(kind)); if (!f) return toast('Brak dni w tym okresie.'); const w = $('wrap'); if (!w.open) w.showModal(); stopW?.(); stopW = await wrapped.play(w, f, { send, close: () => w.close() });
+}
+$('wrap').addEventListener('close', () => { stopW?.(); stopW = null; $('wrap').innerHTML = ''; });
+const wrapRow = () => { const y = wrapped.range('year'), z = wrapped.range('season'); return `<div class="wrapb"><b>Wrapped</b><div>${[['year', y], ['season', z]].filter(([, r]) => saved.some(x => x.start >= r.a && x.start <= r.b)).map(([k, r]) => `<button data-wr="${k}">${k === 'year' ? r.name : `${t('Sezon')} ${r.name}`}</button>`).join('')}</div></div>`; };
 function histDays(d) {
   const s = goals.sum(d.filter(down)); $('hBody').innerHTML = `${stats([plu(d.length, 'dzień'), d.length], [runs(s.runs), num(s.runs)], [t('w dół'), alt(s.drop), U.h], [t('rekord'), kmh(s.max), U.v])}
-    <ul class="days">${d.map(x => `<li><button data-id="${esc(x.id)}"><b>${esc(date(x.start))}</b><span class="mut">${x.sport ? `${sportOf(x).i} ` : ''}${line(x)}, ${t('maks.')} ${kmh(x.stats.max)} ${U.v}</span>${x.note ? `<span class="nt">${esc(x.note)}</span>` : ''}</button></li>`).join('')}</ul>`;
+    ${wrapRow()}<ul class="days">${d.map(x => `<li><button data-id="${esc(x.id)}"><b>${esc(date(x.start))}</b><span class="mut">${x.sport ? `${sportOf(x).i} ` : ''}${line(x)}, ${t('maks.')} ${kmh(x.stats.max)} ${U.v}</span>${x.note ? `<span class="nt">${esc(x.note)}</span>` : ''}</button></li>`).join('')}</ul>`;
 }
 // Porównania: wykres dni oraz dwa dowolne dni lub podsumowania obok siebie.
 let hs = null; function histCmp(d0) {
@@ -373,21 +380,21 @@ async function histGot(all0) {
     ${got.length ? `<div class="col">${got.map(k => badge(all.get(k))).join('')}</div><p class="mut fine">${t('Zdobyte trasy świecą na mapie na żółto.')}</p>` : `<p class="mut">${t('Przejedź trasę z numerem lub nazwą, a pojawi się tutaj.')}</p>`}`;
   M.got(got.flatMap(k => all.get(k).ids)); if (got.length) M.home();
 }
-$('hist').onclick = e => { if (e.target.closest('[data-a=demo]')) return demo(); { const w = e.target.closest('[data-w]'); if (w) return openWorld(w.closest('li') ? +w.dataset.w : null); } const b = e.target.closest('[data-bar]'); if (b) { bar = +b.dataset.bar; const y = $('hist').scrollTop; histCmp(saved); $('hist').scrollTop = y; return; } const x = saved.find(x => x.id === e.target.closest('[data-id]')?.dataset.id); if (x) openDay(x); };
+$('hist').onclick = e => { if (e.target.closest('[data-a=demo]')) return demo(); { const w = e.target.closest('[data-w]'); if (w) return openWorld(w.closest('li') ? +w.dataset.w : null); } const wr = e.target.closest('[data-wr]')?.dataset.wr; if (wr) return openWrap(wr); const b = e.target.closest('[data-bar]'); if (b) { bar = +b.dataset.bar; const y = $('hist').scrollTop; histCmp(saved); $('hist').scrollTop = y; return; } const x = saved.find(x => x.id === e.target.closest('[data-id]')?.dataset.id); if (x) openDay(x); };
 $('hist').onchange = e => { const n = e.target.name, v = e.target.value, y = $('hist').scrollTop; if (n === 'hTab') { hTab = v; return drawHist(); } if (n === 'met') { met = v; bar = -1; } if (n === 'hs') { hs = v; bar = -1; cA = null; } if (n === 'cA') cA = v; if (n === 'cB') cB = v; histCmp(saved); $('hist').scrollTop = y; if (n === 'met') $('hist').querySelector('.chips :checked').parentNode.scrollIntoView({ inline: 'center', block: 'nearest' }); };
 
 // --- cele
 async function drawGoals() {
   let d = await reload(); M.track(null); shown(false); if (goals.list().some(g => g.m === 'spots') && d.some(x => !x.spots)) d = await fillSpots(d); if (tab !== 'goals') return;
   const a = withNow(), L = goals.list(), now = Date.now();
-  $('goals').innerHTML = `<h1>${t('Cele')}</h1>${L.length ? `<ul class="glist">${L.map(g => { const p = goals.progress(g, a), q = Math.ceil((goals.until(g.p) - now) / 864e5), c = 2 * Math.PI * 26; return `<li><svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26"/><circle class="v" cx="32" cy="32" r="26" stroke-dasharray="${(c * p.part).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 32 32)"/>${p.done ? '<path d="m22 33 7 7 14-15"/>' : `<text x="32" y="37">${Math.floor(p.part * 100)}%</text>`}</svg><div><small>${t(goals.PERIOD[g.p])}</small><b>${t(goals.METRIC[g.m])}</b><span>${t('{0} z {1}', gfmt(g.m, p.v), gfmt(g.m, g.v))}</span><small>${p.done ? t('Cel osiągnięty') : g.p === 'day' ? t('zostało {0}', gfmt(g.m, g.v - p.v)) : t('zostało {0}, {1} do końca', gfmt(g.m, g.v - p.v), `${q} ${plu(q, 'dzień')}`)}</small></div><button data-del="${g.id}" aria-label="${t('Usuń cel')}"><svg viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg></button></li>`; }).join('')}</ul>` : `<p class="mut">${t('Ustaw, ile chcesz przejechać dziś, w sezonie albo w roku. Postęp liczy się sam.')}</p>`}
-    <button class="big" data-new="1">${t('Dodaj cel')}</button><p class="mut fine">${t('Cele odnawiają się same: dzienny codziennie, tygodniowy w poniedziałek, sezonowy 1 lipca.')}</p>`;
+  $('goals').innerHTML = `<h1>${t('Cele')}</h1>${L.length ? `<ul class="glist">${L.map(g => { const p = goals.progress(g, a), q = Math.ceil((goals.span(g)[1] - now) / 864e5), soon = g.p === 'once' && !goals.isToday(g), c = 2 * Math.PI * 26; return `<li><svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26"/><circle class="v" cx="32" cy="32" r="26" stroke-dasharray="${(c * p.part).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 32 32)"/>${p.done ? '<path d="m22 33 7 7 14-15"/>' : `<text x="32" y="37">${Math.floor(p.part * 100)}%</text>`}</svg><div><small>${t(goals.label(g))}</small><b>${t(goals.METRIC[g.m])}</b><span>${t('{0} z {1}', gfmt(g.m, p.v), gfmt(g.m, g.v))}</span><small>${soon ? esc(date(g.at)) : p.done ? t('Cel osiągnięty') : goals.isToday(g) ? t('zostało {0}', gfmt(g.m, g.v - p.v)) : t('zostało {0}, {1} do końca', gfmt(g.m, g.v - p.v), `${q} ${plu(q, 'dzień')}`)}</small></div><button data-del="${g.id}" aria-label="${t('Usuń cel')}"><svg viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg></button></li>`; }).join('')}</ul>` : `<p class="mut">${t('Ustaw, ile chcesz przejechać dziś, w sezonie albo w roku. Postęp liczy się sam.')}</p>`}
+    <button class="big" data-new="1">${t('Dodaj cel')}</button><p class="mut fine">${t('Cele odnawiają się same: dzienny codziennie, tygodniowy w poniedziałek, sezonowy 1 lipca. Cel na jutro jest jednorazowy.')}</p>`;
 }
-const HINT = { dist: { day: 30, week: 150, month: 300, season: 500, year: 500 }, drop: { day: 5000, week: 25000, month: 50000, season: 100000, year: 100000 }, runs: { day: 15, week: 80, month: 150, season: 300, year: 300 }, days: { day: 1, week: 5, month: 8, season: 20, year: 20 }, spots: { day: 1, week: 2, month: 3, season: 5, year: 5 }, up: { day: 800, week: 3000, month: 6000, season: 15000, year: 15000 } };
+const HINT = { dist: { day: 30, once: 30, week: 150, month: 300, season: 500, year: 500 }, drop: { day: 5000, once: 5000, week: 25000, month: 50000, season: 100000, year: 100000 }, runs: { day: 15, once: 15, week: 80, month: 150, season: 300, year: 300 }, days: { day: 1, once: 1, week: 5, month: 8, season: 20, year: 20 }, spots: { day: 1, once: 1, week: 2, month: 3, season: 5, year: 5 }, up: { day: 800, once: 800, week: 3000, month: 6000, season: 15000, year: 15000 } };
 function newGoal() {
   let m = 'dist', p = 'day'; const mi = S.unit === 'mi', unit = () => m === 'dist' ? mi ? 'mi' : 'km' : m === 'drop' || m === 'up' ? U.h : '', fill = () => { $('gV').value = HINT[m][p]; $('gU').textContent = unit(); };
   dialog(`<h1>${t('Nowy cel')}</h1><div class="chips wrap">${Object.entries(goals.METRIC).map(([k, n]) => `<label><input type="radio" name="gm" value="${k}" ${k === m ? 'checked' : ''}><span>${t(n)}</span></label>`).join('')}</div><div class="chips wrap">${Object.entries(goals.PERIOD).map(([k, n]) => `<label><input type="radio" name="gp" value="${k}" ${k === p ? 'checked' : ''}><span>${t(n)}</span></label>`).join('')}</div><label class="numb"><input id="gV" type="number" inputmode="decimal" min="1" step="any" aria-label="${t('Ile')}"><span id="gU"></span></label><button class="big" data-a="s">${t('Zapisz cel')}</button><div class="row"><button data-a="x">${t('Anuluj')}</button></div>`,
-    { s: () => { const v = parseFloat(String($('gV').value).replace(',', '.')), k = m === 'dist' ? mi ? 1609.344 : 1000 : (m === 'drop' || m === 'up') && mi ? .3048 : 1; if (!goals.add({ m, p, v: v * k })) toast('Wpisz liczbę większą od zera.'); else changed(); drawGoals(); } });
+    { s: () => { const v = parseFloat(String($('gV').value).replace(',', '.')), k = m === 'dist' ? mi ? 1609.344 : 1000 : (m === 'drop' || m === 'up') && mi ? .3048 : 1; if (!goals.add({ m, p, v: v * k, ...(p === 'once' ? { at: goals.tomorrow() } : {}) })) toast('Wpisz liczbę większą od zera.'); else changed(); drawGoals(); } });
   fill(); $('msgBody').onchange = e => { if (e.target.name === 'gm') { m = e.target.value; fill(); } if (e.target.name === 'gp') { p = e.target.value; fill(); } };
 }
 $('goals').onclick = e => { if (e.target.closest('[data-new]')) newGoal(); const x = e.target.closest('[data-del]')?.dataset.del; if (x) { goals.remove(x); changed(); drawGoals(); } };
@@ -422,7 +429,7 @@ $('set').onchange = e => { const k = e.target.dataset.k; if (!k) return; if (e.t
 $('set').onclick = e => ({
   regs: openRegs, save: backup, load: () => $('backFile').click(), reset: () => { reset(); drawSet(); toast('Przywrócono ustawienia domyślne.'); },
   login: () => askLogin(), acc: account, pals: openPals, rate: () => askOpinion(false),
-  wipe: () => rec ? toast('Najpierw zakończ nagrywanie.') : dialog(`<h1>${t('Usunąć wszystko?')}</h1><p>${t('Znikną wszystkie dni, pobrane rejony i znajomi. Tego nie da się cofnąć.')}</p><div class="row"><button data-a="n">${t('Zostaw')}</button><button data-a="y" class="bad">${t('Usuń')}</button></div>`, { y: async () => { await cloud.logout(); cloud.fresh(); await store.wipe(); goals.wipe(); await pals.wipe(); drawPals(); drawMarks(); view = null; await use('arlberg'); toast('Usunięto wszystkie dane.'); } }),
+  wipe: () => rec ? toast('Najpierw zakończ nagrywanie.') : dialog(`<h1>${t('Usunąć wszystko?')}</h1><p>${t('Znikną wszystkie dni, pobrane rejony i znajomi. Tego nie da się cofnąć.')}</p><div class="row"><button data-a="n">${t('Zostaw')}</button><button data-a="y" class="bad">${t('Usuń')}</button></div>`, { y: async () => { await cloud.logout(); cloud.fresh(); together.wipe(); await store.wipe(); goals.wipe(); await pals.wipe(); drawPals(); drawMarks(); view = null; await use('arlberg'); toast('Usunięto wszystkie dane.'); } }),
 })[e.target.closest('[data-a]')?.dataset.a]?.();
 async function backup() {
   const out = []; for (const d of await store.days()) if (!d.open) out.push({ ...d, pts: (await store.points(d.id)).map(p => [p.t, p.lat, p.lon, p.acc, p.spd, p.alt]) });
@@ -617,7 +624,7 @@ async function person(id) {
   $('msgBody').onchange = e => { if (e.target.name === 'vsS') { vsSpan = e.target.value; person(id, true); } };
 }
 let vsSpan = 'day';
-function goto(q) { $('pals').close(); show('ride'); setUp(false); follow = false; M.fit([[q.lon - .004, q.lat - .003], [q.lon + .004, q.lat + .003]]); drawMarks(); }
+function goto(q) { show('ride'); setUp(false); follow = false; M.fit([[q.lon - .004, q.lat - .003], [q.lon + .004, q.lat + .003]]); drawMarks(); }
 // Ranking: podium i lista z paskami do lidera. Domyślnie liczą się metry w dół, nie prędkość.
 let span = 'day', rk = 'drop'; function drawRank() {
   const el = $('pRank'); if (!el) return; const pick = (x, u) => x && (span === 'day' ? x.s && today(x.u) ? x.s : null : x.z?.days ? x.z : null);
@@ -628,25 +635,25 @@ let span = 'day', rk = 'drop'; function drawRank() {
 }
 let boxed = 0; async function syncPals(box) {
   const s = pals.state(); if (!pals.on || document.hidden || (!s.friends.length && !s.me)) return; box ||= Date.now() - boxed > 60000; if (box) boxed = Date.now();
-  const names = await pals.sync(box).catch(() => []); if (names.length) toast(t('Nowy znajomy: {0}', names.join(', '))); drawMarks(); if ($('pals').open) { drawList(); drawRank(); }
+  const names = await pals.sync(box).catch(() => []); if (names.length) toast(t('Nowy znajomy: {0}', names.join(', '))); for (const f of pals.state().friends) { const q = pals.last.get(f.id), me = rec && !rec.paused ? rec.last ?? here : null; together.seen(f, q, me, me && q ? dist(me, q) : 1e9); together.score(f, pals.stats.get(f.id)); }
+  drawMarks(); if (tab === 'pals') { drawList(); drawRank(); }
 }
 setInterval(() => { if (!S.saver || Date.now() - boxed > 60000) syncPals(); }, pals.EVERY); document.addEventListener('visibilitychange', () => { if (!document.hidden) syncPals(true); });
-async function openPals() { if (!$('pals').open) $('pals').showModal(); drawPals(); tally().then(drawRank); syncPals(true); }
+async function openPals() { Pn.open(); show('pals'); }
 function drawPals() {
   const s = pals.state();
-  $('plist').innerHTML = `<div class="me-row"><label class="pic">${face(meCard(), 'xl')}<span class="cam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4Z"/><circle cx="12" cy="13" r="3.4"/></svg></span><input type="file" accept="image/*" id="pPic" aria-label="${t('Zdjęcie profilowe')}"></label><label><small>${t('Tak zobaczą Cię znajomi.')}</small><input id="pName" maxlength="24" autocomplete="given-name" placeholder="${t('Twoje imię')}" aria-label="${t('Twoje imię')}" value="${esc(s.name)}">${s.pic ? `<button class="tiny" data-a="nopic">${t('Usuń zdjęcie')}</button>` : ''}</label></div>
+  const me = `<div class="me-row"><label class="pic">${face(meCard(), 'xl')}<span class="cam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4Z"/><circle cx="12" cy="13" r="3.4"/></svg></span><input type="file" accept="image/*" id="pPic" aria-label="${t('Zdjęcie profilowe')}"></label><label><small>${t('Tak zobaczą Cię znajomi.')}</small><input id="pName" maxlength="24" autocomplete="given-name" placeholder="${t('Twoje imię')}" aria-label="${t('Twoje imię')}" value="${esc(s.name)}">${s.pic ? `<button class="tiny" data-a="nopic">${t('Usuń zdjęcie')}</button>` : ''}</label></div>
     <label class="opt r"><span>${t('Pokazuj mnie znajomym')}<small>${t('Tylko podczas nagrywania. Widzi to każdy, kto ma Twój link.')}</small></span><input class="sw" type="checkbox" role="switch" id="pLive" ${s.live ? 'checked' : ''}></label>
-    <label class="opt r"><span>${t('Pokazuj też moje statystyki')}<small>${t('Dzień i sezon. Zostają widoczne po zakończeniu jazdy, pozycja znika.')}</small></span><input class="sw" type="checkbox" role="switch" id="pShare" ${s.stats ? 'checked' : ''} ${s.live ? '' : 'disabled'}></label>
-    <button class="big" data-a="invite">${t('Zaproś znajomego')}</button>
-    <form id="pForm"><input id="pLink" placeholder="${t('Wklej link od znajomego')}" aria-label="${t('Wklej link od znajomego')}" autocomplete="off" autocapitalize="off"><button>${t('Dodaj')}</button></form>
-    <ul id="pFriends"></ul><div id="pRank"></div><p class="mut">${t('Pozycje są szyfrowane w telefonie, więc serwer nie wie, gdzie jesteście. Bez zasięgu zobaczysz ostatnie znane miejsce.')}</p>`; drawList(); drawRank();
+    <label class="opt r"><span>${t('Pokazuj też moje statystyki')}<small>${t('Dzień i sezon. Zostają widoczne po zakończeniu jazdy, pozycja znika.')}</small></span><input class="sw" type="checkbox" role="switch" id="pShare" ${s.stats ? 'checked' : ''} ${s.live ? '' : 'disabled'}></label>`;
+  $('pals').innerHTML = `<h1>${t('Znajomi')}</h1><div id="pRank"></div><h2>${t('Ekipa')}</h2><ul id="pFriends"></ul><button class="big" data-a="invite">${t('Zaproś znajomego')}</button><form id="pForm"><input id="pLink" placeholder="${t('Wklej link od znajomego')}" aria-label="${t('Wklej link od znajomego')}" autocomplete="off" autocapitalize="off"><button>${t('Dodaj')}</button></form>
+    <details class="mine" ${s.name && s.live && !drawPals.open ? '' : 'open'}><summary>${t('Mój profil')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary>${me}</details><p class="mut fine">${t('Pozycje są szyfrowane w telefonie, więc serwer nie wie, gdzie jesteście. Bez zasięgu zobaczysz ostatnie znane miejsce.')}</p>`; drawList(); drawRank();
 }
 function drawList() {
   const s = pals.state(), el = $('pFriends'); if (!el) return;
   el.innerHTML = (pals.offline() ? `<li class="mut">${t('Brak internetu, pozycje mogą być nieaktualne.')}</li>` : '') + (s.friends.map(f => `<li><button data-f="${f.id}">${face(f)}<span><b>${esc(f.name)}</b><small>${about(f)}</small></span></button><button class="x bad" data-d="${f.id}">${t('Usuń')}</button></li>`).join('') || `<li class="mut">${t('Nie masz jeszcze znajomych. Wyślij im swój link.')}</li>`);
 }
 async function setFace(p) { await pals.setPic(p); changed(); const n = $('pName')?.value; await tally(); if (!(rec && !rec.paused)) pals.end(); else if (!native && rec.last) pals.send(rec.last, true); drawPals(); if (n) $('pName').value = n; }
-const named = () => { pals.rename($('pName').value); if (pals.state().name) return true; toast('Najpierw wpisz swoje imię.'); $('pName').focus(); return false; };
+const named = () => { pals.rename($('pName').value); if (pals.state().name) return true; toast('Najpierw wpisz swoje imię.'); const dt = $('pName').closest('details'); if (dt) dt.open = true; $('pName').focus(); return false; };
 $('pals').addEventListener('change', async e => {
   if (e.target.id === 'pPic') { const f = e.target.files[0]; if (f) try { await setFace(await crop(f)); } catch { toast('Nie udało się wczytać zdjęcia.'); } return; }
   if (e.target.id === 'pName') { pals.rename(e.target.value); changed(); if (rec && !rec.paused) beam(); }
@@ -657,20 +664,20 @@ $('pals').addEventListener('change', async e => {
 const BASE = () => native ? 'https://hubertszumera-lang.github.io/arlberg/' : location.origin + location.pathname;
 $('pals').addEventListener('submit', e => { e.preventDefault(); const f = pals.parse($('pLink').value); if (!f) return toast('To nie jest link od znajomego.'); if (named()) join(f); });
 $('pals').addEventListener('click', async e => {
-  const b = e.target.closest('button')?.dataset; if (!b) return; if (b.a === 'close') return $('pals').close();
+  const b = e.target.closest('button')?.dataset; if (!b) return; 
   if (b.a === 'nopic') { e.preventDefault(); return setFace(''); }
   if (b.a === 'invite' && named()) sendText(await pals.link(BASE()));
   if (b.f) person(b.f);
   if (b.d) { const f = pals.state().friends.find(f => f.id === b.d); if (f) dialog(`<h1>${t('Usunąć {0}?', esc(f.name))}</h1><p>${t('Ta osoba przestanie widzieć Twoją pozycję, a Twój stary link przestanie działać.')}</p><div class="row"><button data-a="n">${t('Zostaw')}</button><button data-a="y" class="bad">${t('Usuń')}</button></div>`, { y: async () => { if (native) await native('live', { url: '' }).catch(() => {}); await pals.remove(b.d); if (rec && !rec.paused) beam(); else { await tally(); pals.end(); } drawMarks(); drawList(); } }); }
 });
-async function join(f) { const r = await pals.add(f); toast(r === 'self' ? 'To Twój własny link.' : r === 'known' ? 'Ta osoba już jest na liście.' : t('Dodano: {0}', f.name)); if ($('pals').open) drawPals(); syncPals(true); }
+async function join(f) { const r = await pals.add(f); toast(r === 'self' ? 'To Twój własny link.' : r === 'known' ? 'Ta osoba już jest na liście.' : t('Dodano: {0}', f.name)); if ((tab === 'pals')) drawPals(); syncPals(true); }
 // Otwarcie linku zaproszenia
 function invited() {
   const f = pals.on && pals.parse(location.hash); if (!f) return; const url = location.href; history.replaceState(null, '', location.pathname + location.search);
   dialog(`<h1>${t('{0} zaprasza Cię do znajomych', esc(f.name))}</h1><p>${t('Zobaczycie się na mapie, gdy będziecie nagrywać i włączycie „Pokazuj mnie znajomym”.')}</p><label class="opt"><span>${t('Twoje imię')}</span><input id="iName" maxlength="24" value="${esc(pals.state().name)}"></label><button class="big" data-a="y">${t('Dodaj znajomego')}</button><div class="row"><button data-a="c">${t('Kopiuj link')}</button><button data-a="n">${t('Nie teraz')}</button></div><p class="mut">${t('Masz aplikację na ekranie początkowym? Skopiuj link i wklej go tam w Znajomych.')}</p>`,
     { y: async () => { pals.rename($('iName').value); await openPals(); if (named()) join(f); else $('pLink').value = url; }, c: () => copy(url) });
 }
-addEventListener('hashchange', invited); $('bPals').hidden = !pals.on; $('bPals').onclick = openPals;
+addEventListener('hashchange', invited); document.querySelector('nav [data-tab=pals]').hidden = !pals.on; $('gSet').onclick = $('bSet').onclick = () => { Pn.open(); show(tab === 'set' ? 'ride' : 'set'); };
 $('bGo').onclick = () => { if (G.choosing) return G.close(); if (tab !== 'ride') show('ride'); closeSun(); follow = false; G.choose(); };
 
 // --- start
