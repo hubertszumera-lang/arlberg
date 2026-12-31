@@ -1,6 +1,6 @@
 // Silnik śladu: filtruje GPS, rozpoznaje wyciągi i zjazdy, dopasowuje trasy.
 // Punkt: {t (ms), lat, lon, acc (m), spd (m/s|null), alt (m|null)}
-import { toXY, dist, project, near } from './geo.js';
+import { setOrigin, toXY, dist, project, near } from './geo.js';
 
 export const GAP = 60000;          // przerwa w nagraniu dłuższa niż minuta
 const MAX_V = 45, MAX_ACC = 8;     // m/s oraz m/s²: powyżej to skok GPS
@@ -49,6 +49,7 @@ export function enrich(pts, elev) {
     const dt = (q[i].t - q[i - 1].t) / 1000;
     if (!q[i].gap && q[i].raw > q[i - 1].raw + MAX_ACC * dt + 1) q[i].raw = q[i - 1].raw + MAX_ACC * dt;
   }
+  for (let i = 0, s = 0; i < n; i++) q[i].s = s += q[i].d;  // droga od początku dnia
   for (let i = 0; i < n; i++) {
     const w = [];
     for (let k = Math.max(0, i - 2); k <= Math.min(n - 1, i + 2); k++) if (Math.abs(q[k].t - q[i].t) <= 6000) w.push(q[k].raw);
@@ -165,7 +166,8 @@ function summarize(q, a, b) {
   return { a, b, t0: q[a].t, t1: q[b].t, dist: d, moving, max, maxI, gap, avg: moving ? d / (moving / 1000) : 0, h0: q[a].hs, h1: q[b].hs };
 }
 
-export function analyze(raw, { elev, lifts = [], pistes = [] } = {}) {
+export function analyze(raw, { elev, lifts = [], pistes = [], origin } = {}) {
+  if (origin) setOrigin(origin);
   const q = enrich(clean(raw), elev), segs = [];
   if (q.length < 2) return { pts: q, segs, stats: totals(q, segs) };
   const addFree = (a, b) => {

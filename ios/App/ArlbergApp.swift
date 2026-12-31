@@ -11,7 +11,6 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let s = scene as? UIWindowScene else { return }
         let w = UIWindow(windowScene: s)
         w.rootViewController = WebController()
-        w.overrideUserInterfaceStyle = .light
         w.makeKeyAndVisible()
         window = w
     }
@@ -123,7 +122,8 @@ final class Files: NSObject, WKURLSchemeHandler {
 final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate {
     private let recorder = Recorder()
     private var web: WKWebView!
-    override var preferredStatusBarStyle: UIStatusBarStyle { .darkContent }
+    private var dark = false
+    override var preferredStatusBarStyle: UIStatusBarStyle { dark ? .lightContent : .darkContent }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -155,10 +155,18 @@ final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WK
             let state: [String: Any] = ["id": recorder.id, "on": recorder.on]
             return (state, nil)
         case "pull": return (recorder.pull(id, after: (d["after"] as? NSNumber)?.doubleValue ?? 0), nil)
+        case "awake": UIApplication.shared.isIdleTimerDisabled = d["on"] as? Bool ?? false; return (true, nil)
+        case "haptic": UIImpactFeedbackGenerator(style: .light).impactOccurred(); return (true, nil)
+        case "theme":
+            dark = d["dark"] as? Bool ?? false
+            view.backgroundColor = dark ? UIColor(red: 0.063, green: 0.094, blue: 0.122, alpha: 1) : UIColor(red: 0.933, green: 0.957, blue: 0.973, alpha: 1)
+            setNeedsStatusBarAppearanceUpdate()
+            return (true, nil)
         case "share":
             let name = URL(fileURLWithPath: d["name"] as? String ?? "slad.gpx").lastPathComponent
             let f = FileManager.default.temporaryDirectory.appendingPathComponent(name)
-            do { try (d["text"] as? String ?? "").write(to: f, atomically: true, encoding: .utf8) } catch { return (nil, "zapis") }
+            guard let b = d["b64"] as? String, let bytes = Data(base64Encoded: b) else { return (nil, "plik") }
+            do { try bytes.write(to: f, options: .atomic) } catch { return (nil, "zapis") }
             let s = UIActivityViewController(activityItems: [f], applicationActivities: nil)
             s.popoverPresentationController?.sourceView = view
             s.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - 80, width: 1, height: 1)

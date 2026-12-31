@@ -1,7 +1,8 @@
 // Profil wysokości dnia: czas → wysokość, zjazdy na zielono. Przesuń palcem, by zobaczyć miejsce na mapie.
-import { hm, num, esc } from './fmt.js';
+import { t } from './i18n.js';
+import { U, hm, num, alt, kmh, esc } from './fmt.js';
 export function profile(box, day, onPick) {
-  const { pts, segs } = day; box.innerHTML = '<svg role="img" aria-label="Profil wysokości w ciągu dnia"></svg><output></output>';
+  const { pts, segs } = day; box.innerHTML = `<svg role="img" aria-label="${t('Profil wysokości w ciągu dnia')}"></svg><output></output>`;
   const svg = box.firstChild, out = box.lastChild, H = 150, T = 10, B = 22, Lm = 40;
   const lift = new Uint8Array(pts.length); for (const s of segs) if (s.type === 'lift') lift.fill(1, s.a + 1, s.b + 1);
   const run = new Uint8Array(pts.length); for (const s of segs) if (s.type === 'run') run.fill(1, s.a + 1, s.b + 1);
@@ -12,7 +13,7 @@ export function profile(box, day, onPick) {
     W = svg.clientWidth; if (!W) return; X = t => Lm + (t - t0) / (t1 - t0 || 1) * (W - Lm - 6); Y = h => T + (top - h) / (top - base) * (H - T - B);
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`); let s = '';
     const st = (top - base) > 900 ? 500 : (top - base) > 350 ? 200 : 100;
-    for (let h = Math.ceil(base / st) * st; h <= top; h += st) s += `<line class="grid" x1="${Lm}" x2="${W}" y1="${Y(h)}" y2="${Y(h)}"/><text x="${Lm - 6}" y="${Y(h) + 4}" text-anchor="end">${num(h)}</text>`;
+    for (let h = Math.ceil(base / st) * st; h <= top; h += st) s += `<line class="grid" x1="${Lm}" x2="${W}" y1="${Y(h)}" y2="${Y(h)}"/><text x="${Lm - 6}" y="${Y(h) + 4}" text-anchor="end">${alt(h)}</text>`;
     const span = (t1 - t0) / 36e5, ev = span > 6 ? 2 : span > 1.5 ? 1 : .25; const d = new Date(t0); d.setMinutes(0, 0, 0);
     for (let t = +d; t < t1; t += ev * 36e5) if (t > t0 && X(t) < W - 14 && X(t) > Lm + 12) s += `<text x="${X(t)}" y="${H - 5}" text-anchor="middle">${hm(t)}</text>`;
     const k = Math.max(1, Math.floor(pts.length / (W * 1.5))), P = { r: '', l: '', o: '' }; let area = `M${X(t0)},${H - B}`, prev = null, was = null;
@@ -28,8 +29,8 @@ export function profile(box, day, onPick) {
     while (b - a > 1) { const m = (a + b) >> 1; pts[m].t < t ? a = m : b = m; }
     const p = pts[a], g = svg.querySelector('.cur'), s = segs.find(s => a >= s.a && a <= s.b); if (!g) return; g.removeAttribute('hidden');
     g.firstChild.setAttribute('x1', X(p.t)); g.firstChild.setAttribute('x2', X(p.t)); g.lastChild.setAttribute('cx', X(p.t)); g.lastChild.setAttribute('cy', Y(p.hs));
-    out.innerHTML = `<b>${hm(p.t)}</b> ${num(p.hs)} m <b>${num(p.v * 3.6)} km/h</b> ${s ? esc(s.type === 'lift' ? s.name ?? 'wyciąg' : 'zjazd') : 'postój'}`; onPick(p);
+    out.innerHTML = `<b>${hm(p.t)}</b> ${alt(p.hs)} ${U.h} <b>${kmh(p.v)} ${U.v}</b> ${s ? esc(s.type === 'lift' ? s.name ?? t('wyciąg') : t('zjazd')) : t('postój')}`; onPick(p);
   };
   svg.onpointerdown = e => { svg.setPointerCapture(e.pointerId); pick(e); }; svg.onpointermove = e => { if (e.pointerType === 'mouse' || e.buttons) pick(e); };
-  out.innerHTML = '<i class="k run"></i>zjazd <i class="k lift"></i>wyciąg'; box._ro?.disconnect(); (box._ro = new ResizeObserver(draw)).observe(svg); draw();
+  out.innerHTML = `<i class="k run"></i>${t('zjazd')} <i class="k lift"></i>${t('wyciąg')}`; box._ro?.disconnect(); (box._ro = new ResizeObserver(draw)).observe(svg); draw();
 }

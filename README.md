@@ -1,10 +1,12 @@
 # Arlberg: dzień na stoku
 
-Aplikacja webowa (PWA) do nagrywania dnia na nartach w Ski Arlberg: prędkość, zjazdy, wyciągi i ślad na mapie 2D/3D. Działa offline, dane zostają w telefonie.
+Aplikacja webowa (PWA) do nagrywania dnia na nartach w Ski Arlberg i ponad 4600 innych ośrodkach na świecie: prędkość, zjazdy, wyciągi, ślad na mapie 2D/3D i odtwarzanie każdego przejazdu. Po polsku, niemiecku i angielsku. Działa offline, dane zostają w telefonie.
 
 - `npm test`: testy silnika śladu na symulowanych dniach po prawdziwych trasach
 - `python3 tools/make_sw.py`: uruchom po każdej zmianie plików (odświeża listę offline)
 - `tools/build_data.py`: buduje dane mapy z Overture Maps i AWS Terrain Tiles
+- `tools/build_world.py`: buduje `world/`, czyli trasy i wyciągi wszystkich ośrodków do pobierania w aplikacji
+- `js/i18n.js`: słownik języków; `npm test` wykrywa brakujące tłumaczenia
 - `node tools/make_demo.mjs`: generuje przykładowy dzień
 
 Dane: trasy i wyciągi © autorzy OpenStreetMap (ODbL) przez Overture Maps; wysokości: Mapzen Terrain Tiles na AWS. Mapa: MapLibre GL JS (BSD). Font: Barlow (OFL).

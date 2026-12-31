@@ -2,8 +2,12 @@
 const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 let db;
 const open = () => db ??= new Promise((ok, no) => {
-  const r = indexedDB.open('arlberg', 1);
-  r.onupgradeneeded = () => { r.result.createObjectStore('days', { keyPath: 'id' }); r.result.createObjectStore('chunks', { autoIncrement: true }).createIndex('day', 'day'); };
+  const r = indexedDB.open('arlberg', 2);
+  r.onupgradeneeded = e => {
+    const d = r.result;
+    if (e.oldVersion < 1) { d.createObjectStore('days', { keyPath: 'id' }); d.createObjectStore('chunks', { autoIncrement: true }).createIndex('day', 'day'); }
+    if (e.oldVersion < 2) { d.createObjectStore('regions', { keyPath: 'id' }); d.createObjectStore('tiles'); } // mapy innych rejonów
+  };
   r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
 });
 const tx = async (stores, mode, fn) => {
@@ -18,3 +22,11 @@ export const removeDay = id => tx(['days', 'chunks'], 'readwrite', async t => {
   t.objectStore('days').delete(id); const s = t.objectStore('chunks');
   for (const k of await req(s.index('day').getAllKeys(id))) s.delete(k);
 });
+// --- rejony: opis z trasami oraz kafle terenu 'z/x/y'
+export const regions = () => tx('regions', 'readonly', t => req(t.objectStore('regions').getAll()));
+export const region = id => tx('regions', 'readonly', t => req(t.objectStore('regions').get(id)));
+export const saveRegion = r => tx('regions', 'readwrite', t => req(t.objectStore('regions').put(r)));
+export const tile = k => tx('tiles', 'readonly', t => req(t.objectStore('tiles').get(k)));
+export const saveTile = (k, b) => tx('tiles', 'readwrite', t => req(t.objectStore('tiles').put(b, k)));
+export const removeRegion = (id, tiles) => tx(['regions', 'tiles'], 'readwrite', async t => { t.objectStore('regions').delete(id); for (const k of tiles) t.objectStore('tiles').delete(k); });
+export const wipe = () => tx(['days', 'chunks', 'regions', 'tiles'], 'readwrite', async t => { for (const s of ['days', 'chunks', 'regions', 'tiles']) t.objectStore(s).clear(); });

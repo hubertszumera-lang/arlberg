@@ -1,6 +1,8 @@
 // Geometria: lokalny układ w metrach, odległości, siatka wysokości.
-export const LAT0 = 47.18, LON0 = 10.18;
-const KY = 111195, KX = KY * Math.cos(LAT0 * Math.PI / 180);
+export let LAT0 = 47.18, LON0 = 10.18;
+const KY = 111195; let KX = KY * Math.cos(LAT0 * Math.PI / 180);
+// Każdy rejon ma własny środek układu, inaczej odległości daleko od Alp byłyby złe.
+export const setOrigin = ([lon, lat]) => { LON0 = lon; LAT0 = lat; KX = KY * Math.cos(lat * Math.PI / 180); };
 export const toXY = (lon, lat) => [(lon - LON0) * KX, (lat - LAT0) * KY];
 export const toLL = (x, y) => [x / KX + LON0, y / KY + LAT0];
 
