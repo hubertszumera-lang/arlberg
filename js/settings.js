@@ -4,7 +4,7 @@ export const DEF = {
   theme: 'auto', accent: 'zorza', ambient: 1, big: false,
   contours: true, names: true, ground: true, relief: 1.25, sun: true, turn: false,
   limit: 0, voice: false, awake: !native, goal: 0,
-  glass: false, icon: 'szczyt', iconColor: 'zorza', note: true, navVoice: true, navMode: 'red',
+  glass: false, sport: 'ski', icon: 'szczyt', iconColor: 'zorza', note: true, navVoice: true, navMode: 'red',
   tempo: 10, camera: true, next: true,
   unit: 'km', lang: 'auto', ice: '', saver: false, weather: true, region: 'arlberg',
 };

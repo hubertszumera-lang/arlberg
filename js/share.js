@@ -1,6 +1,7 @@
 // Karta dnia: obraz do wysłania znajomym albo na relację.
 import { t, plu } from './i18n.js';
-import { U, num, kmh, alt, km, date } from './fmt.js';
+import { down } from './sports.js';
+import { U, num, kmh, alt, km, date, dur } from './fmt.js';
 import { LOOK, speedColor } from './map.js';
 export async function card(view, place) {
   const W = 1080, H = 1350, c = document.createElement('canvas'), x = c.getContext('2d'), { stats: s, pts, segs, day } = view; c.width = W; c.height = H; await Promise.all([500, 600, 700].map(w => document.fonts.load(`${w} 40px Barlow`, 'aąż')));
@@ -18,7 +19,7 @@ export async function card(view, place) {
   const text = (w0, px, py, size, w = 700, col = '#fff', al = 'left', max = 940) => { x.fillStyle = col; x.textAlign = al; do x.font = `${w} ${size}px Barlow`; while (x.measureText(w0).width > max && --size > 20); x.fillText(w0, px, py); };
   text(place, 70, 130, 76); text(day.demo ? t('Przykładowy dzień (symulacja)') : date(day.start), 70, 184, 38, 500, '#c9d8e6');
   const cell = (n, u, l, px) => { text(n, px, 1212, 74, 700, '#fff', 'left', 230); const w = x.measureText(n).width; if (u) text(u, px + w + 8, 1212, 30, 600, '#c9d8e6'); text(l, px, 1256, 30, 500, '#c9d8e6'); };
-  cell(num(s.runs), '', plu(s.runs, 'zjazd'), 70); cell(alt(s.drop), U.h, t('w dół'), 250); const d = km(s.dist).split(' '); cell(d[0], d[1], t('dystans'), 565); cell(kmh(s.max), U.v, t('maks.'), 815);
+  if (down(day)) { cell(num(s.runs), '', plu(s.runs, 'zjazd'), 70); cell(alt(s.drop), U.h, t('w dół'), 250); } else { cell(dur(s.ski), '', t('w ruchu'), 70); cell(alt(s.up), U.h, t('w górę'), 320); } const d = km(s.dist).split(' '); cell(d[0], d[1], t('dystans'), 565); cell(kmh(s.max), U.v, t('maks.'), 815);
   text('Arlberg', 70, 1318, 28, 600, '#8fa5b8');
   return new Promise((ok, no) => c.toBlob(b => b ? ok(new File([b], 'dzien-na-nartach.png', { type: 'image/png' })) : no(new Error('obraz')), 'image/png'));
 }

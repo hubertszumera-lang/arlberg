@@ -31,6 +31,7 @@ const layers = L => {
     { id: 'shade', type: 'hillshade', source: 'shade', paint: { 'hillshade-shadow-color': L.shadow, 'hillshade-highlight-color': L.high, 'hillshade-accent-color': L.acc, 'hillshade-exaggeration': .45, 'hillshade-illumination-direction': 315, 'hillshade-illumination-anchor': 'viewport' } },
     { id: 'contours', type: 'line', source: 'contours', minzoom: 12.2, paint: { 'line-color': L.cont, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 12.2, 0, 13.5, .4], 'line-width': ['case', ['has', 'm'], 1.1, .5] } },
     { id: 'roads', type: 'line', source: 'roads', layout: { 'line-cap': 'round' }, paint: { 'line-color': ['match', ['get', 'k'], 'rail', L.rail, L.road], 'line-width': zoom(10, ['match', ['get', 'k'], 'main', 1.4, .4], 16, ['match', ['get', 'k'], 'main', 9, 'rail', 2, 5]) } },
+    { id: 'sunny', type: 'raster', source: 'sunny', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 0, 'raster-resampling': 'linear' } },
     { id: 'areas', type: 'fill', source: 'areas', minzoom: 12, paint: { 'fill-color': c, 'fill-opacity': .13 } },
     { id: 'got', type: 'line', source: 'pistes', filter: ['==', ['get', 'id'], -1], layout: round, paint: { 'line-color': '#ffc933', 'line-width': zoom(10, 5, 13, 11, 16, 20), 'line-opacity': .8 } },
     { id: 'piste-edge', type: 'line', source: 'pistes', layout: round, paint: { 'line-color': ['match', ['get', 'c'], 'black', L.bedge, L.edge], 'line-width': zoom(10, 1.6, 13, 5, 16, 11), 'line-opacity': .85 } },
@@ -62,7 +63,7 @@ export function createMap(el, pad, home) {
     container: el, attributionControl: false, minZoom: 7, maxZoom: 17.5, maxPitch: 75, bounds: home, fitBoundsOptions: { padding: pad() },
     style: {
       version: 8, 'font-faces': { Barlow: at('vendor/barlow-latin-600.woff2'), 'Barlow Medium': at('vendor/barlow-latin-500.woff2') },
-      sources: { dem: dem(), shade: dem(), contours: mem(), ground: mem(), roads: mem(), areas: mem(), pistes: mem(), lifts: mem(), points: mem(), track: mem(), focus: mem(), way: mem(), run: { ...mem(), lineMetrics: true }, me: mem() },
+      sources: { dem: dem(), shade: dem(), contours: mem(), ground: mem(), roads: mem(), areas: mem(), pistes: mem(), lifts: mem(), points: mem(), track: mem(), focus: mem(), way: mem(), sunny: { type: 'image', url: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', coordinates: [[0, .1], [.1, .1], [.1, 0], [0, 0]] }, run: { ...mem(), lineMetrics: true }, me: mem() },
       sky: sky(look()), layers: layers(look()),
     },
   });
@@ -121,6 +122,7 @@ export function createMap(el, pad, home) {
     run(pts) { run = pts?.length > 1 ? pts : null; dim(); ready.then(gradient); return set('run', run ? line(run.map(p => [p.lon, p.lat]), {}) : empty); },
     // Podświetla przejechane trasy z kolekcji.
     got(ids) { got = ids; ready.then(() => map.setFilter('got', ids?.length ? ['in', ['get', 'id'], ['literal', ids]] : ['==', ['get', 'id'], -1])); },
+    shade: (url, coordinates) => ready.then(() => { vis('sunny', !!url); if (url) map.getSource('sunny').updateImage({ url, coordinates }); }),
     way: c => set('way', c?.length > 1 ? line(c, {}) : empty),
     tap: f => map.on('click', e => f({ lon: e.lngLat.lng, lat: e.lngLat.lat })),
     focus: lines => set('focus', { type: 'FeatureCollection', features: (lines ?? []).map(l => line(l, {})) }),

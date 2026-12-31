@@ -6,13 +6,16 @@ targets:
     platform: iOS
     sources:
       - App
+      - Shared
       - { path: web, type: folder, buildPhase: resources }
       - { path: ikony, buildPhase: resources }
+    dependencies:
+      - target: ArlbergLive
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.arlberg.slad
-        MARKETING_VERSION: "3.1"
-        CURRENT_PROJECT_VERSION: "4"
+        MARKETING_VERSION: "4.0"
+        CURRENT_PROJECT_VERSION: "5"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -24,6 +27,8 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: pl
         CFBundleLocalizations: [pl, de, en]
+        NSSupportsLiveActivities: true
+        NSSupportsLiveActivitiesFrequentUpdates: true
         UILaunchScreen: {}
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
@@ -37,3 +42,22 @@ targets:
         NSPhotoLibraryAddUsageDescription: Zapisuje kartę dnia w Twoich zdjęciach, gdy o to poprosisz.
         NSCameraUsageDescription: Robi zdjęcie profilowe, gdy o to poprosisz.
         ITSAppUsesNonExemptEncryption: false
+  ArlbergLive:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "16.2"
+    sources: [Live, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.arlberg.slad.live
+        MARKETING_VERSION: "4.0"
+        CURRENT_PROJECT_VERSION: "5"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: Live/Info.plist
+      properties:
+        CFBundleDisplayName: Arlberg
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }

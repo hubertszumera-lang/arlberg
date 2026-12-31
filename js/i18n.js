@@ -141,6 +141,94 @@ Dodaj znajomego|Freund hinzufügen|Add friend
 Kopiuj link|Link kopieren|Copy link
 Masz aplikację na ekranie początkowym? Skopiuj link i wklej go tam w Znajomych.|Hast du die App auf dem Startbildschirm? Kopiere den Link und füge ihn dort unter Freunde ein.|Is the app on your home screen? Copy the link and paste it there under Friends.
 Dane|Daten|Data
+Prowadź do miejsca|Navigation|Directions
+Dokąd prowadzić?|Wohin?|Where to?
+Dotknij miejsca na mapie albo wpisz nazwę.|Tippe auf die Karte oder gib einen Namen ein.|Tap a place on the map or type a name.
+Trasa, numer lub wyciąg|Piste, Nummer oder Lift|Piste, number or lift
+Ruszaj|Losfahren|Start
+Zmień cel|Ziel ändern|Change destination
+Sport|Sport|Sport
+Narty|Ski|Skiing
+Snowboard|Snowboard|Snowboarding
+Freeride|Freeride|Freeride
+Telemark|Telemark|Telemark
+Sanki|Rodeln|Sledging
+Monoski|Monoski|Monoski
+Biegówki|Langlauf|Cross-country
+Skitury|Skitour|Ski touring
+Rakiety śnieżne|Schneeschuhe|Snowshoeing
+Zimowa wędrówka|Winterwandern|Winter hike
+Łyżwy|Eislaufen|Ice skating
+Bieg po śniegu|Schneelauf|Snow running
+Rower na śniegu|Fatbike|Fat biking
+Snowkite|Snowkite|Snowkiting
+Psi zaprzęg|Hundeschlitten|Dog sledding
+Skijöring|Skijöring|Skijoring
+Skuter śnieżny|Schneemobil|Snowmobile
+O ośrodku i mapka|Gebiet und Plan|Resort and map
+Słońce i cień|Sonne, Schatten|Sun and shade
+w górę|bergauf|up
+Zjazdy, wyciągi i odznaki liczą sporty zjazdowe. Pozostałe mierzą dystans, tempo i metry w górę.|Abfahrten, Lifte und Abzeichen zählen bei Abfahrtssport. Andere messen Strecke, Tempo und Aufstieg.|Runs, lifts and badges count for downhill sports. Others measure distance, speed and climb.
+Odcinek {0}|Abschnitt {0}|Leg {0}
+Odcinek {0} z {1}|Abschnitt {0} von {1}|Leg {0} of {1}
+Zjazdowe|Abfahrt|Downhill
+Mapa świata|Weltkarte|World map
+Zmień|Wechseln|Change
+trasy|Pisten|pistes
+najwyżej|höchster|highest
+najniżej|tiefster|lowest
+Trasy według koloru|Pisten nach Farbe|Pistes by colour
+Mapka ośrodka|Pistenplan|Trail map
+Twoje zdjęcie mapki|Dein Foto des Plans|Your photo of the map
+Do otwarcia mapki potrzebny jest internet.|Zum Öffnen des Plans brauchst du Internet.|You need the internet to open the trail map.
+Otwórz mapkę|Plan öffnen|Open trail map
+Szukaj mapki w sieci|Plan im Netz suchen|Search for the map online
+Strona ośrodka|Website|Resort website
+Zmień zdjęcie mapki|Foto des Plans ändern|Change map photo
+Dodaj własne zdjęcie mapki|Eigenes Foto des Plans hinzufügen|Add your own map photo
+Mapki otwierają się w archiwum Skimap.org. Zdjęcie mapki z telefonu działa też bez internetu.|Pläne öffnen sich im Archiv Skimap.org. Ein eigenes Foto funktioniert auch offline.|Maps open in the Skimap.org archive. Your own photo also works offline.
+Zdjęcie mapki z telefonu działa też bez internetu.|Ein eigenes Foto des Plans funktioniert auch offline.|Your own map photo also works offline.
+Profil góry|Bergprofil|Mountain profile
+Słońce i cień na mapie|Sonne und Schatten auf der Karte|Sun and shade on the map
+Stromizna liczona z modelu terenu wzdłuż tras, na odcinkach ok. 60 m. Krótkie ścianki mogą być bardziej strome.|Neigung aus dem Geländemodell entlang der Pisten, über ca. 60 m. Kurze Steilstücke können steiler sein.|Steepness comes from a terrain model along the pistes, over about 60 m. Short pitches can be steeper.
+dziś|heute|today
+Godzina|Uhrzeit|Time
+Najwięcej słońca|Am meisten Sonne|Most sun
+Cień gór policzony z terenu. Nie uwzględnia chmur ani drzew.|Schatten der Berge aus dem Gelände berechnet, ohne Wolken und Bäume.|Mountain shadows worked out from the terrain. Clouds and trees are not included.
+{0}% tras w słońcu|{0} % der Pisten in der Sonne|{0}% of pistes in the sun
+O tej porze trasy są głównie w cieniu.|Um diese Zeit liegen die Pisten meist im Schatten.|At this time the pistes are mostly in shade.
+ośrodki|Skigebiete|ski areas
+kraje|Länder|countries
+na świecie|weltweit|worldwide
+Otwórz mapę świata|Weltkarte öffnen|Open world map
+od|seit|since
+Ośrodek zaznaczy się po pierwszym zjeździe.|Ein Skigebiet erscheint nach der ersten Abfahrt.|A ski area is marked after your first run there.
+Mapka zapisana w telefonie.|Plan auf dem Handy gespeichert.|Map saved on this phone.
+Dziś słońce tu nie wschodzi.|Heute geht hier die Sonne nicht auf.|The sun does not rise here today.
+Metry w górę|Aufstieg|Climb
+Świat|Welt|World
+Czas ruchu|Zeit in Bewegung|Moving time
+średnia: {0}|Schnitt: {0}|average: {0}
+średnia: Europa|Schnitt: Europa|average: Europe
+średnia: świat|Schnitt: Welt|average: world
+Rozkład stromizny tras|Verteilung der Neigung|Spread of piste steepness
+bardziej strome|steiler|steeper
+łagodniejsze|flacher|gentler
+typowe|typisch|typical
+Niebieskie i zielone|Blau und grün|Blue and green
+Czerwone|Rot|Red
+Czarne|Schwarz|Black
+Stromizna według koloru|Neigung nach Farbe|Steepness by colour
+bardziej strome niż w {0}% ośrodków w Europie|steiler als in {0} % der Gebiete in Europa|steeper than at {0}% of ski areas in Europe
+bardziej strome niż w {0}% ośrodków na świecie|steiler als in {0} % der Gebiete weltweit|steeper than at {0}% of ski areas worldwide
+Mała kropka to jeden ośrodek w Europie, duża to ten.|Ein kleiner Punkt ist ein Skigebiet in Europa, der große ist dieses.|Each small dot is a ski area in Europe, the big one is this one.
+Mała kropka to jeden ośrodek na świecie, duża to ten.|Ein kleiner Punkt ist ein Skigebiet weltweit, der große ist dieses.|Each small dot is a ski area worldwide, the big one is this one.
+Typowe nachylenie to {0}, więcej niż w {1}% ośrodków w Europie.|Die typische Neigung ist {0}, mehr als in {1} % der Gebiete in Europa.|The typical pitch is {0}, steeper than at {1}% of ski areas in Europe.
+Typowe nachylenie to {0}, więcej niż w {1}% ośrodków na świecie.|Die typische Neigung ist {0}, mehr als in {1} % der Gebiete weltweit.|The typical pitch is {0}, steeper than at {1}% of ski areas worldwide.
+Za mało tras, żeby policzyć stromiznę.|Zu wenige Pisten, um die Neigung zu berechnen.|Too few pistes to work out steepness.
+Śnieg na szczycie|Schnee am Gipfel|Snow at the summit
+Ostatnie 7 dni: {0} cm. Najbliższe 7 dni: {1} cm.|Letzte 7 Tage: {0} cm. Nächste 7 Tage: {1} cm.|Last 7 days: {0} cm. Next 7 days: {1} cm.
+Świeży śnieg w cm według modelu Open-Meteo, {0}.|Neuschnee in cm laut Open-Meteo-Modell, {0}.|Fresh snow in cm from the Open-Meteo model, {0}.
 Pobrane dni: {0}|Geladene Tage: {0}|Days downloaded: {0}
 Kopia jest aktualna.|Die Sicherung ist aktuell.|Your backup is up to date.
 Zapisuję kopię…|Sicherung läuft …|Backing up…
@@ -211,7 +299,6 @@ To prognoza z modelu, na grani bywa inaczej.|Das ist eine Modellvorhersage, am G
 Jutro|Morgen|Tomorrow
 Cel osiągnięty: {0}|Ziel erreicht: {0}|Goal reached: {0}
 Cel osiągnięty|Ziel erreicht|Goal reached
-Dotknij mapy, a poprowadzę Cię w to miejsce.|Tippe auf die Karte und lass dich dorthin führen.|Tap the map to get directions there.
 Nowe odznaki|Neue Abzeichen|New badges
 Nowa odznaka|Neues Abzeichen|New badge
 Super|Super|Great

@@ -1,4 +1,5 @@
 import AuthenticationServices
+import ActivityKit
 import AVFoundation
 import CoreLocation
 import CryptoKit
@@ -27,6 +28,8 @@ final class Recorder: NSObject, CLLocationManagerDelegate {
     private var file: FileHandle?
     let beam = Beam()
     let guide = Guide()
+    private var islandBox: Any?
+    @available(iOS 16.2, *) var island: Island { if let i = islandBox as? Island { return i }; let i = Island(); islandBox = i; return i }
     private(set) var id = ""
     private(set) var on = false
     private var startedAt = Date()
@@ -94,7 +97,7 @@ final class Recorder: NSObject, CLLocationManagerDelegate {
     func locationManager(_ m: CLLocationManager, didFailWithError e: Error) {}
     func locationManager(_ m: CLLocationManager, didUpdateLocations ls: [CLLocation]) {
         guard on else { return }
-        if let l = ls.last { guide.move(l) }
+        if let l = ls.last { guide.move(l); if #available(iOS 16.2, *) { island.move(l) } }
         var out = ""
         for l in ls where l.horizontalAccuracy >= 0 && l.timestamp > startedAt.addingTimeInterval(-3) {
             let t = (l.timestamp.timeIntervalSince1970 * 1000).rounded()
@@ -106,6 +109,55 @@ final class Recorder: NSObject, CLLocationManagerDelegate {
         if id.isEmpty { if points.count > 60 { points.removeFirst(points.count - 60) }; return }
         if let l = ls.last { beam.send(l) }
         if !out.isEmpty { try? file?.write(contentsOf: Data(out.utf8)) }
+    }
+}
+
+/// Aktywność na żywo. Prędkość bierze prosto z GPS, więc działa też przy zablokowanym ekranie.
+/// Dystans i rekord liczy strona; gdy śpi, dokładamy przejechane metry (w sportach zjazdowych tylko w dół, bez wyciągów).
+@available(iOS 16.2, *)
+final class Island {
+    private var activity: Activity<Ride>?
+    private var state = Ride.ContentState(speed: -1, dist: 0, max: 0, extra: "", extraLabel: "", paused: false, mi: false)
+    private var down = true, sent = Date.distantPast, last: CLLocation?, recent: [CLLocation] = []
+
+    func set(_ d: [String: Any]) {
+        guard d["on"] as? Bool == true else { return end() }
+        let n = { (k: String) in (d[k] as? NSNumber)?.doubleValue ?? 0 }, s = { (k: String) in d[k] as? String ?? "" }
+        down = d["down"] as? Bool ?? true
+        state.dist = n("dist"); state.max = n("max"); state.extra = s("extra"); state.extraLabel = s("el")
+        state.paused = d["paused"] as? Bool ?? false; state.mi = d["mi"] as? Bool ?? false
+        if state.paused { state.speed = -1 }
+        if activity == nil {
+            for a in Activity<Ride>.activities { Task { await a.end(nil, dismissalPolicy: .immediate) } }
+            guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+            let a = Ride(title: s("title"), icon: s("icon"), start: Date(timeIntervalSince1970: n("start") / 1000), distLabel: s("dl"), maxLabel: s("ml"), pauseLabel: s("pl"))
+            activity = try? Activity.request(attributes: a, content: .init(state: state, staleDate: nil), pushType: nil)
+        }
+        push(true)
+    }
+
+    func move(_ l: CLLocation) {
+        guard activity != nil, !state.paused, l.horizontalAccuracy >= 0, l.horizontalAccuracy < 60 else { return }
+        state.speed = max(0, l.speed)
+        if l.speed >= 0, l.speed < 45, l.horizontalAccuracy <= 20 { state.max = Swift.max(state.max, down && climbing(l) ? 0 : l.speed) }
+        if let p = last { let d = l.distance(from: p); if d < 200, l.speed > 0.8, !(down && climbing(l)) { state.dist += d } }
+        last = l; recent.append(l); recent.removeAll { l.timestamp.timeIntervalSince($0.timestamp) > 25 }
+        push(false)
+    }
+
+    private func climbing(_ l: CLLocation) -> Bool { guard let f = recent.first else { return true }; return l.altitude > f.altitude - 1 }
+
+    private func push(_ now: Bool) {
+        guard let a = activity, now || Date().timeIntervalSince(sent) >= 2 else { return }
+        sent = Date(); let c = ActivityContent(state: state, staleDate: Date().addingTimeInterval(120))
+        Task { await a.update(c) }
+    }
+
+    private func end() {
+        guard let a = activity else { return }
+        activity = nil; last = nil; recent = []
+        let c = ActivityContent(state: state, staleDate: nil)
+        Task { await a.end(c, dismissalPolicy: .immediate) }
     }
 }
 
@@ -252,6 +304,7 @@ final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WK
             return (state, nil)
         case "pull": return (recorder.pull(id, after: (d["after"] as? NSNumber)?.doubleValue ?? 0), nil)
         case "live": recorder.beam.set(d); return (true, nil)
+        case "act": if #available(iOS 16.2, *) { recorder.island.set(d) }; return (true, nil)
         case "cues": recorder.guide.set(d["list"] as? [[String: Any]] ?? [], lang: d["lang"] as? String ?? "pl-PL"); return (true, nil)
         case "say": recorder.guide.say(d["text"] as? String ?? "", d["lang"] as? String ?? "pl-PL"); return (true, nil)
         case "google":
@@ -319,6 +372,7 @@ final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WK
                     let r = try? await web.evaluateJavaScript("(b=>b?(b.click(),true):false)(document.querySelector('[data-a=start]'))")
                     clicked = (r as? Bool) ?? false
                 }
+                if #available(iOS 16.2, *) { text += " | wyspa: \(Activity<Ride>.activities.count) \(Activity<Ride>.activities.first.map { "\($0.content.state.fast($0.content.state.speed)) \($0.content.state.way) \($0.content.state.fast($0.content.state.max))" } ?? "-")" }
                 try? text.write(to: Recorder.dir.appendingPathComponent("ekran.txt"), atomically: true, encoding: .utf8)
                 try? await Task.sleep(nanoseconds: 2_000_000_000)
             }

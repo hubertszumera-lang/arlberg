@@ -1,0 +1,16 @@
+// Mapa świata z odwiedzonymi ośrodkami. Osobna mapa na cały ekran, tworzona dopiero po otwarciu.
+import * as ml from '../vendor/maplibre-gl.mjs';
+import { look } from './map.js';
+export function worldMap(el, { visited, all, countries, accent, onPick }) {
+  const L = look(), P = (a, f) => ({ type: 'FeatureCollection', features: a.map(f) }), at = p => new URL(p, document.baseURI).href, cc = [...new Set(visited.map(v => v.cc).filter(Boolean))], land = document.documentElement.dataset.theme === 'dark' ? '#26333f' : '#ffffff', sea = document.documentElement.dataset.theme === 'dark' ? '#10181f' : '#d6e4ee';
+  const map = new ml.Map({ container: el, attributionControl: false, minZoom: 0, maxZoom: 9, renderWorldCopies: true, dragRotate: false, pitchWithRotate: false, center: [10, 40], zoom: .6, style: { version: 8, 'font-faces': { Barlow: at('vendor/barlow-latin-600.woff2') },
+    sources: { c: { type: 'geojson', data: countries }, a: { type: 'geojson', data: P(all, x => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: x } })) }, v: { type: 'geojson', data: P(visited, (x, i) => ({ type: 'Feature', id: i, properties: { i, name: x.name, n: x.days }, geometry: { type: 'Point', coordinates: x.at } })) } },
+    layers: [{ id: 'sea', type: 'background', paint: { 'background-color': sea } }, { id: 'land', type: 'fill', source: 'c', paint: { 'fill-color': land } }, { id: 'been', type: 'fill', source: 'c', filter: ['in', ['get', 'cc'], ['literal', cc]], paint: { 'fill-color': accent, 'fill-opacity': .26 } }, { id: 'edge', type: 'line', source: 'c', paint: { 'line-color': L.cont, 'line-width': .7, 'line-opacity': .55 } },
+      { id: 'all', type: 'circle', source: 'a', paint: { 'circle-color': L.cont, 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 0, .28, 5, .7], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, .9, 5, 2.6, 9, 5] } },
+      { id: 'halo', type: 'circle', source: 'v', paint: { 'circle-color': accent, 'circle-opacity': .25, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, 11, 6, 19] } }, { id: 'v', type: 'circle', source: 'v', paint: { 'circle-color': accent, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, 5.5, 6, 10] } },
+      { id: 'n', type: 'symbol', source: 'v', layout: { 'text-field': ['get', 'name'], 'text-font': ['Barlow'], 'text-size': 14, 'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-optional': true }, paint: { 'text-color': L.text, 'text-halo-color': L.halo, 'text-halo-width': 2 } }] } });
+  map.touchZoomRotate.disableRotation(); map.on('error', () => {});
+  map.on('click', e => { const f = map.queryRenderedFeatures([[e.point.x - 16, e.point.y - 16], [e.point.x + 16, e.point.y + 16]], { layers: ['v'] })[0]; onPick(f ? visited[f.properties.i] : null); });
+  const fit = d => { if (!visited.length) return; const b = new ml.LngLatBounds(visited[0].at, visited[0].at); visited.forEach(v => b.extend(v.at)); map.fitBounds(b, { padding: 70, maxZoom: 5.2, duration: d }); };
+  map.once('load', () => setTimeout(() => fit(1400), 350)); return { map, fit: () => fit(700), go: v => map.easeTo({ center: v.at, zoom: Math.max(6, map.getZoom()), duration: 700 }), destroy: () => map.remove() };
+}

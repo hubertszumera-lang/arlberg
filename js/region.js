@@ -4,7 +4,7 @@ import * as store from './store.js';
 import { S } from './settings.js';
 import { native } from './native.js';
 
-const WORLD = native ? 'https://hubertszumera-lang.github.io/arlberg/world/' : 'world/';
+export const WORLD = native ? 'https://hubertszumera-lang.github.io/arlberg/world/' : 'world/';
 const TERRAIN = 'https://elevation-tiles-prod.s3.amazonaws.com/terrarium/';
 export const CELL = .5;
 export const HOME = { id: 'arlberg', name: 'Ski Arlberg', cc: 'AT', box: [10.04, 47.075, 10.325, 47.29], view: [[10.09, 47.1], [10.285, 47.272]] };

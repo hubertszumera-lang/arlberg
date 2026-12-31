@@ -166,10 +166,11 @@ function summarize(q, a, b) {
   return { a, b, t0: q[a].t, t1: q[b].t, dist: d, moving, max, maxI, gap, avg: moving ? d / (moving / 1000) : 0, h0: q[a].hs, h1: q[b].hs };
 }
 
-export function analyze(raw, { elev, lifts = [], pistes = [], origin } = {}) {
+export function analyze(raw, { elev, lifts = [], pistes = [], origin, kind } = {}) {
   if (origin) setOrigin(origin);
   const q = enrich(clean(raw), elev), segs = [];
   if (q.length < 2) return { pts: q, segs, stats: totals(q, segs) };
+  if (kind === 'move') return moving(q);
   const addFree = (a, b) => {
     if (b - a < 1) return;
     const tp = turns(q, a, b, 25); let prev = null;
@@ -195,6 +196,16 @@ export function analyze(raw, { elev, lifts = [], pistes = [], origin } = {}) {
   }
   addFree(at, q.length - 1);
   return { pts: q, segs, stats: totals(q, segs) };
+}
+
+// Sporty bez wyciągów: odcinki między postojami dłuższymi niż 5 minut, z sumą podejść i zejść.
+function moving(q) {
+  const segs = [], add = (a, b) => {
+    while (a < b && q[a + 1].v < .5) a++; while (b > a && q[b].v < .5) b--; if (b - a < 2) return; const m = summarize(q, a, b); if (m.dist < 80) return;
+    const tp = turns(q, a, b, 6); let up = 0, dn = 0; for (let i = 1; i < tp.length; i++) { const d = q[tp[i]].hs - q[tp[i - 1]].hs; if (d > 0) up += d; else dn -= d; } segs.push({ type: 'run', ...m, drop: dn, climb: up, pistes: [] });
+  };
+  let a = 0, still = null; for (let i = 1; i < q.length; i++) { if (q[i].gap) { add(a, i - 1); a = i; still = null; continue; } if (q[i].v >= .5) { still = null; continue; } still ??= i; if (q[i].t - q[still].t > 3e5) { if (still > a) add(a, still); a = i; } }
+  add(a, q.length - 1); const s = totals(q, segs); return { pts: q, segs, stats: { ...s, runs: 0, lifts: 0, parts: segs.length, up: segs.reduce((n, x) => n + x.climb, 0) } };
 }
 
 function totals(q, segs) {

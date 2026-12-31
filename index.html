@@ -21,6 +21,7 @@
 <div id="amb" aria-hidden="true"></div>
 <div class="tools">
   <button id="bSearch" aria-label="Szukaj trasy lub wyciągu"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
+  <button id="bGo" aria-label="Prowadź do miejsca"><svg viewBox="0 0 24 24"><path d="M5 21v-7a4 4 0 0 1 4-4h10M14.5 5.5 19 10l-4.5 4.5"/></svg></button>
   <button id="b3d" aria-pressed="false">3D</button>
   <button id="bMe" aria-label="Pokaż moją pozycję"><svg viewBox="0 0 24 24"><path d="M20 4 4 11l7 2 2 7z"/></svg></button>
   <button id="bPals" aria-label="Znajomi" hidden><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c0-4 3-6.2 6.5-6.2s6.5 2.2 6.5 6.2M16 4.8a3.4 3.4 0 0 1 0 6.4M18.5 14.6c1.9.8 3 2.7 3 5.4"/></svg></button>
@@ -36,6 +37,7 @@
   <section id="play" hidden></section>
   <section id="day" hidden></section>
   <section id="go" hidden></section>
+  <section id="shd" hidden></section>
   <section id="goals" hidden></section>
   <section id="hist" hidden></section>
   <section id="set" hidden></section>
@@ -44,11 +46,15 @@
 <div id="pocket" hidden><p id="pState"></p><div id="pSpeed">0</div><p id="pUnit">km/h</p><p id="pStats"></p><button id="pHold"><span>Przytrzymaj, aby odblokować</span></button></div>
 <dialog id="search"><form method="dialog"><input id="q" type="search" placeholder="Numer lub nazwa trasy, wyciąg" autocomplete="off" aria-label="Szukaj"><button>Zamknij</button></form><ul id="found"></ul></dialog>
 <dialog id="regs"><header><h1>Rejony</h1><button data-a="close">Gotowe</button></header><input id="rq" type="search" placeholder="Szukaj ośrodka na świecie" autocomplete="off" aria-label="Szukaj ośrodka"><div id="rlist"></div></dialog>
+<dialog id="inf"></dialog>
+<dialog id="big"></dialog>
+<dialog id="wm"></dialog>
 <dialog id="wxd"></dialog>
 <dialog id="pals"><header><h1>Znajomi</h1><button data-a="close">Gotowe</button></header><div id="plist"></div></dialog>
 <dialog id="msg"><div id="msgBody"></div></dialog>
 <input id="file" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden>
 <input id="mapFile" type="file" accept=".json,.geojson,application/json,application/geo+json" hidden>
+<input id="mapPic" type="file" accept="image/*" hidden>
 <input id="backFile" type="file" accept=".json,application/json" hidden>
 <p id="toast" role="status"></p>
 <script type="module" src="js/app.js"></script>
