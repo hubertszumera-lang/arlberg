@@ -24,7 +24,9 @@ export const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.m
 export function accentVars(a, dark) {
   let me = hexOf(a); const [L, C, H] = toLch(me); if (dark && L < .72) me = lch(.76, Math.min(C, .15), H); const paper = dark ? '#141c23' : '#ffffff';
   const on = ['#ffffff', dark || L > .7 ? lch(.2, .04, H) : '#0b1620'].sort((x, y) => contrast(y, me) - contrast(x, me)), white = contrast('#ffffff', me) >= 4.2; let mt = me, l = toLch(me)[0]; for (let i = 0; i < 40 && contrast(mt, paper) < 4.5; i++) mt = lch(l += dark ? .02 : -.02, C, H);
-  return { '--me': me, '--me-d': lch(toLch(me)[0] - .09, C, H), '--on': white ? '#ffffff' : on[0], '--mt': mt };
+  // Drugi kolor przycisku: sąsiedni odcień, na którym napis nadal jest czytelny.
+  let me2 = me; const ink = white ? '#ffffff' : on[0]; for (const [dh, dl] of [[.75, 0], [.6, 0], [-.6, 0], [.75, white ? -.05 : .04], [.45, 0], [0, white ? -.08 : .06]]) { const q = lch(Math.max(.2, Math.min(.95, toLch(me)[0] + dl)), Math.max(C, .02), H + dh); if (contrast(ink, q) >= 4.1) { me2 = q; break; } }
+  return { '--me': me, '--me2': me2, '--me-d': lch(toLch(me)[0] - .09, C, H), '--on': white ? '#ffffff' : on[0], '--mt': mt };
 }
 
 export function icon(design, color) {

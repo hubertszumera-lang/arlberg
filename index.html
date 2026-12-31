@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/180.png">
 <link rel="icon" href="icons/192.png">
-<script>try{const s=JSON.parse(localStorage['arlberg.ustawienia']||'{}'),t=s.theme||'auto';document.documentElement.dataset.theme=t==='auto'?matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light':t;document.documentElement.style.cssText=localStorage['arlberg.kolor.'+document.documentElement.dataset.theme]||'';if(s.glass)document.documentElement.dataset.glass='';if(s.font>1)document.documentElement.style.setProperty('--f',s.font)}catch{document.documentElement.dataset.theme='light'}</script>
+<script>try{const s=JSON.parse(localStorage['arlberg.ustawienia']||'{}'),t=s.theme||'auto';document.documentElement.dataset.theme=t==='auto'?matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light':t;document.documentElement.style.cssText=localStorage['arlberg.kolor.'+document.documentElement.dataset.theme]||'';if(s.vivid!==false)document.documentElement.dataset.vivid='';document.documentElement.dataset.at='ride';if(s.glass)document.documentElement.dataset.glass='';if(s.font>1)document.documentElement.style.setProperty('--f',s.font)}catch{document.documentElement.dataset.theme='light'}</script>
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
 <link rel="stylesheet" href="css/app.css">
 </head>

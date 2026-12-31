@@ -1,7 +1,7 @@
 import { native } from './native.js';
 // Ustawienia: jeden obiekt, zapis w telefonie, natychmiastowe działanie.
 export const DEF = {
-  theme: 'auto', accent: 'zorza', ambient: 1, big: false, font: 1,
+  theme: 'auto', accent: 'zorza', vivid: true, card: 'noc', ambient: 1, big: false, font: 1,
   contours: true, names: true, ground: true, relief: 1.25, sun: true, turn: false,
   limit: 0, voice: false, awake: !native, goal: 0,
   glass: false, sport: 'ski', icon: 'szczyt', iconColor: 'zorza', note: true, navVoice: true, ghostVoice: true, navMode: 'red',
@@ -27,6 +27,7 @@ export const FORM = [
   ['Wygląd', [
     { k: 'theme', t: 'seg', n: 'Motyw', o: [['auto', 'Jak telefon'], ['light', 'Dzień'], ['dark', 'Noc']] },
     { k: 'accent', t: 'pal', n: 'Kolor aplikacji', own: true },
+    { k: 'vivid', t: 'sw', n: 'Więcej kolorów', d: 'Każda zakładka i każdy wynik ma swój kolor.' },
     { k: 'glass', t: 'sw', n: 'Liquid glass', d: 'Panele jak ze szkła, mapa prześwituje pod spodem.' },
     { k: 'ambient', t: 'seg', n: 'Światło ambientowe', d: 'Brzegi ekranu świecą kolorem prędkości.', o: [[0, 'Wył.'], [1, 'Delikatne'], [2, 'Mocne']] },
     { k: 'font', t: 'seg', n: 'Wielkość liter', o: [[1, 'Zwykłe'], [1.12, 'Większe'], [1.25, 'Największe']] },

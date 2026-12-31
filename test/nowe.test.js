@@ -33,7 +33,7 @@ test('słońce: St. Anton, 31 grudnia', async () => {
 test('każdy napis ma wersję niemiecką i angielską z tymi samymi polami', async () => {
   const { DICT, t, plu } = await import('../js/i18n.js'), { FORM } = await import('../js/settings.js'), miss = new Set(), need = k => { if (k && !/^(Polski|Deutsch|English)$/.test(k) && !DICT.has(k)) miss.add(k); };
   for (const [k, x] of DICT) for (const l of ['pl', 'de', 'en']) { assert.ok(x[l], k); assert.deepEqual((x[l].match(/\{\d\}/g) ?? []).sort(), (k.match(/\{\d\}/g) ?? []).sort(), k); }
-  const src = ['app', 'replay', 'share', 'profile', 'region', 'track', 'scene', 'guide', 'meteo', 'badges', 'goals', 'nav', 'cloud', 'photo', 'resort', 'shade', 'wrapped', 'gate', 'photos', 'chase'].map(f => readFileSync(`js/${f}.js`, 'utf8')).join('\n');
+  const src = ['app', 'replay', 'share', 'profile', 'region', 'track', 'scene', 'guide', 'meteo', 'badges', 'goals', 'nav', 'cloud', 'photo', 'resort', 'shade', 'wrapped', 'gate', 'photos', 'chase', 'studio'].map(f => readFileSync(`js/${f}.js`, 'utf8')).join('\n');
   for (const m of src.matchAll(/\bt\('([^']+)'/g)) need(m[1]); for (const m of src.matchAll(/(?:toast|oops|err)\('([^']+)'/g)) need(m[1]); for (const m of src.matchAll(/[A-Z_]{8,}: '([^']+)'/g)) need(m[1]); for (const m of src.matchAll(/Error\('([A-ZŁŚ][^']+)'/g)) need(m[1]);
   for (const [h, a] of FORM) { need(h); for (const o of a) { need(o.n); need(o.d); for (const [, n] of o.o ?? []) if (/[a-ząćęłńóśźż]{3}/i.test(n) && !/^(Polski|Deutsch|English)$/.test(n)) need(n); } }
   const g = await import('../js/goals.js'); for (const o of [g.METRIC, g.PERIOD, Object.fromEntries(g.ROWS), Object.fromEntries(g.MOVE)]) Object.values(o).forEach(need); const { SPORTS } = await import('../js/sports.js'); Object.values(SPORTS).forEach(x => need(x.n)); ['prosto', 'zawróć', 'w lewo', 'w prawo'].forEach(need);
@@ -69,7 +69,7 @@ test('odznaka tylko za zjazd w ośrodku', async () => {
 });
 test('kolory: napisy czytelne w każdym kolorze i własny kolor powyżej 80 km/h', async () => {
   const { PALETTE, accentVars, contrast } = await import('../js/icons.js'), { speedColor, LOOK, steps } = await import('../js/map.js').catch(() => ({}));
-  for (const dark of [false, true]) for (const c of [...PALETTE.map(p => p[0]), '#ffffff', '#000000', '#ffff00', '#00ff00', '#123456']) { const v = accentVars(c, dark); assert.ok(contrast(v['--on'], v['--me']) >= 4.1, `${c} przycisk`); assert.ok(contrast(v['--mt'], dark ? '#141c23' : '#ffffff') >= 4.4, `${c} tekst`); }
+  for (const dark of [false, true]) for (const c of [...PALETTE.map(p => p[0]), '#ffffff', '#000000', '#ffff00', '#00ff00', '#123456']) { const v = accentVars(c, dark); assert.ok(contrast(v['--on'], v['--me']) >= 4.1, `${c} przycisk`); assert.ok(contrast(v['--on'], v['--me2']) >= 4.1, `${c} drugi kolor`); assert.ok(contrast(v['--mt'], dark ? '#141c23' : '#ffffff') >= 4.4, `${c} tekst`); }
   if (speedColor) { assert.deepEqual(steps(), [20, 40, 60, 80]); for (const L of Object.values(LOOK)) { assert.equal(speedColor(95 / 3.6, L.s), L.s[4]); assert.notEqual(speedColor(70 / 3.6, L.s), L.s[4]); } }
 });
 test('prowadzenie na żywo: wskazówki po kolei, zmiana drogi i dojazd', async () => {

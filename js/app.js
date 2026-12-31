@@ -4,8 +4,8 @@ import { project, near, toXY, setOrigin } from './geo.js';
 import { profile } from './profile.js';
 import { native, fromNative } from './native.js';
 import { replay } from './replay.js';
-import { card } from './share.js';
-import { enter, snow, spin, mood } from './anim.js';
+import * as studio from './studio.js';
+import { enter, snow, spin, mood, calm } from './anim.js';
 import { chase } from './chase.js';
 import { skyCard, sun, nextSun, weather, glow, unlock, beep, say } from './scene.js';
 import * as reg from './region.js';
@@ -14,7 +14,7 @@ import * as goals from './goals.js';
 import * as badges from './badges.js';
 import * as meteo from './meteo.js';
 import { guide } from './guide.js';
-import { PALETTE, DESIGNS, accentVars, hexOf, icon } from './icons.js';
+import { PALETTE, DESIGNS, accentVars, hexOf, icon, lum } from './icons.js';
 import * as resort from './resort.js';
 import * as shade from './shade.js';
 import { SPORTS, of as sportOf, down } from './sports.js';
@@ -41,12 +41,13 @@ let tt; const toast = s => { $('toast').textContent = t(s); $('toast').classList
 const dialog = (html, acts = {}) => { $('msgBody').innerHTML = html; $('msgBody').onclick = e => { const a = e.target.closest('[data-a]')?.dataset.a; if (a) { $('msg').close(); acts[a]?.(); } }; if (!$('msg').open) $('msg').showModal(); };
 const oops = (h, e) => dialog(`<h1>${t(h)}</h1><p>${esc(t(e.message))}</p><button class="big" data-a="x">OK</button>`);
 const badge = p => p.off ? `<span class="p">${t('poza trasą')}</span>` : `<span class="p ${p.c}">${p.ref ? `<i>${esc(p.ref)}</i>` : `<i>&nbsp;</i>`}${esc(p.name ?? '')}</span>`;
-const stats = (...a) => `<dl>${a.map(([l, v, u]) => `<div><dt>${l}</dt><dd>${v}${u ? ` <small>${u}</small>` : ''}</dd></div>`).join('')}</dl>`;
+const TINT = { max: 'sp', rekord: 'sp', drop: 'dr', dist: 'di', ski: 'ti', up: 'up', runs: 'ru', days: 'ti', spots: 'pk', lifts: 'up', high: 'dr', avg: 'ru' }, hueOf = l => ({ [t('maks.')]: 'sp', [t('rekord')]: 'sp', [t('w dół')]: 'dr', [t('dystans')]: 'di', [t('w ruchu')]: 'ti', [t('w górę')]: 'up', [t('ośrodki')]: 'pk', [t('kraje')]: 'dr' })[l] ?? 'ru';
+const stats = (...a) => `<dl>${a.map(([l, v, u]) => `<div class="k-${hueOf(l)}"><dt>${l}</dt><dd>${v}${u ? ` <small>${u}</small>` : ''}</dd></div>`).join('')}</dl>`;
 const anal = (raw, e, day) => analyze(raw, { ...(e ?? {}), kind: down(day) ? 'down' : 'move' }), runs = n => plu(n, 'zjazd'), buzz = () => native ? native('haptic').catch(() => {}) : navigator.vibrate?.(12);
 
 // --- wygląd i ustawienia
 function dress() {
-  root.dataset.theme = S.theme === 'auto' ? night.matches ? 'dark' : 'light' : S.theme; root.toggleAttribute('data-big', S.big); root.style.setProperty('--f', S.font); mood(); root.toggleAttribute('data-glass', S.glass);
+  root.dataset.theme = S.theme === 'auto' ? night.matches ? 'dark' : 'light' : S.theme; root.toggleAttribute('data-big', S.big); root.style.setProperty('--f', S.font); mood(); root.toggleAttribute('data-glass', S.glass); root.toggleAttribute('data-vivid', S.vivid);
   const dark = root.dataset.theme === 'dark', css = accentVars(S.accent, dark); for (const k in css) root.style.setProperty(k, css[k]); try { localStorage.setItem(`arlberg.kolor.${root.dataset.theme}`, Object.entries(css).map(x => x.join(':')).join(';')); } catch { /* tryb prywatny */ }
   document.querySelector('meta[name=theme-color]').content = dark ? '#10181f' : '#eef4f8'; native?.('theme', { dark }).catch(() => {});
   M.theme(); legend(); P?.redraw();
@@ -60,7 +61,7 @@ function legend() { const s = look().s, k = steps(); $('legend').innerHTML = `${
 const shown = on => { $('legend').hidden = !on; };
 night.addEventListener('change', dress); for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, e => e.preventDefault(), { passive: false }); // Safari: szczypanie powiększa samą mapę
 onChange((k, v) => {
-  if (['theme', 'accent', 'big', 'glass', 'font'].includes(k)) dress(); if (k === 'saver') mood(); if (k === 'icon' || k === 'iconColor') setIcon(true); if (k === 'navVoice') G.revoice(); if (k === 'ghostVoice' || k === 'lang') D.push(); if (k === 'unit' || k === 'lang') G.retitle(); if (['contours', 'names', 'ground', 'relief', 'sun'].includes(k)) M.options();
+  if (['theme', 'accent', 'big', 'glass', 'font', 'vivid'].includes(k)) dress(); if (k === 'saver') mood(); if (k === 'icon' || k === 'iconColor') setIcon(true); if (k === 'navVoice') G.revoice(); if (k === 'ghostVoice' || k === 'lang') D.push(); if (k === 'unit' || k === 'lang') G.retitle(); if (['contours', 'names', 'ground', 'relief', 'sun'].includes(k)) M.options();
   if (k === 'lang') { gateway.repaint(); statics(); legend(); show(tab); }
   if (k === 'unit') { legend(); M.track(view ?? rec?.res ?? null); } if (k === 'ambient') { glow(null); if (v) { glow(12); setTimeout(() => { if (tab === 'set') glow(null); }, 2200); } }
   if (k === 'awake' && rec) wake(v); if (k === 'voice' && v) { unlock(); say(t('Zjazd pierwszy. Dobra robota.'), speech()); }
@@ -81,6 +82,7 @@ function show(to) {
   document.querySelectorAll('nav button').forEach(b => b.dataset.tab === to ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   if (to !== 'hist') M.got(null);
   if (to === 'ride') { M.focus(null); drawRide(); if (rec) use(rec.day.region, false); M.track(rec?.res ?? null); shown(rec?.res?.segs.length); if (here) M.me(here, true); else M.me(null); }
+  root.dataset.at = to;
   if (to === 'day') drawDay(true); if (to === 'hist') drawHist(); if (to === 'goals') drawGoals(); if (to === 'pals') { drawPals(); tally().then(drawRank); syncPals(true); } for (const b of ['bSet', 'gSet']) $(b).setAttribute('aria-pressed', to === 'set'); if (to === 'set') drawSet();
   const nv = document.querySelector('nav'), vis = [...nv.children].filter(b => !b.hidden); nv.style.setProperty('--n', vis.length); const i = vis.findIndex(b => b.dataset.tab === to); if (i >= 0) nv.style.setProperty('--i', i);
   if (!same && !(rec && to === 'ride')) enter($(to), from < 0 || go < 0 ? 0 : go > from ? 26 : -26);
@@ -105,14 +107,14 @@ function sky() {
 // Cele dnia pod wynikami: z zapisanych dni i trwającej jazdy.
 let saved = []; const reload = async () => saved = (await store.days().catch(() => [])).filter(d => !d.open && d.stats), withNow = () => rec?.res ? [{ start: rec.day.start, stats: rec.res.stats, spots: [], sport: rec.day.sport }, ...saved] : saved;
 const gfmt = (m, v) => m === 'dist' ? km(v) : m === 'drop' || m === 'up' ? `${alt(v)} ${U.h}` : num(v);
-const goalRow = (g, a) => { const p = goals.progress(g, a); return `<div class="goal"><span><b>${t(goals.label(g))}: ${t(goals.METRIC[g.m]).toLowerCase()}</b><span>${t('{0} z {1}', gfmt(g.m, p.v), gfmt(g.m, g.v))}</span></span><div class="bar"><i style="width:${p.part * 100}%"></i></div></div>`; };
+const goalRow = (g, a) => { const p = goals.progress(g, a); return `<div class="goal k-${TINT[g.m]}"><span><b>${t(goals.label(g))}: ${t(goals.METRIC[g.m]).toLowerCase()}</b><span>${t('{0} z {1}', gfmt(g.m, p.v), gfmt(g.m, g.v))}</span></span><div class="bar"><i style="width:${p.part * 100}%"></i></div></div>`; };
 const todays = () => { const a = withNow(); return goals.today().map(g => goalRow(g, a)).join(''); };
 let cheered = new Set(); function cheer() { const a = withNow(); for (const g of goals.list()) { const k = `${g.id}|${goals.span(g)[0]}|${g.v}`; if (cheered.has(k)) continue; if (goals.progress(g, a).done) { cheered.add(k); if (rec && !cheer.first) { buzz(); toast(t('Cel osiągnięty: {0}', gfmt(g.m, g.v))); if (S.voice) say(t('Cel osiągnięty: {0}', gfmt(g.m, g.v)), speech()); } } } cheer.first = false; }
 function drawRide() {
   const el = $('ride');
   if (!rec) {
     el.innerHTML = `${sky()}<div class="go2"><button class="sport" data-a="sport" aria-label="${t('Sport')}: ${t(SPORTS[S.sport].n)}"><span>${SPORTS[S.sport].i}</span>${t(SPORTS[S.sport].n)}</button><button class="big" data-a="start" ${boot ? 'disabled' : ''}>${boot ? t('Chwila…') : t('Zacznij nagrywać')}</button></div>
-      ${D.card()}${todays()}<div class="row"><button data-a="inf">${t('O ośrodku i mapka')}</button><button data-a="sun">${t('Słońce i cień')}</button></div><div class="links"><button data-a="gpx">${t('Wczytaj GPX')}</button><button data-a="demo">${t('Przykładowy dzień')}</button></div><p class="mut fine">${pals.state().live ? t('Gdy nagrywasz, znajomi widzą Twoją pozycję.') : t('Dane zostają w tym telefonie.')}</p>`;
+      ${D.card()}${todays()}<div class="row ic"><button data-a="inf" class="k-di">${IC.map}${t('O ośrodku i mapka')}</button><button data-a="sun" class="k-au">${IC.sun}${t('Słońce i cień')}</button></div><div class="links"><button data-a="gpx">${t('Wczytaj GPX')}</button><button data-a="demo">${t('Przykładowy dzień')}</button></div><p class="mut fine">${pals.state().live ? t('Gdy nagrywasz, znajomi widzą Twoją pozycję.') : t('Dane zostają w tym telefonie.')}</p>`;
     if (env && !wx) { const e = env; weather(e).then(w => { if (w && env === e) { wx = w; if (tab === 'ride' && !rec) drawRide(); } }).catch(() => {}); } return;
   }
   const s = rec.res?.stats, p = rec.last, stale = !p || Date.now() - p.t > 15000;
@@ -268,18 +270,19 @@ function closePocket() { $('pocket').hidden = true; $('pHold').classList.remove(
 // --- dzień
 const coords = (a, b) => view.pts.slice(a, b + 1).map(p => [p.lon, p.lat]), key = p => `${p.ref ?? ''}|${p.name ?? ''}`;
 const gotOf = res => [...new Set(res.segs.flatMap(g => g.type === 'run' ? g.pistes.filter(p => !p.off).map(key) : []))];
+const I = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, IC = { map: I('<path d="M3 19 10 6l4 7 2-3 5 9zM7.7 10.4l2.3 1.8 2-1.6"/>'), sun: I('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.400 1.400M18.400 5.600 17 7M7 17l-1.400 1.400"/>'), play: I('<path class="f" d="M7 4.500v15l12.500-7.500z"/>'), card: I('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m5 16 4.500-5 3.500 4 2.500-2.500 3.500 3.500"/><circle cx="15.500" cy="8.500" r="1.300"/>') };
 const GO = `<span class="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M7 4.5v15l12.5-7.5z"/></svg></span>`;
 async function drawDay(fit) {
   const el = $('day');
   if (!view) { const d = (await store.days().catch(() => [])).find(d => !d.open); if (d) { await openDay(d); return; } }
   if (!view) { M.track(null); shown(false); el.innerHTML = `<h1>${t('Jeszcze bez śladu')}</h1><p class="mut">${t('Nagraj dzień, wczytaj plik GPX (na przykład z zegarka) albo obejrzyj przykład.')}</p><div class="row"><button data-a="gpx">${t('Wczytaj GPX')}</button><button data-a="demo">${t('Przykładowy dzień')}</button></div>`; return; }
-  const { day, segs, stats: s, pts } = view; M.run(null); M.track(view); M.me(null); M.focus(null); shown(true); if (fit) M.fit(pts.map(p => [p.lon, p.lat])); let n = 0;
+  const { day, segs, stats: s, pts } = view; M.run(null); M.track(view, fit && !calm()); M.me(null); M.focus(null); shown(true); if (fit) M.fit(pts.map(p => [p.lon, p.lat])); let n = 0;
   const mv = !down(day);
   el.innerHTML = `<div><h1>${day.demo ? t('Przykładowy dzień') : esc(date(day.start))}</h1><p class="mut">${day.demo ? t('Symulacja na prawdziwych trasach') : `${esc(env?.name ?? '')}, ${hm(s.t0)}–${hm(s.t1)}`}${mv ? '' : `, ${s.runs} ${runs(s.runs)}`}</p>${day.demo ? '' : `<button class="tag" data-a="sport">${sportOf(day).i} ${t(sportOf(day).n)}</button>`}</div>
     ${stats([t('maks.'), kmh(s.max), U.v], mv ? [t('w górę'), alt(s.up), U.h] : [t('w dół'), alt(s.drop), U.h], [t('dystans'), ...km(s.dist).split(' ')], [t('w ruchu'), dur(s.ski)])}
     ${day.note ? `<button class="note" data-a="note" aria-label="${t('Zmień opis')}">${esc(day.note)}</button>` : ''}
     <div id="dPh"></div>
-    <div class="row"><button data-a="film" class="tint">${t('Odtwórz dzień')}</button><button data-a="card">${t('Karta dnia')}</button>${day.demo || day.note || !S.note ? '' : `<button data-a="note">${t('Dodaj opis')}</button>`}</div>
+    <div class="row ic"><button data-a="film" class="tint">${IC.play}${t('Odtwórz dzień')}</button><button data-a="card" class="k-pk">${IC.card}${t('Karta dnia')}</button>${day.demo || day.note || !S.note ? '' : `<button data-a="note">${t('Dodaj opis')}</button>`}</div>
     ${s.gaps ? `<p class="warn">${t('Przerwy w sygnale GPS: {0}. W tym czasie prędkość nie była mierzona.', s.gaps)}</p>` : ''}
     <div class="prof"></div>
     ${segs.length ? '' : `<p class="mut">${t('W tym śladzie nie ma zjazdów.')}</p>`}
@@ -307,12 +310,7 @@ function openPlay(i, go = false) {
   if (!S.camera) M.fit(coords(g.a, g.b)); if (go) P.play(true);
 }
 function closePlay() { if (!P) return; queueMicrotask(drawMarks); P.destroy(); P = null; playing = -1; M.run(null); $('play').hidden = true; $('sheet').classList.remove('play'); $('day').hidden = tab !== 'day'; }
-let cardUrl; async function makeCard() {
-  try {
-    const f = await card(view, env?.name ?? t('Dzień na nartach')); URL.revokeObjectURL(cardUrl); cardUrl = URL.createObjectURL(f);
-    dialog(`<img src="${cardUrl}" alt="${t('Karta dnia ze śladem i statystykami')}"><button class="big" data-a="s">${t('Udostępnij')}</button><div class="row"><button data-a="x">${t('Zamknij')}</button></div>`, { s: () => send(f) });
-  } catch { toast('Nie udało się zrobić karty.'); }
-}
+function makeCard() { const fail = () => toast('Nie udało się zrobić karty.'); dialog(studio.html()); studio.start($('msgBody'), { view, place: env?.name ?? t('Dzień na nartach'), env, send, fail }).catch(fail); }
 const b64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = no; r.readAsDataURL(f); });
 async function sendText(url) {
   if (native) return native('share', { text: url }).catch(() => toast('Nie udało się skopiować linku.'));
@@ -381,9 +379,11 @@ let stopW = null; async function openWrap(kind) {
 }
 $('wrap').addEventListener('close', () => { stopW?.(); stopW = null; $('wrap').innerHTML = ''; });
 const wrapRow = () => { const y = wrapped.range('year'), z = wrapped.range('season'); return `<div class="wrapb"><b>Wrapped</b><div>${[['year', y], ['season', z]].filter(([, r]) => saved.some(x => x.start >= r.a && x.start <= r.b)).map(([k, r]) => `<button data-wr="${k}">${k === 'year' ? r.name : `${t('Sezon')} ${r.name}`}</button>`).join('')}</div></div>`; };
+// Kafelek z datą ma kolor najwyższej prędkości dnia, ten sam co na mapie i w legendzie.
+const tile = x => { const c = speedColor(x.stats.max), q = new Date(x.start); return `<i class="dt" style="--k:${c};--o:${lum(c) > .3 ? '#10202e' : '#fff'}"><em>${q.getDate()}</em><small>${q.toLocaleDateString(locale(), { month: 'short' }).replace('.', '')}</small></i>`; };
 function histDays(d) {
   const s = goals.sum(d.filter(down)); $('hBody').innerHTML = `${stats([plu(d.length, 'dzień'), d.length], [runs(s.runs), num(s.runs)], [t('w dół'), alt(s.drop), U.h], [t('rekord'), kmh(s.max), U.v])}
-    ${wrapRow()}<ul class="days">${d.map(x => `<li><button data-id="${esc(x.id)}"><b>${esc(date(x.start))}</b><span class="mut">${x.sport ? `${sportOf(x).i} ` : ''}${line(x)}, ${t('maks.')} ${kmh(x.stats.max)} ${U.v}</span>${x.note ? `<span class="nt">${esc(x.note)}</span>` : ''}</button></li>`).join('')}</ul>`;
+    ${wrapRow()}<ul class="days">${d.map(x => `<li><button class="hd" data-id="${esc(x.id)}">${tile(x)}<b>${esc(date(x.start))}</b><span class="mut">${x.sport ? `${sportOf(x).i} ` : ''}${line(x)}, ${t('maks.')} ${kmh(x.stats.max)} ${U.v}</span>${x.note ? `<span class="nt">${esc(x.note)}</span>` : ''}</button></li>`).join('')}</ul>`;
 }
 // Porównania: wykres dni oraz dwa dowolne dni lub podsumowania obok siebie.
 let hs = null; function histCmp(d0) {
@@ -391,8 +391,8 @@ let hs = null; function histCmp(d0) {
   const from = goals.from('season'), se = d.filter(x => x.start >= from), opt = [['mean', t('Średni dzień')], ['best', t('Rekordy')], ['season', t('Ten sezon razem')], ['all', t('Wszystko razem')], ...d.map(x => [x.id, shortDate(x.start)])], of = k => ({ mean: () => goals.mean(d), best: () => goals.best(d), season: () => goals.sum(se), all: () => goals.sum(d) }[k] ?? (() => d.find(x => x.id === k)?.stats ?? goals.mean(d)))();
   if (!opt.some(o => o[0] === cA)) cA = d[0].id; const A = of(cA), B = of(cB), last = d.slice(0, 14).reverse(), vals = last.map(x => x.stats[met] ?? 0), top = Math.max(...vals, 1e-9), rec0 = Math.max(...d.map(x => x.stats[met] ?? 0)), av = goals.mean(d)[met]; if (bar < 0 || bar >= last.length) bar = last.length - 1; const x = last[bar], W = 100 / last.length, low = met === 'high' ? Math.min(...vals) * .9 : 0, H = v => Math.max(2, (v - low) / (top - low || 1) * 100);
   $('hBody').innerHTML = `${kinds.length > 1 ? `<div class="chips">${kinds.map(k => `<label><input type="radio" name="hs" value="${k}" ${k === hs ? 'checked' : ''}><span>${k === 'down' ? `⛷️ ${t('Zjazdowe')}` : `${SPORTS[k].i} ${t(SPORTS[k].n)}`}</span></label>`).join('')}</div>` : ''}<div class="chips">${RW.map(([k, n]) => `<label><input type="radio" name="met" value="${k}" ${k === met ? 'checked' : ''}><span>${t(n)}</span></label>`).join('')}</div>
-    <div class="read"><b>${sfmt(met, x.stats[met])}</b><span>${esc(date(x.start))}${x.stats[met] === rec0 && d.length > 1 ? `, ${t('rekord')}` : ''}</span></div>
-    <div class="bars" role="group" aria-label="${t('Ostatnie dni')}">${last.map((y, i) => `<button data-bar="${i}" aria-label="${esc(shortDate(y.start))}: ${esc(sfmt(met, y.stats[met]))}" ${i === bar ? 'aria-current="true"' : ''}><i style="height:${H(vals[i]).toFixed(1)}%"></i></button>`).join('')}${d.length > 1 && av <= top ? `<span class="avg" style="bottom:${H(av).toFixed(1)}%"></span>` : ''}</div>
+    <div class="read k-${TINT[met] ?? 'ru'}"><b>${sfmt(met, x.stats[met])}</b><span>${esc(date(x.start))}${x.stats[met] === rec0 && d.length > 1 ? `, ${t('rekord')}` : ''}</span></div>
+    <div class="bars k-${TINT[met] ?? 'ru'}" role="group" aria-label="${t('Ostatnie dni')}">${last.map((y, i) => `<button data-bar="${i}" aria-label="${esc(shortDate(y.start))}: ${esc(sfmt(met, y.stats[met]))}" ${i === bar ? 'aria-current="true"' : ''}><i style="height:${H(vals[i]).toFixed(1)}%"></i></button>`).join('')}${d.length > 1 && av <= top ? `<span class="avg" style="bottom:${H(av).toFixed(1)}%"></span>` : ''}</div>
     ${d.length > 1 ? `<p class="mut fine"><i class="dash"></i> ${t('średnio')} ${sfmt(met, av)}</p>` : ''}
     <h2>${t('Obok siebie')}</h2><div class="vs">${pick('cA', cA, opt)}${pick('cB', cB, opt)}</div>
     ${duel(A, B, RW.map(x => x[0]), ['', ''], opt.filter(o => o[0] === cA || o[0] === cB).map(o => o[1]).concat(''))}`;
@@ -428,7 +428,7 @@ $('hist').onchange = e => { const n = e.target.name, v = e.target.value, y = $('
 async function drawGoals() {
   let d = await reload(); M.track(null); shown(false); if (goals.list().some(g => g.m === 'spots') && d.some(x => !x.spots)) d = await fillSpots(d); if (tab !== 'goals') return;
   const a = withNow(), L = goals.list(), now = Date.now();
-  $('goals').innerHTML = `<h1>${t('Cele')}</h1>${L.length ? `<ul class="glist">${L.map(g => { const p = goals.progress(g, a), q = Math.ceil((goals.span(g)[1] - now) / 864e5), soon = g.p === 'once' && !goals.isToday(g), c = 2 * Math.PI * 26; return `<li><svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26"/><circle class="v" cx="32" cy="32" r="26" stroke-dasharray="${(c * p.part).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 32 32)"/>${p.done ? '<path d="m22 33 7 7 14-15"/>' : `<text x="32" y="37">${Math.floor(p.part * 100)}%</text>`}</svg><div><small>${t(goals.label(g))}</small><b>${t(goals.METRIC[g.m])}</b><span>${t('{0} z {1}', gfmt(g.m, p.v), gfmt(g.m, g.v))}</span><small>${soon ? esc(date(g.at)) : p.done ? t('Cel osiągnięty') : goals.isToday(g) ? t('zostało {0}', gfmt(g.m, g.v - p.v)) : t('zostało {0}, {1} do końca', gfmt(g.m, g.v - p.v), `${q} ${plu(q, 'dzień')}`)}</small></div><button data-del="${g.id}" aria-label="${t('Usuń cel')}"><svg viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg></button></li>`; }).join('')}</ul>` : `<p class="mut">${t('Ustaw, ile chcesz przejechać dziś, w sezonie albo w roku. Postęp liczy się sam.')}</p>`}
+  $('goals').innerHTML = `<h1>${t('Cele')}</h1>${L.length ? `<ul class="glist">${L.map(g => { const p = goals.progress(g, a), q = Math.ceil((goals.span(g)[1] - now) / 864e5), soon = g.p === 'once' && !goals.isToday(g), c = 2 * Math.PI * 26; return `<li class="k-${TINT[g.m]}${p.done ? ' ok' : ''}"><svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26"/><circle class="v" cx="32" cy="32" r="26" stroke-dasharray="${(c * p.part).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 32 32)"/>${p.done ? '<path d="m22 33 7 7 14-15"/>' : `<text x="32" y="37">${Math.floor(p.part * 100)}%</text>`}</svg><div><small>${t(goals.label(g))}</small><b>${t(goals.METRIC[g.m])}</b><span>${t('{0} z {1}', gfmt(g.m, p.v), gfmt(g.m, g.v))}</span><small>${soon ? esc(date(g.at)) : p.done ? t('Cel osiągnięty') : goals.isToday(g) ? t('zostało {0}', gfmt(g.m, g.v - p.v)) : t('zostało {0}, {1} do końca', gfmt(g.m, g.v - p.v), `${q} ${plu(q, 'dzień')}`)}</small></div><button data-del="${g.id}" aria-label="${t('Usuń cel')}"><svg viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg></button></li>`; }).join('')}</ul>` : `<p class="mut">${t('Ustaw, ile chcesz przejechać dziś, w sezonie albo w roku. Postęp liczy się sam.')}</p>`}
     <button class="big" data-new="1">${t('Dodaj cel')}</button><p class="mut fine">${t('Cele odnawiają się same: dzienny codziennie, tygodniowy w poniedziałek, sezonowy 1 lipca. Cel na jutro jest jednorazowy.')}</p>`;
 }
 const HINT = { dist: { day: 30, once: 30, week: 150, month: 300, season: 500, year: 500 }, drop: { day: 5000, once: 5000, week: 25000, month: 50000, season: 100000, year: 100000 }, runs: { day: 15, once: 15, week: 80, month: 150, season: 300, year: 300 }, days: { day: 1, once: 1, week: 5, month: 8, season: 20, year: 20 }, spots: { day: 1, once: 1, week: 2, month: 3, season: 5, year: 5 }, up: { day: 800, once: 800, week: 3000, month: 6000, season: 15000, year: 15000 } };

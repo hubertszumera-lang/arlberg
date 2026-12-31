@@ -73,6 +73,17 @@ Cały dzień|Ganzer Tag|Whole day
 postoje są pomijane|ohne Pausen|stops skipped|bez postojów
 Zjazd {0} z {1}|Abfahrt {0} von {1}|Run {0} of {1}
 Dzień na nartach|Skitag|Ski day
+Motyw kartki|Kartenmotiv|Card theme
+Zmień zdjęcie|Foto ändern|Change photo
+Dodaj zdjęcie|Foto hinzufügen|Add photo
+Zachód słońca|Abendrot|Sunset|Zachód
+Świeży puch|Powder|Powder|Puch
+Neon|Neon|Neon
+Retro|Retro|Retro
+Wynik|Rekord|Score
+Zdjęcie|Foto|Photo
+Więcej kolorów|Mehr Farben|More colours
+Każda zakładka i każdy wynik ma swój kolor.|Jeder Tab und jeder Wert hat seine eigene Farbe.|Every tab and every stat gets its own colour.
 Karta dnia ze śladem i statystykami|Tageskarte mit Spur und Statistik|Day card with track and statistics
 Udostępnij|Teilen|Share
 Zamknij|Schließen|Close

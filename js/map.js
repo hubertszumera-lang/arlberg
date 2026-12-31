@@ -77,6 +77,13 @@ export function createMap(el, pad, home) {
     for (const l of ['pistes', 'routes', 'lifts']) map.setPaintProperty(l, 'line-opacity', day || run ? .5 : 1);
     for (const [l, o] of [['track', .3], ['track-edge', .3], ['track-lift', .3]]) map.setPaintProperty(l, 'line-opacity', run ? o : l === 'track-lift' ? .7 : 1);
   });
+  // Po otwarciu dnia ślad rysuje się od pierwszego do ostatniego zjazdu, a przed nim jedzie jasny punkt.
+  let film = 0, comet = null; const PART = [['track-edge', ['has', 'b']], ['track-lift', ['!', ['has', 'b']]], ['track', ['has', 'b']]], upTo = q => ready.then(() => PART.forEach(([l, f]) => map.setFilter(l, q == null ? f : ['all', f, ['<=', ['get', 'o'], q]])));
+  const still = () => { if (!film) return; cancelAnimationFrame(film); film = 0; comet?.remove(); comet = null; upTo(null); };
+  function reveal(pts) {
+    const T = 1700, N = 28, el = document.createElement('div'); el.className = 'comet'; comet = new ml.Marker({ element: el }).setLngLat([pts[0].lon, pts[0].lat]).addTo(map); let was = -1, t0 = 0;
+    const step = now => { t0 ||= now; const p = Math.min(1, (now - t0) / T), e = p * p * (3 - 2 * p), q = Math.floor(e * N), a = pts[Math.min(pts.length - 1, Math.floor(e * pts.length))]; comet?.setLngLat([a.lon, a.lat]); if (q !== was) { was = q; upTo(q / N); } if (p < 1) film = requestAnimationFrame(step); else still(); }; film = requestAnimationFrame(step);
+  }
   // Rysuje przejazd z kolorem prędkości w każdym miejscu.
   function gradient() {
     if (!run) return; const total = run.at(-1).s - run[0].s || 1, s = look().s, st = []; let last = -1;
@@ -106,21 +113,22 @@ export function createMap(el, pad, home) {
     },
     set3D(on) { is3D = on; return ready.then(() => { terrain(); if (!on) api.sun(null); map.easeTo({ pitch: on ? 62 : 0, bearing: on ? map.getBearing() : 0, duration: calm.matches ? 0 : 900 }); }); },
     get is3D() { return is3D; },
-    track(d) {
-      day = d; const f = [];
+    track(d, live = false) {
+      day = d; const f = []; still();
       if (d) {
         const { pts, segs } = d, lift = new Uint8Array(pts.length); for (const s of segs) if (s.type === 'lift') lift.fill(1, s.a + 1, s.b + 1);
         let cur = null, kind = null;
         for (let i = 1; i < pts.length; i++) {
           if (pts[i].gap) { cur = null; continue; }
           const k = lift[i] ? 'lift' : bucket(pts[i].v);
-          if (!cur || k !== kind) f.push(line(cur = [[pts[i - 1].lon, pts[i - 1].lat]], k === 'lift' ? {} : { b: k }));
+          if (!cur || k !== kind) f.push(line(cur = [[pts[i - 1].lon, pts[i - 1].lat]], { ...(k === 'lift' ? {} : { b: k }), o: i / pts.length }));
           cur.push([pts[i].lon, pts[i].lat]); kind = k;
         }
       }
+      if (live && d?.pts.length > 40) { film = 1; upTo(-1); set('track', { type: 'FeatureCollection', features: f }).then(() => { if (film === 1 && day === d) reveal(d.pts); }); return dim(); }
       dim(); return set('track', { type: 'FeatureCollection', features: f });
     },
-    run(pts) { run = pts?.length > 1 ? pts : null; dim(); ready.then(gradient); return set('run', run ? line(run.map(p => [p.lon, p.lat]), {}) : empty); },
+    run(pts) { if (pts) still(); run = pts?.length > 1 ? pts : null; dim(); ready.then(gradient); return set('run', run ? line(run.map(p => [p.lon, p.lat]), {}) : empty); },
     // Podświetla przejechane trasy z kolekcji.
     got(ids) { got = ids; ready.then(() => map.setFilter('got', ids?.length ? ['in', ['get', 'id'], ['literal', ids]] : ['==', ['get', 'id'], -1])); },
     shade: (url, coordinates) => ready.then(() => { vis('sunny', !!url); if (url) map.getSource('sunny').updateImage({ url, coordinates }); }),
