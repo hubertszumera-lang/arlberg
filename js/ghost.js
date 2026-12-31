@@ -1,6 +1,6 @@
 // Wyścig z duchem: zjazd (swój albo znajomego) staje się torem, a telefon na żywo liczy przewagę i stratę.
 // Ten sam silnik jest w Swifcie (class Ghost), żeby głos działał przy zablokowanym ekranie. Zmieniaj oba naraz.
-const KY = 111195, STEP = 12, MAX = 160;
+const KY = 111195, STEP = 12, MAX = 160, LINE = 20; // LINE: linia pomiaru 20 m za startem, żeby stanie i rozpędzanie nie psuły wyniku
 export function course(pts) { // pts: [[lat, lon, ms od startu]]
   const [la, lo] = pts[0], kx = KY * Math.cos(la * Math.PI / 180), xy = pts.map(p => [(p[1] - lo) * kx, (p[0] - la) * KY]), cum = [0]; for (let i = 1; i < xy.length; i++) cum.push(cum[i - 1] + Math.hypot(xy[i][0] - xy[i - 1][0], xy[i][1] - xy[i - 1][1]));
   const len = cum.at(-1), dur = pts.at(-1)[2], seg = (a, v) => { let i = 1; while (i < a.length - 1 && a[i] < v) i++; return i; }, mixAt = (i, f, k) => pts[i - 1][k] + (pts[i][k] - pts[i - 1][k]) * f;
@@ -11,15 +11,16 @@ export function course(pts) { // pts: [[lat, lon, ms od startu]]
 }
 // Zdarzenia: go start, mark punkt pomiaru, lead/lag zmiana prowadzenia, end meta, lost zjazd z trasy. d: ms, ujemne to przewaga.
 export function race(pts) {
-  const c = course(pts), marks = (c.len < 500 ? [.5] : [.25, .5, .75]).map(f => f * c.len); let on = false, at = 0, t0 = 0, cand = null, off = 0, k = 0, lead = 0, said = 0, was = 0, d = 0;
-  const quit = what => { on = false; cand = null; return { what, d }; };
+  const c = course(pts), marks = (c.len < 500 ? [.5] : [.25, .5, .75]).map(f => f * c.len); let on = false, at = 0, t0 = 0, cand = null, prev = null, line = null, off = 0, k = 0, lead = 0, said = 0, was = 0, d = 0;
+  const quit = what => { on = false; cand = prev = line = null; return { what, d }; };
   return { c, get on() { return on; }, get at() { return at; }, get d() { return d; }, ghost: t => c.place(t - t0), get from() { return t0; },
     step(p) {
       const acc = p.acc ?? 10, v = p.spd ?? -1, dt = was ? p.t - was : 0; if (acc > 60) return null;
       if (!on) {
-        const q = c.find(p.lat, p.lon, 0, 150); was = p.t; if (q.d > 35 + Math.min(acc, 15)) { cand = null; return null; }
-        if (!cand || q.at < cand.at - 5 || (v >= 0 && v < 1.5) || p.t - cand.t > 15000) { cand = { at: q.at, t: p.t }; return null; } if (q.at - cand.at < 15) return null;
-        on = true; at = q.at; t0 = cand.t - c.time(cand.at); off = lead = d = 0; said = p.t; k = marks.findIndex(m => m > at); if (k < 0) k = marks.length; return { what: 'go', d: 0 };
+        const q = c.find(p.lat, p.lon, 0, 150); was = p.t; if (q.d > 35 + Math.min(acc, 15)) { cand = prev = line = null; return null; }
+        if (q.at < LINE) line = null; else if (prev && prev.at < LINE) line = prev.t + (p.t - prev.t) * (LINE - prev.at) / (q.at - prev.at); prev = { at: q.at, t: p.t };
+        if (!cand || q.at < cand.at - 5 || (v >= 0 && v < 1.5) || p.t - cand.t > 15000) { cand = { at: q.at, t: p.t }; return null; } if (q.at - cand.at < 15 || q.at < LINE) return null;
+        on = true; at = q.at; t0 = line != null ? line - c.time(LINE) : cand.t - c.time(cand.at); off = lead = d = 0; said = p.t; k = marks.findIndex(m => m > at); if (k < 0) k = marks.length; return { what: 'go', d: 0 };
       }
       if (dt > 120000 || p.t - t0 > 3 * c.dur + 600000) return quit('lost'); was = p.t;
       const q = c.find(p.lat, p.lon, at - 60, at + Math.max(80, dt * .045)); if (q.d > 45 + Math.min(acc, 20)) { off ||= p.t; return p.t - off > 20000 ? quit('lost') : null; } off = 0; at = Math.max(at, q.at); d = p.t - t0 - c.time(at);

@@ -116,6 +116,10 @@ test('duch: tor, wyścig, wyzwanie w linku', async () => {
   const half = ride(1, 0, [...part.slice(0, 60), ...part.slice(60, 160).map(p => ({ ...p, lat: p.lat + .004 }))]); assert.equal(half.ev.at(-1).what, 'lost'); assert.equal(half.r.on, false);
   const link = gh.encode({ pts, name: 'Kandahar', who: 'Zoë 🎿' }), back = gh.decode(`https://x/#${link}`); assert.ok(link.length < 1600, link.length); assert.deepEqual(back.pts, pts); assert.equal(back.name, 'Kandahar'); assert.equal(back.who, 'Zoë 🎿');
   for (const bad of ['', '#d=AAAA', `#${link.slice(0, 300)}`, '#d=AQL_____________________.YQ.YQ', `#d=${'A'.repeat(500)}.YQ.YQ`]) assert.equal(gh.decode(bad), null);
+  for (const n of [3, 8, 13, 40]) for (const spd of [null, 0]) { // postój na starcie nie zmienia wyniku, także gdy telefon nie zna prędkości
+    const wait = Array.from({ length: n }, (_, i) => ({ ...part[0], t: part[0].t - (n - i) * 1000, v: 0 })), r = gh.race(pts), seen = []; for (const p of [...wait, ...part]) { const x = r.step({ t: p.t, lat: p.lat, lon: p.lon, acc: 6, spd: spd === null ? null : p.v }); if (x) seen.push(x); }
+    assert.equal(seen.at(-1)?.what, 'end'); assert.ok(Math.abs(seen.at(-1).d) < 600, `postój ${n} s: ${Math.round(seen.at(-1).d)} ms`);
+  }
   const mine = part.map(p => ({ ...p, t: T0 + (p.t - part[0].t) * .93 })), hit = gh.match(pts, mine, 0, mine.length - 1); assert.ok(Math.abs(hit.d + .07 * c.dur) < 1500); assert.equal(gh.match(pts, v.pts, other.a, other.b), null); // powtórka: ta sama trasa albo nic
   const f = gh.follow(pts, mine, 0, mine.length - 1, hit.from); near(f.delta(hit.t), hit.d, 700); near(f.delta(T0 + .93 * c.dur / 2), -.07 * c.dur / 2, 900); assert.equal(f.delta(T0 - 5000), f.delta(T0)); assert.ok(f.delta(hit.t + 60000) < 0);
   gh.arm({ pts, name: 'Kandahar', who: '' }); const { ev } = ride(.93), z = ev.at(-1), fast = part.map((p, i) => ({ ...p, t: T0 + (p.t - part[0].t) * .93 })), nowy = gh.redo(z, fast), r = gh.result(z, nowy); assert.deepEqual(r, { win: true, next: true }); assert.ok(Math.abs(gh.state().g.dur - .93 * c.dur) < 1500); assert.ok(Math.abs(gh.state().g.len - c.len) < 60); assert.equal(gh.result(z, nowy), null);

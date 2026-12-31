@@ -189,8 +189,8 @@ final class Ghost {
     private var id = "", say: [String: Any] = [:]
     private var xy: [(Double, Double)] = [], cum: [Double] = [], ms: [Double] = [], marks: [Double] = []
     private var la0 = 0.0, lo0 = 0.0, kx = 1.0
-    private var on = false, at = 0.0, t0 = 0.0, cand: (at: Double, t: Double)?, off = 0.0, k = 0, lead = 0, said = 0.0, was = 0.0, d = 0.0, shown = 0.0
-    private static let ky = 111195.0
+    private var on = false, at = 0.0, t0 = 0.0, cand: (at: Double, t: Double)?, prev: (at: Double, t: Double)?, line0: Double?, off = 0.0, k = 0, lead = 0, said = 0.0, was = 0.0, d = 0.0, shown = 0.0
+    private static let ky = 111195.0, start = 20.0 // linia pomiaru 20 m za startem
     private var len: Double { cum.last ?? 0 }
     private var dur: Double { ms.last ?? 0 }
 
@@ -200,7 +200,7 @@ final class Ghost {
         guard n != id else { return }
         id = n; lang = d["lang"] as? String ?? "pl-PL"; say = d["say"] as? [String: Any] ?? [:]
         let p = (d["pts"] as? [[Double]] ?? []).filter { $0.count == 3 }
-        on = false; cand = nil; was = 0; shown = 0; xy = []; cum = []; ms = []; marks = []
+        on = false; cand = nil; prev = nil; line0 = nil; was = 0; shown = 0; xy = []; cum = []; ms = []; marks = []
         guard p.count > 1 else { return }
         la0 = p[0][0]; lo0 = p[0][1]; kx = Self.ky * cos(la0 * .pi / 180)
         xy = p.map { (($0[1] - lo0) * kx, ($0[0] - la0) * Self.ky) }; ms = p.map { $0[2] }; cum = [0]
@@ -243,7 +243,7 @@ final class Ghost {
         return best
     }
 
-    private func quit(_ what: String) -> Event { on = false; cand = nil; if what == "end" { shown = was }; return Event(what: what, d: d) }
+    private func quit(_ what: String) -> Event { on = false; cand = nil; prev = nil; line0 = nil; if what == "end" { shown = was }; return Event(what: what, d: d) }
 
     func step(_ t: Double, _ l: CLLocation) -> Event? {
         guard xy.count > 1 else { return nil }
@@ -251,10 +251,12 @@ final class Ghost {
         if acc < 0 || acc > 60 { return nil }
         if !on {
             let q = find(la, lo, 0, 150); was = t
-            if q.d > 35 + min(acc, 15) { cand = nil; return nil }
+            if q.d > 35 + min(acc, 15) { cand = nil; prev = nil; line0 = nil; return nil }
+            if q.at < Self.start { line0 = nil } else if let p = prev, p.at < Self.start { line0 = p.t + (t - p.t) * (Self.start - p.at) / (q.at - p.at) }
+            prev = (q.at, t)
             guard let c = cand, q.at >= c.at - 5, !(v >= 0 && v < 1.5), t - c.t <= 15000 else { cand = (q.at, t); return nil }
-            if q.at - c.at < 15 { return nil }
-            on = true; at = q.at; t0 = c.t - time(c.at); off = 0; lead = 0; d = 0; said = t; shown = 0
+            if q.at - c.at < 15 || q.at < Self.start { return nil }
+            on = true; at = q.at; t0 = line0.map { $0 - time(Self.start) } ?? c.t - time(c.at); off = 0; lead = 0; d = 0; said = t; shown = 0
             k = marks.firstIndex { $0 > at } ?? marks.count
             return Event(what: "go", d: 0)
         }
