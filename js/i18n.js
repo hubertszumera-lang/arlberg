@@ -1,4 +1,5 @@
 import { S } from './settings.js';
+import { APP } from './nazwa.js';
 // Języki: polski jest w kodzie, tu są niemieckie i angielskie odpowiedniki. Wiersz: klucz | niemiecki | angielski | krótszy polski, jeśli inny niż klucz.
 // Każdy język ma brzmieć naturalnie i krótko, nie musi być dosłowny.
 const T = `
@@ -160,7 +161,7 @@ Rzuć wyzwanie|Herausfordern|Challenge
 Duch gotowy|Geist ist bereit|Ghost is ready
 Włącz nagrywanie i rusz z tego samego miejsca. Wyścig zacznie się sam, a telefon powie, ile masz przewagi.|Starte die Aufnahme und fahr an derselben Stelle los. Das Rennen beginnt von selbst, und das Handy sagt dir deinen Vorsprung.|Start recording and set off from the same spot. The race begins by itself and your phone tells you how far ahead you are.
 Ścigaj się tylko na pustej trasie i tak, żeby zawsze móc się zatrzymać.|Fahr nur auf freier Piste um die Wette und so, dass du immer anhalten kannst.|Race only on an empty piste, and always be able to stop.
-Pobijesz mój czas? {0}: {1}. Ścigaj się z moim duchem w aplikacji Arlberg:|Schlägst du meine Zeit? {0}: {1}. Fahr gegen meinen Geist in der App Arlberg:|Can you beat my time? {0}: {1}. Race my ghost in the Arlberg app:
+Pobijesz mój czas? {0}: {1}. Ścigaj się z moim duchem w aplikacji {app}:|Schlägst du meine Zeit? {0}: {1}. Fahr gegen meinen Geist in der App {app}:|Can you beat my time? {0}: {1}. Race my ghost in the {app} app:
 W linku jest ślad tego jednego zjazdu i Twoje imię.|Der Link enthält die Spur dieser einen Abfahrt und deinen Namen.|The link holds the track of this one run and your name.
 Ten zjazd jest za krótki na wyścig.|Diese Abfahrt ist zu kurz für ein Rennen.|This run is too short for a race.
 {0} rzuca Ci wyzwanie|{0} fordert dich heraus|{0} challenges you
@@ -176,12 +177,12 @@ Kod QR z zaproszeniem|QR-Code mit Einladung|QR code with the invite
 Znajomy skanuje kod aparatem telefonu.|Dein Freund scannt den Code mit der Handykamera.|Your friend scans the code with their phone camera.
 Wyślij wiadomość|Nachricht senden|Send a message
 Inna aplikacja|Andere App|Another app
-Dodaj mnie do znajomych w aplikacji Arlberg:|Füge mich in der App Arlberg als Freund hinzu:|Add me as a friend in the Arlberg app:
+Dodaj mnie do znajomych w aplikacji {app}:|Füge mich in der App {app} als Freund hinzu:|Add me as a friend in the {app} app:
 Skieruj aparat na kod znajomego.|Richte die Kamera auf den Code.|Point the camera at your friend's code.
 Brak dostępu do aparatu|Kein Zugriff auf die Kamera|No camera access
 Włącz aparat dla aplikacji w ustawieniach iPhone’a albo zeskanuj kod zwykłym aparatem.|Erlaube der App die Kamera in den iPhone-Einstellungen oder scanne den Code mit der normalen Kamera.|Allow camera access in iPhone Settings, or scan the code with the regular Camera app.
 To nie jest kod znajomego.|Das ist kein Freundescode.|This is not a friend code.
-Otwórz w aplikacji Arlberg|In der App Arlberg öffnen|Open in the Arlberg app
+Otwórz w aplikacji {app}|In der App {app} öffnen|Open in the {app} app
 Wielkość liter|Schriftgröße|Text size
 Zwykłe|Normal|Normal
 Większe|Größer|Larger
@@ -209,7 +210,7 @@ Po jeździe dodaje zdjęcia zrobione przy Twoim śladzie. Zostają w telefonie.|
 Dodaj zdjęcia z dnia|Fotos hinzufügen|Add photos|Dodaj zdjęcia
 Zdjęcie, {0}|Foto, {0}|Photo, {0}
 Brak dostępu do zdjęć|Kein Zugriff auf Fotos|No photo access
-Włącz go w Ustawieniach iPhone’a: Aplikacje, Arlberg, Zdjęcia.|Erlaube ihn in den iPhone-Einstellungen unter Apps, Arlberg, Fotos.|Turn it on in iPhone Settings: Apps, Arlberg, Photos.
+Włącz go w Ustawieniach iPhone’a: Aplikacje, {app}, Zdjęcia.|Erlaube ihn in den iPhone-Einstellungen unter Apps, {app}, Fotos.|Turn it on in iPhone Settings: Apps, {app}, Photos.
 Dodane zdjęcia: {0}|Neue Fotos: {0}|Photos added: {0}
 Brak zdjęć przy tym śladzie.|Keine Fotos an dieser Spur|No photos along this track|Brak zdjęć przy tym śladzie
 Sprawdzam zdjęcia…|Fotos werden geprüft …|Checking photos…
@@ -729,7 +730,7 @@ const PLU = {
 export const lang = () => S.lang !== 'auto' ? S.lang : (globalThis.navigator?.languages ?? ['pl']).map(x => x.slice(0, 2)).find(x => ['pl', 'de', 'en'].includes(x)) ?? 'en';
 export const locale = () => ({ pl: 'pl-PL', de: 'de-AT', en: 'en-GB' })[lang()];
 export const speech = () => ({ pl: 'pl-PL', de: 'de-DE', en: 'en-GB' })[lang()];
-export const t = (k, ...a) => (DICT.get(k)?.[lang()] ?? String(k ?? '')).replace(/\{(\d)\}/g, (_, i) => a[i] ?? '');
+export const t = (k, ...a) => (DICT.get(k)?.[lang()] ?? String(k ?? '')).replaceAll('{app}', APP).replace(/\{(\d)\}/g, (_, i) => a[i] ?? '');
 export function plu(n, w) { const f = PLU[w][lang()]; if (f.length === 2) return f[n === 1 ? 0 : 1]; const d = n % 10, h = n % 100; return n === 1 ? f[0] : d > 1 && d < 5 && (h < 12 || h > 14) ? f[1] : f[2]; }
 // Stałe napisy z index.html: polski oryginał zapamiętujemy przy pierwszym przejściu.
 let nodes;

@@ -2,6 +2,7 @@
 import { t, plu, locale } from './i18n.js';
 import { U, num, kmh, alt, km, date, dur, esc } from './fmt.js';
 import { S } from './settings.js';
+import { APP } from './nazwa.js';
 import * as goals from './goals.js';
 import * as badges from './badges.js';
 import * as together from './together.js';
@@ -29,7 +30,7 @@ function slides(f, pistes) {
   if (f.spots.length) put(f.fresh ? t('Nowe ośrodki') : t('Ośrodki'), `${big(String(f.fresh || f.spots.length))}<div class="wms">${f.spots.slice(0, 6).map(s => badges.medal(s, s.n)).join('')}</div>`, `${f.spots.slice(0, 3).map(s => esc(s.name)).join(', ')}${f.cc > 1 ? `<br>${t('Kraje: {0}', f.cc)}` : ''}`);
   if (f.near[0]) put(t('Razem z ekipą'), big(dur(f.near.reduce((s, q) => s + q.ms, 0))), t('Najwięcej: {0}, {1}', esc(f.near[0].name), dur(f.near[0].ms)), '🤝');
   if (f.rival) put(t('Największy rywal'), `<b class="wm">${esc(f.rival.name)}</b><div class="wvs"><b>${f.rival.win}</b><small>:</small><b>${f.rival.lose}</b></div>`, f.rival.win > f.rival.lose ? t('Ta runda dla Ciebie.') : f.rival.win < f.rival.lose ? t('Czas na rewanż.') : t('Remis. Będzie dogrywka.'), '⚔️');
-  { const z = TYPE[f.type]; put(t('Twój typ'), `<b class="wm">${t(z[1])}</b>`, t(z[2]), z[0]); } o.push({ end: true, top: 'Arlberg', mid: '', sub: '' }); return o;
+  { const z = TYPE[f.type]; put(t('Twój typ'), `<b class="wm">${t(z[1])}</b>`, t(z[2]), z[0]); } o.push({ end: true, top: APP, mid: '', sub: '' }); return o;
 }
 export async function card(f) {
   const W = 1080, H = 1920, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = W; c.height = H; await Promise.all([500, 600, 700].map(w => document.fonts.load(`${w} 40px Barlow`, 'aąż'))); const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#5b2bd9'); g.addColorStop(.55, '#c42a7b'); g.addColorStop(1, '#ff9b3d'); x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -37,7 +38,7 @@ export async function card(f) {
   const text = (s, px, py, z, w = 700, col = '#fff', al = 'left', max = 920) => { x.fillStyle = col; x.textAlign = al; do x.font = `${w} ${z}px Barlow`; while (x.measureText(s).width > max && --z > 20); x.fillText(s, px, py); }; text('WRAPPED', 80, 190, 60, 600, '#ffffffcc'); text(f.r.name, 74, 350, 180);
   const L = [[km(f.dist), t('dystans')], [`${alt(f.drop)} ${U.h}`, t('w dół')], [f.max ? `${kmh(f.max.stats.max)} ${U.v}` : dur(f.ski), f.max ? 'top speed' : t('w ruchu')], [`${f.n} ${plu(f.n, 'dzień')}`, f.runs ? `${num(f.runs)} ${plu(f.runs, 'zjazd')}` : t('w ruchu')]]; if (f.spots.length) L.push([String(f.spots.length), t('ośrodki')]); if (f.rival) L.push([f.rival.name, t('Największy rywal').toLowerCase()]);
   L.forEach(([a, b], i) => { const px = 80 + (i % 2) * 480, py = 560 + Math.floor(i / 2) * 230; text(a, px, py, 86, 700, '#fff', 'left', 430); text(b, px, py + 52, 36, 500, '#ffffffd0', 'left', 430); });
-  const z = TYPE[f.type]; x.font = '110px sans-serif'; x.textAlign = 'left'; x.fillText(z[0], 76, 1330); text(t(z[1]), 230, 1316, 82); text('Arlberg', 80, 1870, 44, 700, '#3b2a6b'); return new Promise((ok, no) => c.toBlob(b => b ? ok(new File([b], `wrapped-${f.r.name.replace('/', '-')}.png`, { type: 'image/png' })) : no(new Error('obraz')), 'image/png'));
+  const z = TYPE[f.type]; x.font = '110px sans-serif'; x.textAlign = 'left'; x.fillText(z[0], 76, 1330); text(t(z[1]), 230, 1316, 82); text(APP, 80, 1870, 44, 700, '#3b2a6b'); return new Promise((ok, no) => c.toBlob(b => b ? ok(new File([b], `wrapped-${f.r.name.replace('/', '-')}.png`, { type: 'image/png' })) : no(new Error('obraz')), 'image/png'));
 }
 export async function play(box, f, { send, close }) {
   const L = slides(f), T = 6500; let i = 0, t0 = 0, held = false, raf = 0, spent = 0, url = null, file = null; card(f).then(c => { file = c; url = URL.createObjectURL(c); if (L[i].end) draw(); }).catch(() => {});

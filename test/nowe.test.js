@@ -31,9 +31,9 @@ test('słońce: St. Anton, 31 grudnia', async () => {
   near(s.alt, 19.8, .6); near(s.az, 180, 3); const n = nextSun(noon, 47.13, 10.27); assert.ok(n.set); near(n.t, Date.UTC(2026, 11, 31, 15, 37), 6 * 60000);
 });
 test('każdy napis ma wersję niemiecką i angielską z tymi samymi polami', async () => {
-  const { DICT, t, plu } = await import('../js/i18n.js'), { FORM } = await import('../js/settings.js'), miss = new Set(), need = k => { if (k && !DICT.has(k)) miss.add(k); };
+  const { DICT, t, plu } = await import('../js/i18n.js'), { FORM } = await import('../js/settings.js'), miss = new Set(), need = k => { if (k && !/^(Polski|Deutsch|English)$/.test(k) && !DICT.has(k)) miss.add(k); };
   for (const [k, x] of DICT) for (const l of ['pl', 'de', 'en']) { assert.ok(x[l], k); assert.deepEqual((x[l].match(/\{\d\}/g) ?? []).sort(), (k.match(/\{\d\}/g) ?? []).sort(), k); }
-  const src = ['app', 'replay', 'share', 'profile', 'region', 'track', 'scene', 'guide', 'meteo', 'badges', 'goals', 'nav', 'cloud', 'photo', 'resort', 'shade', 'wrapped', 'gate', 'photos'].map(f => readFileSync(`js/${f}.js`, 'utf8')).join('\n');
+  const src = ['app', 'replay', 'share', 'profile', 'region', 'track', 'scene', 'guide', 'meteo', 'badges', 'goals', 'nav', 'cloud', 'photo', 'resort', 'shade', 'wrapped', 'gate', 'photos', 'chase'].map(f => readFileSync(`js/${f}.js`, 'utf8')).join('\n');
   for (const m of src.matchAll(/\bt\('([^']+)'/g)) need(m[1]); for (const m of src.matchAll(/(?:toast|oops|err)\('([^']+)'/g)) need(m[1]); for (const m of src.matchAll(/[A-Z_]{8,}: '([^']+)'/g)) need(m[1]); for (const m of src.matchAll(/Error\('([A-ZŁŚ][^']+)'/g)) need(m[1]);
   for (const [h, a] of FORM) { need(h); for (const o of a) { need(o.n); need(o.d); for (const [, n] of o.o ?? []) if (/[a-ząćęłńóśźż]{3}/i.test(n) && !/^(Polski|Deutsch|English)$/.test(n)) need(n); } }
   const g = await import('../js/goals.js'); for (const o of [g.METRIC, g.PERIOD, Object.fromEntries(g.ROWS), Object.fromEntries(g.MOVE)]) Object.values(o).forEach(need); const { SPORTS } = await import('../js/sports.js'); Object.values(SPORTS).forEach(x => need(x.n)); ['prosto', 'zawróć', 'w lewo', 'w prawo'].forEach(need);

@@ -61,7 +61,7 @@ const shown = on => { $('legend').hidden = !on; };
 night.addEventListener('change', dress); for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, e => e.preventDefault(), { passive: false }); // Safari: szczypanie powiększa samą mapę
 onChange((k, v) => {
   if (['theme', 'accent', 'big', 'glass', 'font'].includes(k)) dress(); if (k === 'saver') mood(); if (k === 'icon' || k === 'iconColor') setIcon(true); if (k === 'navVoice') G.revoice(); if (k === 'ghostVoice' || k === 'lang') D.push(); if (k === 'unit' || k === 'lang') G.retitle(); if (['contours', 'names', 'ground', 'relief', 'sun'].includes(k)) M.options();
-  if (k === 'lang') { gateway.repaint(); statics(); legend(); show('set'); }
+  if (k === 'lang') { gateway.repaint(); statics(); legend(); show(tab); }
   if (k === 'unit') { legend(); M.track(view ?? rec?.res ?? null); } if (k === 'ambient') { glow(null); if (v) { glow(12); setTimeout(() => { if (tab === 'set') glow(null); }, 2200); } }
   if (k === 'awake' && rec) wake(v); if (k === 'voice' && v) { unlock(); say(t('Zjazd pierwszy. Dobra robota.'), speech()); }
 });
@@ -246,7 +246,7 @@ async function drawPhotos() {
 }
 async function findPhotos(loud) {
   const v = view, d = v.day; const r = await photos.scan(d, v.pts, true).catch(() => null); if (view !== v || !r) return; if (r.n) drawPhotos();
-  if (r.status === 'denied') { if (loud) dialog(`<h1>${t('Brak dostępu do zdjęć')}</h1><p>${t('Włącz go w Ustawieniach iPhone’a: Aplikacje, Arlberg, Zdjęcia.')}</p><button class="big" data-a="x">OK</button>`); return; } if (loud || r.n) toast(r.n ? t('Dodane zdjęcia: {0}', r.n) : 'Brak zdjęć przy tym śladzie.');
+  if (r.status === 'denied') { if (loud) dialog(`<h1>${t('Brak dostępu do zdjęć')}</h1><p>${t('Włącz go w Ustawieniach iPhone’a: Aplikacje, {app}, Zdjęcia.')}</p><button class="big" data-a="x">OK</button>`); return; } if (loud || r.n) toast(r.n ? t('Dodane zdjęcia: {0}', r.n) : 'Brak zdjęć przy tym śladzie.');
 }
 $('dayPic').onchange = async e => { const f = [...e.target.files]; e.target.value = ''; if (!f.length || !view) return; const v = view; toast('Sprawdzam zdjęcia…'); const r = await photos.pick(v.day, v.pts, f); if (view === v && r.n) drawPhotos(); toast(r.no ? t('Dodane: {0}. Pominięte: {1}, nie z tego dnia lub miejsca.', r.n, r.no) : t('Dodane zdjęcia: {0}', r.n)); };
 async function openPhoto(i) {
@@ -582,7 +582,7 @@ $('q').oninput = find;
 $('found').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const x = hits[b.dataset.i]; $('search').close(); if (P) { closePlay(); drawDay(false); } follow = false; const way = G.choosing; if (tab !== 'ride') show('ride'); if (!way) setUp(false); M.focus(x.lines); const c = x.lines[0][0]; if (!G.choosing) return M.fit(x.lines.flat()); G.open({ lon: c[0], lat: c[1] }, [x.ref, x.name].filter(Boolean).join(' ')); };
 
 // --- konto i kopia w chmurze
-const LOCAL = new Set(['region', 'ice', 'goal', 'backup']);
+const LOCAL = new Set(['region', 'ice', 'goal', 'backup', 'lang']); // język wybiera się osobno w każdym telefonie
 const conf = { get: () => { const o = allOpts(); for (const k of LOCAL) delete o[k]; const s = pals.state(); return { opts: o, goals: goals.list(), name: s.name, pic: s.pic }; }, put: (o, first) => { if (!first) goals.wipe(); (o.goals ?? []).forEach(g => goals.add(g)); for (const k in o.opts ?? {}) if (k in DEF && !LOCAL.has(k) && typeof o.opts[k] === typeof DEF[k]) quietSet(k, o.opts[k]); if (o.name) pals.rename(o.name); if (typeof o.pic === 'string' && (o.pic === '' || isPic(o.pic)) && (o.pic || !first)) pals.setPic(o.pic); } };
 let applying = false, ct = null; function quietSet(k, v) { applying = true; try { setOpt(k, v); } finally { applying = false; } }
 const changed = () => { if (applying || !cloud.on || !cloud.user()) return; cloud.touch(); clearTimeout(ct); ct = setTimeout(() => sync(), 4000); };
@@ -597,7 +597,7 @@ function accCard() {
   el.innerHTML = !cloud.on ? '' : u ? `<button class="acc" data-a="acc">${face(meCard(), 'lg')}<span><b>${esc(pals.state().name || u.email)}</b><small>${cloud.syncing() ? t('Zapisuję kopię…') : u.at ? t('Kopia z {0}', `${esc(shortDate(u.at))}, ${hm(u.at)}`) : esc(u.email)}</small></span></button>` : `<button class="acc" data-a="login"><i class="av lg" style="--c:var(--me)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.500 3.600-7 8-7s8 2.500 8 7"/></svg></i><span><b>${t('Zaloguj się')}</b><small>${t('Twoje dni i cele na każdym telefonie.')}</small></span></button>`.replace(/(\.5)00/g, '$1');
 }
 // Konto jest obowiązkowe: bez zalogowania ekran powitalny wraca przy każdym uruchomieniu. Wyjątki: brak internetu i trwające nagranie.
-const gateway = gate($('gate'), { name: { get: () => pals.state().name, set: n => { pals.rename(n); changed(); } }, done: () => welcome(), sos: () => $('bSos').onclick(), G: GG }), askLogin = () => gateway.open(false);
+const gateway = gate($('gate'), { name: { get: () => pals.state().name, set: n => { pals.rename(n); changed(); } }, done: () => welcome(), sos: () => $('bSos').onclick(), G: GG, speak: v => setOpt('lang', v) }), askLogin = () => gateway.open(false);
 const needLogin = async () => { if ($('msg').open && $('msgBody').querySelector('[data-inv]')) await new Promise(ok => $('msg').addEventListener('close', () => setTimeout(ok, 1200), { once: true })); if (cloud.on && !cloud.user() && !rec) gateway.open(true); }; // najpierw zaproszenie, potem konto
 async function welcome() {
   if (tab === 'set') accCard(); const go = () => { toast('Zalogowano.'); sync(true); }; if (!cloud.other() || !(await reload()).length) return go();
@@ -710,7 +710,7 @@ function sendBox(title, url, text, top = '', foot = '') {
 }
 async function invite(url) {
   const code = await qr(url).catch(() => ''), had = pals.state().friends.length;
-  sendBox(t('Zaproś znajomego'), url, `${t('Dodaj mnie do znajomych w aplikacji Arlberg:')} ${url}`, code ? `<div class="qr">${code}</div><p class="mut qrh">${t('Znajomy skanuje kod aparatem telefonu.')}</p>` : '');
+  sendBox(t('Zaproś znajomego'), url, `${t('Dodaj mnie do znajomych w aplikacji {app}:')} ${url}`, code ? `<div class="qr">${code}</div><p class="mut qrh">${t('Znajomy skanuje kod aparatem telefonu.')}</p>` : '');
   // Gdy znajomy zeskanuje kod, okno samo się zamyka.
   const iv = setInterval(async () => { await syncPals(true); if (pals.state().friends.length > had && $('msgBody').querySelector('.qr')) $('msg').close(); }, 4000); $('msg').addEventListener('close', () => clearInterval(iv), { once: true });
 }
@@ -721,7 +721,7 @@ async function scan() {
 }
 async function join(f) { const r = await pals.add(f); toast(r === 'self' ? 'To Twój własny link.' : r === 'known' ? 'Ta osoba już jest na liście.' : t('Dodano: {0}', f.name)); if ((tab === 'pals')) drawPals(); syncPals(true); }
 // Otwarcie linku zaproszenia albo wyzwania
-const inApp = url => !native && /iPhone/.test(navigator.userAgent) ? `<a class="big calm" data-a="i" href="arlberg-app://z#${esc(url.split('#')[1])}">${t('Otwórz w aplikacji Arlberg')}</a>` : '';
+const inApp = url => !native && /iPhone/.test(navigator.userAgent) ? `<a class="big calm" data-a="i" href="arlberg-app://z#${esc(url.split('#')[1])}">${t('Otwórz w aplikacji {app}')}</a>` : '';
 function dared() { const h = location.href; if (D.asked(h, inApp(h))) history.replaceState(null, '', location.pathname + location.search); }
 function invited(from) {
   const f = pals.on && pals.parse(from ?? location.hash); if (!f) return false; const url = from ?? location.href; if (!from) history.replaceState(null, '', location.pathname + location.search);
