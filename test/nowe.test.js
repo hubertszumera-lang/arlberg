@@ -40,3 +40,8 @@ test('każdy napis ma wersję niemiecką i angielską z tymi samymi polami', asy
   set('lang', 'de'); assert.equal(t('Zjazd {0} z {1}', 2, 9), 'Abfahrt 2 von 9'); assert.equal(plu(1, 'zjazd'), 'Abfahrt'); assert.equal(km(1500), '1,5 km');
   set('lang', 'en'); assert.equal(plu(5, 'trasa'), 'pistes'); assert.equal(km(1500), '1.5 km'); set('lang', 'pl'); assert.equal(plu(22, 'zjazd'), 'zjazdy'); assert.equal(plu(12, 'zjazd'), 'zjazdów');
 });
+test('znajomi: link, wizytówka tylko dla właściciela, uszkodzone dane', async () => {
+  const f = await import('../js/friends.js'), a = await f.identity(), b = await f.identity(), x = f.parse(`Dołącz: https://a.b/#${f.code(a, 'Łukasz 🎿')} pa`);
+  assert.deepEqual(x, { id: a.id, key: a.key, pub: a.pub, name: 'Łukasz 🎿' }); assert.equal(f.parse('https://a.b/#z=abc.def'), null); assert.equal(f.parse(''), null);
+  const s = await f.seal(a.pub, { id: b.id, n: 'B' }); assert.ok(s.length < 1200); assert.deepEqual(await f.unseal(a.prv, s), { id: b.id, n: 'B' }); await assert.rejects(f.unseal(b.prv, s)); await assert.rejects(f.unseal(a.prv, s.slice(0, -4) + 'AAAA'));
+});

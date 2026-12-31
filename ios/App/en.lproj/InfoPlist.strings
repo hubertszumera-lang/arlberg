@@ -1,2 +1,2 @@
-"NSLocationWhenInUseUsageDescription" = "The app measures your speed and draws your track on the map, even with the screen locked. Your data stays on the phone.";
+"NSLocationWhenInUseUsageDescription" = "The app measures your speed and draws your track on the map, even with the screen locked. Your data stays on the phone unless you share your position with friends.";
 "NSPhotoLibraryAddUsageDescription" = "Saves the day card to your photos when you ask it to.";

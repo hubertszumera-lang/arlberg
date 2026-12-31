@@ -1,4 +1,5 @@
 import CoreLocation
+import CryptoKit
 import UIKit
 import WebKit
 
@@ -22,6 +23,7 @@ final class Recorder: NSObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
     private var points: [[Double]] = []
     private var file: FileHandle?
+    let beam = Beam()
     private(set) var id = ""
     private(set) var on = false
     private var startedAt = Date()
@@ -98,7 +100,41 @@ final class Recorder: NSObject, CLLocationManagerDelegate {
             out += "[" + p.map { String($0) }.joined(separator: ",") + "]\n"
         }
         if id.isEmpty { if points.count > 60 { points.removeFirst(points.count - 60) }; return }
+        if let l = ls.last { beam.send(l) }
         if !out.isEmpty { try? file?.write(contentsOf: Data(out.utf8)) }
+    }
+}
+
+/// Wysyła zaszyfrowaną pozycję znajomym co 15 s, także przy zablokowanym ekranie.
+final class Beam {
+    private var url: URL?
+    private var uid = "", w = "", name = ""
+    private var key = SymmetricKey(size: .bits128)
+    private var sent = Date.distantPast
+    private var task: URLSessionDataTask?
+
+    func set(_ d: [String: Any]) {
+        task?.cancel(); task = nil; url = nil; sent = .distantPast
+        guard let s = d["url"] as? String, let u = URL(string: s), ["https", "http"].contains(u.scheme ?? ""),
+              let k = d["key"] as? String, let raw = Data(base64Encoded: k), raw.count == 16 else { return }
+        uid = d["uid"] as? String ?? ""; w = d["w"] as? String ?? ""; name = d["name"] as? String ?? ""
+        key = SymmetricKey(data: raw); url = u
+    }
+
+    func send(_ l: CLLocation) {
+        guard let url = url, task == nil, Date().timeIntervalSince(sent) >= 15, l.horizontalAccuracy >= 0, l.horizontalAccuracy < 100 else { return }
+        let c = l.coordinate
+        let o: [String: Any] = ["a": (c.latitude * 1e5).rounded() / 1e5, "o": (c.longitude * 1e5).rounded() / 1e5, "h": l.altitude.rounded(),
+                                "v": (max(0, l.speed) * 10).rounded() / 10, "t": (l.timestamp.timeIntervalSince1970 * 1000).rounded(), "n": name]
+        guard let plain = try? JSONSerialization.data(withJSONObject: o), let box = try? AES.GCM.seal(plain, using: key).combined else { return }
+        let d = box.base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+        let now = [".sv": "timestamp"]
+        let body: [String: Any] = ["w/" + uid: ["k": w, "t": now] as [String: Any], "p/" + uid: ["d": d, "t": now] as [String: Any]]
+        var r = URLRequest(url: url, timeoutInterval: 12)
+        r.httpMethod = "PATCH"; r.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        sent = Date()
+        let t = URLSession.shared.dataTask(with: r) { [weak self] _, _, _ in DispatchQueue.main.async { self?.task = nil } }
+        task = t; t.resume()
     }
 }
 
@@ -155,6 +191,7 @@ final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WK
             let state: [String: Any] = ["id": recorder.id, "on": recorder.on]
             return (state, nil)
         case "pull": return (recorder.pull(id, after: (d["after"] as? NSNumber)?.doubleValue ?? 0), nil)
+        case "live": recorder.beam.set(d); return (true, nil)
         case "awake": UIApplication.shared.isIdleTimerDisabled = d["on"] as? Bool ?? false; return (true, nil)
         case "haptic": UIImpactFeedbackGenerator(style: .light).impactOccurred(); return (true, nil)
         case "theme":
@@ -163,17 +200,22 @@ final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WK
             setNeedsStatusBarAppearanceUpdate()
             return (true, nil)
         case "share":
+            if let text = d["text"] as? String { present(sheet([URL(string: text) ?? text]), animated: true, completion: nil); return (true, nil) }
             let name = URL(fileURLWithPath: d["name"] as? String ?? "slad.gpx").lastPathComponent
             let f = FileManager.default.temporaryDirectory.appendingPathComponent(name)
             guard let b = d["b64"] as? String, let bytes = Data(base64Encoded: b) else { return (nil, "plik") }
             do { try bytes.write(to: f, options: .atomic) } catch { return (nil, "zapis") }
-            let s = UIActivityViewController(activityItems: [f], applicationActivities: nil)
-            s.popoverPresentationController?.sourceView = view
-            s.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - 80, width: 1, height: 1)
-            present(s, animated: true, completion: nil)
+            present(sheet([f]), animated: true, completion: nil)
             return (true, nil)
         default: return (nil, "nieznane polecenie")
         }
+    }
+
+    private func sheet(_ items: [Any]) -> UIActivityViewController {
+        let s = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        s.popoverPresentationController?.sourceView = view
+        s.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - 80, width: 1, height: 1)
+        return s
     }
 
     func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction) async -> WKNavigationActionPolicy {
@@ -188,7 +230,7 @@ final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WK
         guard ProcessInfo.processInfo.arguments.contains("-autotest") else { return }
         Task { @MainActor in
             var clicked = false
-            let js = "document.querySelector('main').innerText.replace(/\\s+/g,' ')+' | '+document.querySelector('#toast').textContent+' | '+document.querySelector('#msgBody').innerText"
+            let js = "document.querySelector('main').innerText.replace(/\\s+/g,' ')+' | '+document.querySelector('#toast').textContent+' | '+document.querySelector('#msgBody').innerText+' | szyfrowanie: '+!!(globalThis.crypto&&crypto.subtle)"
             while true {
                 var text = ""
                 do { let r: Any? = try await web.evaluateJavaScript(js); text = String(describing: r ?? "brak") } catch { text = "błąd: \(error)" }

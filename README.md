@@ -12,5 +12,8 @@ Aplikacja webowa (PWA) do nagrywania dnia na nartach w Ski Arlberg i ponad 4600 
 Dane: trasy i wyciągi © autorzy OpenStreetMap (ODbL) przez Overture Maps; wysokości: Mapzen Terrain Tiles na AWS. Mapa: MapLibre GL JS (BSD). Font: Barlow (OFL).
 Położenie tras pochodzi z danych społeczności i nie pokazuje, co jest dziś otwarte. Na stoku decydują oznaczenia ośrodka.
 
+## Znajomi
+Adres bazy Firebase jest w `js/serwer.js` (pusty = funkcja ukryta), reguły w `firebase/rules.json`. Pozycje są szyfrowane AES-GCM w telefonie, a klucz jest tylko w linku zaproszenia.
+
 ## iPhone
 Katalog `ios/` to natywna otoczka, która mierzy GPS także przy zablokowanym ekranie. GitHub Actions (`iOS`) buduje niepodpisany plik `Arlberg.ipa` i sprawdza nagrywanie w tle w symulatorze.

@@ -1,0 +1,26 @@
+{
+  "rules": {
+    "w": { "$id": {
+      ".write": "$id.matches(/^[A-Za-z0-9_-]{22}$/) && newData.exists() && (!data.exists() || data.child('k').val() === newData.child('k').val())",
+      ".validate": "newData.hasChildren(['k', 't'])",
+      "k": { ".validate": "newData.isString() && newData.val().length === 22" },
+      "t": { ".validate": "newData.val() === now" },
+      "$x": { ".validate": false }
+    } },
+    "p": { "$id": {
+      ".read": true,
+      ".write": "newData.parent().parent().child('w').child($id).child('t').val() === now",
+      ".validate": "newData.hasChildren(['d', 't'])",
+      "d": { ".validate": "newData.isString() && newData.val().length < 700" },
+      "t": { ".validate": "newData.val() === now" },
+      "$x": { ".validate": false }
+    } },
+    "i": { "$id": {
+      ".read": true,
+      "$from": {
+        ".write": "$id.matches(/^[A-Za-z0-9_-]{22}$/) && ((!data.exists() && newData.exists()) || (!newData.exists() && newData.parent().parent().parent().child('w').child($id).child('t').val() === now))",
+        ".validate": "$from.matches(/^[A-Za-z0-9_-]{22}$/) && newData.isString() && newData.val().length < 1200"
+      }
+    } }
+  }
+}

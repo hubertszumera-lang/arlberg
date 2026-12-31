@@ -1,2 +1,2 @@
-"NSLocationWhenInUseUsageDescription" = "Aplikacja mierzy prędkość i rysuje Twój ślad na mapie, także przy zablokowanym ekranie. Dane zostają w telefonie.";
+"NSLocationWhenInUseUsageDescription" = "Aplikacja mierzy prędkość i rysuje Twój ślad na mapie, także przy zablokowanym ekranie. Dane zostają w telefonie, chyba że włączysz pokazywanie pozycji znajomym.";
 "NSPhotoLibraryAddUsageDescription" = "Zapisuje kartę dnia w Twoich zdjęciach, gdy o to poprosisz.";

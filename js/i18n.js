@@ -94,6 +94,40 @@ Zdobyte trasy świecą na mapie na żółto.|Gefahrene Pisten leuchten auf der K
 Przejedź trasę z numerem lub nazwą, a pojawi się tutaj.|Fahre eine Piste mit Nummer oder Namen, dann erscheint sie hier.|Ski a numbered or named piste and it will appear here.
 Dni|Tage|Days
 Ustawienia|Einstellungen|Settings
+Znajomi|Freunde|Friends
+Gdy nagrywasz, znajomi widzą Twoją pozycję.|Während der Aufnahme sehen Freunde deine Position.|While you record, friends can see your position.
+Znajomi widzą Twoją pozycję.|Freunde sehen deine Position.|Friends can see your position.
+Znikną wszystkie dni, pobrane rejony i znajomi. Tego nie da się cofnąć.|Alle Tage, geladenen Gebiete und Freunde werden gelöscht. Das lässt sich nicht rückgängig machen.|All days, downloaded areas and friends will be deleted. This cannot be undone.
+Nie udało się skopiować linku.|Der Link konnte nicht kopiert werden.|Could not copy the link.
+Link skopiowany.|Link kopiert.|Link copied.
+Twój link|Dein Link|Your link
+teraz|jetzt|now
+{0} min temu|vor {0} Min.|{0} min ago
+{0} h temu|vor {0} Std.|{0} h ago
+Teraz nie udostępnia pozycji|Teilt gerade keine Position|Not sharing right now
+{0} od Ciebie|{0} von dir|{0} from you
+Nowy znajomy: {0}|Neu bei deinen Freunden: {0}|New friend: {0}
+Twoje imię|Dein Name|Your name
+Tak zobaczą Cię znajomi.|So sehen dich deine Freunde.|This is how friends see you.
+Pokazuj mnie znajomym|Mich Freunden zeigen|Show me to friends
+Tylko podczas nagrywania. Pozycję widzi każdy, kto ma Twój link.|Nur während der Aufnahme. Jeder mit deinem Link sieht deine Position.|Only while recording. Anyone with your link can see your position.
+Zaproś znajomego|Freund einladen|Invite a friend
+Wklej link od znajomego|Link eines Freundes einfügen|Paste a friend's link
+Dodaj|Hinzufügen|Add
+Pozycje są szyfrowane w telefonie, więc serwer nie wie, gdzie jesteście. Bez zasięgu zobaczysz ostatnie znane miejsce.|Positionen werden auf dem Handy verschlüsselt, der Server weiß also nicht, wo ihr seid. Ohne Empfang siehst du den letzten bekannten Ort.|Positions are encrypted on the phone, so the server does not know where you are. Without signal you see the last known place.
+Brak internetu, pozycje mogą być nieaktualne.|Kein Internet, Positionen können veraltet sein.|No internet, positions may be out of date.
+Nie masz jeszcze znajomych. Wyślij im swój link.|Noch keine Freunde. Schick ihnen deinen Link.|No friends yet. Send them your link.
+Najpierw wpisz swoje imię.|Gib zuerst deinen Namen ein.|Enter your name first.
+To nie jest link od znajomego.|Das ist kein Einladungslink.|This is not a friend link.
+Ta osoba przestanie widzieć Twoją pozycję, a Twój stary link przestanie działać.|Diese Person sieht deine Position nicht mehr, und dein alter Link gilt nicht mehr.|This person will no longer see your position, and your old link will stop working.
+To Twój własny link.|Das ist dein eigener Link.|That is your own link.
+Ta osoba już jest na liście.|Diese Person ist schon auf der Liste.|This person is already on your list.
+Dodano: {0}|Hinzugefügt: {0}|Added: {0}
+{0} zaprasza Cię do znajomych|{0} lädt dich ein|{0} invites you to be friends
+Zobaczycie się na mapie, gdy będziecie nagrywać i włączycie „Pokazuj mnie znajomym”.|Ihr seht euch auf der Karte, wenn ihr aufnehmt und „Mich Freunden zeigen“ einschaltet.|You will see each other on the map when you record with Show me to friends turned on.
+Dodaj znajomego|Freund hinzufügen|Add friend
+Kopiuj link|Link kopieren|Copy link
+Masz aplikację na ekranie początkowym? Skopiuj link i wklej go tam w Znajomych.|Hast du die App auf dem Startbildschirm? Kopiere den Link und füge ihn dort unter Freunde ein.|Is the app on your home screen? Copy the link and paste it there under Friends.
 Dane|Daten|Data
 Wszystko jest zapisane tylko w tym telefonie.|Alles ist nur auf diesem Handy gespeichert.|Everything is stored only on this phone.
 Wszystko jest zapisane tylko w tym telefonie. Zajęte miejsce: {0} MB.|Alles ist nur auf diesem Handy gespeichert. Belegt: {0} MB.|Everything is stored only on this phone. Space used: {0} MB.
@@ -103,7 +137,6 @@ Wczytaj kopię|Sicherung laden|Load backup
 Domyślne ustawienia|Zurücksetzen|Reset settings
 Usuń wszystko|Alles löschen|Delete everything
 Usunąć wszystko?|Alles löschen?|Delete everything?
-Znikną wszystkie dni i pobrane rejony. Tego nie da się cofnąć.|Alle Tage und geladenen Gebiete werden gelöscht. Das lässt sich nicht rückgängig machen.|All days and downloaded areas will be deleted. This cannot be undone.
 Wczytane dni: {0}|Geladene Tage: {0}|Days loaded: {0}
 Pobierz|Laden|Download
 Nie znalazłem takiego ośrodka. Spróbuj nazwy najbliższej miejscowości.|Kein solches Gebiet gefunden. Versuche den nächsten Ort.|No such ski area found. Try the nearest town.
