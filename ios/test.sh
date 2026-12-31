@@ -9,7 +9,10 @@ xcodebuild -project Arlberg.xcodeproj -scheme Arlberg -configuration Debug -dest
 B=app.arlberg.slad; xcrun simctl install "$D" ds/Build/Products/Debug-iphonesimulator/Arlberg.app
 xcrun simctl privacy "$D" grant location $B
 xcrun simctl location "$D" set "$(head -1 trasa.txt)"
-xcrun simctl launch "$D" $B -autotest
+# Losowy, jednorazowy znajomy: sprawdzamy, czy pozycja wysyła się także w tle.
+DB=$(sed -n "s/.*?? '\(https[^']*\)').*/\1/p" ../js/serwer.js); id() { python3 -c "import secrets;print(secrets.token_urlsafe(16))"; }
+U=$(id); W=$(id); K=$(python3 -c "import secrets,base64;print(base64.b64encode(secrets.token_bytes(16)).decode())")
+xcrun simctl launch "$D" $B -autotest -beam "$DB/.json?print=silent" "$U" "$W" "$K"
 C=$(xcrun simctl get_app_container "$D" $B data)/Documents
 # Symulator bywa bardzo wolny: czekamy, aż nagrywanie naprawdę ruszy.
 for i in $(seq 80); do [ -s "$C/slad.jsonl" ] && break; sleep 3; done
@@ -23,11 +26,18 @@ if [ ! -s "$C/slad.jsonl" ]; then
   exit 1
 fi
 xcrun simctl location "$D" start --speed=14 --interval=1 $(cat trasa.txt); sleep 5
-xcrun simctl launch "$D" com.apple.Preferences; OD=$(date +%s); sleep 105; DO=$(date +%s)
+xcrun simctl launch "$D" com.apple.Preferences; OD=$(date +%s); sleep 45; P1=$(curl -s -m 15 "$DB/p/$U.json" || true); sleep 60; P2=$(curl -s -m 15 "$DB/p/$U.json" || true); DO=$(date +%s)
 xcrun simctl io "$D" screenshot wynik/2.png; cp "$C/ekran.txt" wynik/ekran-w-tle.txt
 xcrun simctl launch "$D" $B; sleep 12
 xcrun simctl io "$D" screenshot wynik/3.png; cp "$C/ekran.txt" wynik/ekran-po.txt; cp "$C/slad.jsonl" wynik/
 echo "Ekran po powrocie:"; cat wynik/ekran-po.txt; echo
+curl -s -m 15 -X PATCH "$DB/.json?print=silent" -d "{\"w/$U\":{\"k\":\"$W\",\"t\":{\".sv\":\"timestamp\"}},\"p/$U\":null}" || true
+echo "ZNAJOMI klucz $K"; echo "ZNAJOMI $P1"; echo "ZNAJOMI $P2"
+python3 - "$P1" "$P2" "$OD" <<'P'
+import json,sys
+a,b=[json.loads(x or 'null') or {} for x in sys.argv[1:3]]; od=int(sys.argv[3])*1000
+ok=a.get('t',0)>od and b.get('t',0)>a['t']; print('ZNAJOMI:', 'pozycja wysyła się w tle' if ok else 'pozycja NIE wysyła się w tle'); sys.exit(not ok)
+P
 python3 - $OD $DO <<'P'
 import json,sys
 a,b=int(sys.argv[1])*1000+10000,int(sys.argv[2])*1000

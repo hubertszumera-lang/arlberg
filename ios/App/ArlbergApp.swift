@@ -232,11 +232,16 @@ final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WK
     private func autotest() {
         guard ProcessInfo.processInfo.arguments.contains("-autotest") else { return }
         Task { @MainActor in
-            var clicked = false
+            var clicked = false, beamed = false
+            let args = ProcessInfo.processInfo.arguments
             let js = "document.querySelector('main').innerText.replace(/\\s+/g,' ')+' | '+document.querySelector('#toast').textContent+' | '+document.querySelector('#msgBody').innerText+' | szyfrowanie: '+!!(globalThis.crypto&&crypto.subtle)"
             while true {
                 var text = ""
                 do { let r: Any? = try await web.evaluateJavaScript(js); text = String(describing: r ?? "brak") } catch { text = "błąd: \(error)" }
+                if clicked, !beamed, recorder.on, let i = args.firstIndex(of: "-beam"), args.count > i + 4 {
+                    beamed = true
+                    recorder.beam.set(["url": args[i + 1], "uid": args[i + 2], "w": args[i + 3], "key": args[i + 4], "name": "Test"])
+                }
                 if !clicked {
                     let r = try? await web.evaluateJavaScript("(b=>b?(b.click(),true):false)(document.querySelector('[data-a=start]'))")
                     clicked = (r as? Bool) ?? false
