@@ -131,7 +131,7 @@ export function createMap(el, pad, home) {
     me: (p, live) => set('me', p ? { type: 'Feature', properties: live ? { live: 1 } : {}, geometry: { type: 'Point', coordinates: [p.lon, p.lat] } } : empty),
     follow: (p, deg) => map.easeTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 14), padding: pad(), duration: 800, ...(deg != null ? { bearing: deg } : {}) }),
     margin: on => map.setPadding(on ? { ...pad(), top: 70, left: wide() ? 440 : 0, right: 0 } : pad()),
-    marker(node) { return new ml.Marker({ element: node, anchor: 'center', subpixelPositioning: true }); },
+    marker(node) { return new ml.Marker({ element: node, anchor: 'center', subpixelPositioning: true, opacityWhenCovered: '.9' }); },
     // Światło słoneczne o danej godzinie (tylko 3D: na płaskiej mapie światło z południa odwraca rzeźbę).
     sun(s) {
       const on = s && is3D && S.sun, key = on ? `${Math.round(s.az / 4)}|${Math.round(s.alt / 2)}` : 'x'; if (key === lit) return; lit = key;
