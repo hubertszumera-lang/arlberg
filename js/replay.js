@@ -21,7 +21,7 @@ export function idle(pts, a, b) {
 }
 
 export function replay(box, { M, view, seg, head, prev, next, onEnd, onClose, ghost }) {
-  const { pts } = view, a = seg.a, b = seg.b, t0 = pts[a].t, t1 = pts[b].t, skip = idle(pts, a, b); let T = t0, on = false, raf = 0, last = 0, tempo = seg.all ? 60 : S.tempo, follow = S.camera, dead = false, deg = null, camZ = 0;
+  const { pts } = view, a = seg.a, b = seg.b, t0 = pts[a].t, t1 = pts[b].t, skip = idle(pts, a, b); let T = t0, on = false, raf = 0, last = 0, tempo = seg.all ? 60 : S.tempo, follow = S.camera, dead = false, deg = null, camZ = 0, camP = 0, was3D = M.is3D;
   let mi = a; for (let i = a; i <= b; i++) if (pts[i].v > pts[mi].v && (pts[i].acc ?? 0) <= 25) mi = i;
   const I = p => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`, PLAY = I('<path class="f" d="M7 4.5v15l12.5-7.5z"/>'), STOP = I('<path class="f" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/>');
   box.innerHTML = `<header><button data-r="close" aria-label="${t('Zamknij odtwarzacz')}">${I('<path d="m6 6 12 12M18 6 6 18"/>')}</button><div>${head}</div><button data-r="prev" aria-label="${t('Poprzedni')}" ${prev ? '' : 'disabled'}>${I('<path d="m15 5-7 7 7 7"/>')}</button><button data-r="next" aria-label="${t('Następny')}" ${next ? '' : 'disabled'}>${I('<path d="m9 5 7 7-7 7"/>')}</button></header>
@@ -44,6 +44,8 @@ export function replay(box, { M, view, seg, head, prev, next, onEnd, onClose, gh
     sc.setAttribute('aria-valuenow', Math.round((T - t0) / 1000)); sc.setAttribute('aria-valuetext', `${ms(T - t0)}, ${kmh(p.v)} ${U.v}`); pin.style.setProperty('--c', c); mk.setLngLat([p.lon, p.lat]); if (ghost) { gk.setLngLat(ghost.at(T)); const x = ghost.text(T); vs.className = `vs ${x.d < 0 ? 'y' : 'n'}`; vs.children[1].textContent = x.big; vs.children[2].textContent = x.small; } place(); glow(p.v); M.sun(sun(T, p.lat, p.lon));
     if (!follow) return; const m = M.map, k = jump ? 1 : 1 - Math.exp(-dt / 350), o = m.getCenter(), cam = { center: [o.lng + (p.lon - o.lng) * k, o.lat + (p.lat - o.lat) * k] };
     if (camZ > 0) { camZ -= dt; cam.zoom = m.getZoom() + (14.9 - m.getZoom()) * Math.min(1, dt / 250); }
+    // Kamera co klatkę ustawia mapę, więc sama musi dokończyć przechylenie po naciśnięciu 3D.
+    if (M.is3D !== was3D) { was3D = M.is3D; camP = 1400; } if (camP > 0 && dt) { camP -= dt; cam.pitch = m.getPitch() + ((was3D ? 62 : 0) - m.getPitch()) * (camP <= 0 ? 1 : Math.min(1, dt / 250)); }
     if ((M.is3D || S.turn) && p.dir != null) { deg = turn(deg ?? p.dir, p.dir, jump ? 1 : 1 - Math.exp(-dt / 900)); cam.bearing = turn(m.getBearing(), deg, jump ? 1 : 1 - Math.exp(-dt / 500)); }
     m.jumpTo(cam);
   }
