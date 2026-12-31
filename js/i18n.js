@@ -141,6 +141,158 @@ Dodaj znajomego|Freund hinzufügen|Add friend
 Kopiuj link|Link kopieren|Copy link
 Masz aplikację na ekranie początkowym? Skopiuj link i wklej go tam w Znajomych.|Hast du die App auf dem Startbildschirm? Kopiere den Link und füge ihn dort unter Freunde ein.|Is the app on your home screen? Copy the link and paste it there under Friends.
 Dane|Daten|Data
+Pogoda godzina po godzinie|Wetter Stunde für Stunde|Hourly weather
+Pogoda na cały dzień|Wetter für den ganzen Tag|All-day weather
+Pogoda|Wetter|Weather
+Pogoda jest wyłączona w ustawieniach.|Das Wetter ist in den Einstellungen ausgeschaltet.|Weather is turned off in settings.
+Sprawdzam prognozę…|Vorhersage wird geladen …|Checking the forecast…
+Nie udało się pobrać prognozy. Sprawdź internet i spróbuj ponownie.|Vorhersage konnte nicht geladen werden. Prüfe das Internet und versuche es erneut.|Could not load the forecast. Check your internet and try again.
+Brak prognozy.|Keine Vorhersage.|No forecast.
+Dolna stacja|Talstation|Base station
+Szczyt|Gipfel|Summit
+szczyt|Gipfel|summit
+dół|Tal|base
+Wiatr|Wind|Wind
+porywy {0}|Böen {0}|gusts {0}
+śnieg {0} cm|Schnee {0} cm|snow {0} cm
+deszcz {0} mm|Regen {0} mm|rain {0} mm
+Temperatura w ciągu dnia|Temperatur im Tagesverlauf|Temperature through the day
+To prognoza z modelu, na grani bywa inaczej.|Das ist eine Modellvorhersage, am Grat kann es anders sein.|This is a model forecast, conditions on the ridge may differ.
+Jutro|Morgen|Tomorrow
+Cel osiągnięty: {0}|Ziel erreicht: {0}|Goal reached: {0}
+Cel osiągnięty|Ziel erreicht|Goal reached
+Dotknij mapy, a poprowadzę Cię w to miejsce.|Tippe auf die Karte und lass dich dorthin führen.|Tap the map to get directions there.
+Nowe odznaki|Neue Abzeichen|New badges
+Nowa odznaka|Neues Abzeichen|New badge
+Super|Super|Great
+Jak było?|Wie war es?|How was it?
+Opis dnia|Notiz zum Tag|Day note
+Warunki, z kim, co się udało…|Bedingungen, mit wem, was gelungen ist …|Conditions, who with, what went well…
+Zapisz|Speichern|Save
+Pomiń|Überspringen|Skip
+To pytanie wyłączysz w ustawieniach.|Diese Frage kannst du in den Einstellungen ausschalten.|You can turn this question off in settings.
+Zmień opis|Notiz ändern|Edit note
+Odtwórz dzień|Tag abspielen|Replay day
+Karta dnia|Tageskarte|Day card
+Dodaj opis|Notiz|Add note
+Pierwsze do porównania|Erste Auswahl|First to compare
+Drugie do porównania|Zweite Auswahl|Second to compare
+Tu pojawią się zapisane dni, porównania i odznaki.|Hier erscheinen deine Tage, Vergleiche und Abzeichen.|Your saved days, comparisons and badges will appear here.
+Porównaj|Vergleich|Compare
+Odznaki|Abzeichen|Badges
+Średni dzień|Durchschnittstag|Average day
+Rekordy|Rekorde|Records
+Ten sezon razem|Diese Saison gesamt|This season total
+Wszystko razem|Alles zusammen|All time total
+Ostatnie dni|Letzte Tage|Recent days
+Obok siebie|Nebeneinander|Side by side
+Liczę…|Wird berechnet …|Working it out…
+Ośrodki|Skigebiete|Ski areas
+kraje: {0}|Länder: {0}|countries: {0}
+Odznakę dostajesz po pierwszym zjeździe w nowym ośrodku. Srebrna od 3 dni, złota od 7.|Ein Abzeichen gibt es nach der ersten Abfahrt in einem neuen Skigebiet. Silber ab 3 Tagen, Gold ab 7.|You earn a badge after your first run in a new ski area. Silver from 3 days, gold from 7.
+Zdobyte góry|Bezwungene Berge|Mountains conquered
+Cele|Ziele|Goals
+zostało {0}|noch {0}|{0} to go
+zostało {0}, {1} do końca|noch {0}, {1} übrig|{0} to go, {1} left
+zostało {0}, {1}|noch {0}, {1}|{0}, {1} left
+Usuń cel|Ziel löschen|Delete goal
+Ustaw, ile chcesz przejechać dziś, w sezonie albo w roku. Postęp liczy się sam.|Lege fest, wie viel du heute, in der Saison oder im Jahr fahren willst. Der Fortschritt zählt von selbst.|Set how much you want to ski today, this season or this year. Progress is tracked for you.
+Dodaj cel|Ziel hinzufügen|Add goal
+Cele odnawiają się same: dzienny codziennie, tygodniowy w poniedziałek, sezonowy 1 lipca.|Ziele beginnen von selbst neu: täglich, montags für die Woche, am 1. Juli für die Saison.|Goals restart on their own: daily, weekly on Monday, seasonal on 1 July.
+Nowy cel|Neues Ziel|New goal
+Ile|Wie viel|How much
+Zapisz cel|Ziel speichern|Save goal
+Wpisz liczbę większą od zera.|Gib eine Zahl größer als null ein.|Enter a number above zero.
+Dystans|Strecke|Distance
+Metry w dół|Höhenmeter|Vertical
+Zjazdy|Abfahrten|Runs
+Dni na nartach|Skitage|Ski days
+Tydzień|Woche|Week
+Miesiąc|Monat|Month
+Rok|Jahr|Year
+Prędkość maks.|Höchsttempo|Top speed
+Średnia prędkość|Ø Tempo|Average speed
+Wyciągi|Lifte|Lifts
+Czas jazdy|Fahrzeit|Moving time
+Najwyższy punkt|Höchster Punkt|Highest point
+Własny kolor|Eigene Farbe|Custom colour
+Ostatnie kółko to dowolny kolor z całej palety.|Der letzte Kreis öffnet die ganze Farbpalette.|The last circle opens the full colour palette.
+Ikona zmieni się od razu.|Das Symbol ändert sich sofort.|The icon changes right away.
+Wybraną ikonę zobaczysz po dodaniu strony do ekranu początkowego. Jeśli już tam jest, usuń ją i dodaj ponownie.|Das Symbol erscheint, wenn du die Seite zum Home-Bildschirm hinzufügst. Ist sie schon dort, entferne sie und füge sie neu hinzu.|You will see the icon after adding this page to your home screen. If it is already there, remove it and add it again.
+Prowadź do tej osoby|Zu dieser Person führen|Directions to this person
+Nie udało się zmienić ikony.|Symbol konnte nicht geändert werden.|Could not change the icon.
+Kolor aplikacji|Farbe der App|App colour
+Liquid glass|Liquid Glass|Liquid glass
+Panele jak ze szkła, mapa prześwituje pod spodem.|Flächen wie aus Glas, die Karte scheint durch.|Glass-like panels with the map showing through.
+Ikona aplikacji|App-Symbol|App icon
+Wzór|Motiv|Design
+Kolor ikony|Farbe des Symbols|Icon colour
+Nawigacja|Navigation|Navigation
+Którędy prowadzić|Welche Strecke|Which way
+Łatwe trasy|Leichte Pisten|Easy pistes
+Bez czarnych|Ohne schwarze|No blacks
+Najszybciej|Schnellste|Fastest
+Głos wskazówek|Sprachansagen|Spoken directions
+Mówi, gdzie skręcić i do którego wyciągu jechać.|Sagt, wo du abbiegst und welchen Lift du nimmst.|Tells you where to turn and which lift to take.
+Opis po jeździe|Notiz nach dem Fahren|Note after skiing
+Po zakończeniu dnia zapyta, czy chcesz coś dopisać.|Fragt am Ende des Tages, ob du etwas notieren willst.|Asks if you want to add a note when you finish the day.
+Turkus|Türkis|Turquoise
+Laguna|Lagune|Lagoon
+Szafir|Saphir|Sapphire
+Indygo|Indigo|Indigo
+Fiolet|Violett|Violet
+Fuksja|Fuchsia|Fuchsia
+Malina|Himbeere|Raspberry
+Czerwień|Rot|Red
+Pomarańcz|Orange|Orange
+Bursztyn|Bernstein|Amber
+Limonka|Limette|Lime
+Kakao|Kakao|Cocoa
+Łupek|Schiefer|Slate
+Atrament|Tinte|Ink
+Ślad|Spur|Track
+Prędkość|Tempo|Speed
+Gogle|Skibrille|Goggles
+Gondola|Gondel|Gondola
+Świt|Morgenrot|Dawn
+Płatek|Flocke|Snowflake
+przejście|Verbindung|connection
+łącznik|Verbindungspiste|link piste
+{0} stóp|{0} Fuß|{0} feet
+{0} metrów|{0} Metern|{0} metres
+Jesteś na miejscu.|Du bist am Ziel.|You have arrived.
+wyciąg {0}|Lift {0}|lift {0}
+trasa {0}|Piste {0}|piste {0}
+trasa bez nazwy|Piste ohne Namen|unnamed piste
+przejdź kawałek|ein Stück gehen|walk a short way
+Na górze {0}.|Oben {0}.|At the top, {0}.
+Za {0} {1}.|In {0} {1}.|In {0}, {1}.
+Teraz {0}.|Jetzt {0}.|Now {0}.
+Zacznij: {0}.|Start: {0}.|Start: {0}.
+jedź w dół|bergab fahren|ski down
+prosto|geradeaus|straight on
+zawróć|wenden|turn back
+w lewo|links|left
+w prawo|rechts|right
+Zmieniam drogę.|Neue Route.|Rerouting.
+Zaznaczony punkt|Markierter Punkt|Marked point
+Wybierz start na mapie|Start auf der Karte wählen|Choose start on map
+Start jest daleko od tras w tym rejonie.|Der Start liegt weit weg von den Pisten dieses Gebiets.|The start is far from the pistes in this area.
+Ten punkt jest daleko od tras i wyciągów.|Dieser Punkt liegt weit weg von Pisten und Liften.|This point is far from pistes and lifts.
+Nie ma stąd połączenia trasami i wyciągami. Może trzeba podjechać skibusem.|Von hier gibt es keine Verbindung über Pisten und Lifte. Vielleicht hilft der Skibus.|There is no connection from here by pistes and lifts. You may need the ski bus.
+Dotknij na mapie miejsca, z którego ruszasz.|Tippe auf der Karte auf deinen Startpunkt.|Tap the place you start from on the map.
+Czekam na Twoją pozycję z GPS…|Warte auf deine GPS-Position …|Waiting for your GPS position…
+czas|Zeit|time
+wyciągi|Lifte|lifts
+Na tej drodze jest czarna trasa albo skiroute. Inaczej się nie da lub jest dużo dalej.|Diese Strecke enthält eine schwarze Piste oder Skiroute. Anders geht es nicht oder es ist viel weiter.|This way includes a black piste or ski route. There is no other way, or it is much longer.
+Prowadź|Losfahren|Start
+Licz od mojej pozycji|Von meiner Position aus|Use my position
+Mapa nie wie, co jest dziś otwarte. Sprawdź tablice w ośrodku.|Die Karte weiß nicht, was heute geöffnet ist. Beachte die Anzeigen im Skigebiet.|The map does not know what is open today. Check the boards at the resort.
+Droga kończy się {0} od punktu.|Die Strecke endet {0} vor dem Punkt.|The way ends {0} from the point.
+Poza trasą|Abseits der Strecke|Off the route
+Wróć na trasę lub do wyciągu.|Fahre zurück zur Piste oder zum Lift.|Head back to a piste or lift.
+Koniec prowadzenia|Navigation beenden|End directions
+jedziesz: {0}|du fährst: {0}|you are on: {0}
 Opinia|Bewertung|Feedback
 Oceń aplikację|App bewerten|Rate the app
 Jak Ci się jeździło z aplikacją?|Wie war dein Skitag mit der App?|How was your day with the app?

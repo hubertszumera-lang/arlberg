@@ -33,9 +33,11 @@ test('słońce: St. Anton, 31 grudnia', async () => {
 test('każdy napis ma wersję niemiecką i angielską z tymi samymi polami', async () => {
   const { DICT, t, plu } = await import('../js/i18n.js'), { FORM } = await import('../js/settings.js'), miss = new Set(), need = k => { if (k && !DICT.has(k)) miss.add(k); };
   for (const [k, x] of DICT) for (const l of ['de', 'en']) { assert.ok(x[l], k); assert.deepEqual((x[l].match(/\{\d\}/g) ?? []).sort(), (k.match(/\{\d\}/g) ?? []).sort(), k); }
-  const src = ['app', 'replay', 'share', 'profile', 'region', 'track', 'scene'].map(f => readFileSync(`js/${f}.js`, 'utf8')).join('\n');
+  const src = ['app', 'replay', 'share', 'profile', 'region', 'track', 'scene', 'guide', 'meteo', 'badges', 'goals', 'nav'].map(f => readFileSync(`js/${f}.js`, 'utf8')).join('\n');
   for (const m of src.matchAll(/\bt\('([^']+)'/g)) need(m[1]); for (const m of src.matchAll(/(?:toast|oops)\('([^']+)'/g)) need(m[1]); for (const m of src.matchAll(/Error\('([A-ZŁŚ][^']+)'/g)) need(m[1]);
   for (const [h, a] of FORM) { need(h); for (const o of a) { need(o.n); need(o.d); for (const [, n] of o.o ?? []) if (/[a-ząćęłńóśźż]{3}/i.test(n) && !/^(Polski|Deutsch|English)$/.test(n)) need(n); } }
+  const g = await import('../js/goals.js'); for (const o of [g.METRIC, g.PERIOD, Object.fromEntries(g.ROWS)]) Object.values(o).forEach(need); ['prosto', 'zawróć', 'w lewo', 'w prawo'].forEach(need);
+  for (const m of src.matchAll(/(?:const names|shapes) = \{([^}]+)\}/g)) for (const x of m[1].matchAll(/: '([^']+)'/g)) need(x[1]); for (const m of src.matchAll(/\[\[('[^\]]+'\](?:, \['[^\]]+'\])*)\]/g)) for (const x of m[0].matchAll(/\['\w+', '([^']+)'\]/g)) need(x[1]);
   assert.deepEqual([...miss], []);
   set('lang', 'de'); assert.equal(t('Zjazd {0} z {1}', 2, 9), 'Abfahrt 2 von 9'); assert.equal(plu(1, 'zjazd'), 'Abfahrt'); assert.equal(km(1500), '1,5 km');
   set('lang', 'en'); assert.equal(plu(5, 'trasa'), 'pistes'); assert.equal(km(1500), '1.5 km'); set('lang', 'pl'); assert.equal(plu(22, 'zjazd'), 'zjazdy'); assert.equal(plu(12, 'zjazd'), 'zjazdów');
@@ -44,4 +46,42 @@ test('znajomi: link, wizytówka tylko dla właściciela, uszkodzone dane', async
   const f = await import('../js/friends.js'), a = await f.identity(), b = await f.identity(), x = f.parse(`Dołącz: https://a.b/#${f.code(a, 'Łukasz 🎿')} pa`);
   assert.deepEqual(x, { id: a.id, key: a.key, pub: a.pub, name: 'Łukasz 🎿' }); assert.equal(f.parse('https://a.b/#z=abc.def'), null); assert.equal(f.parse(''), null);
   const s = await f.seal(a.pub, { id: b.id, n: 'B' }); assert.ok(s.length < 1200); assert.deepEqual(await f.unseal(a.prv, s), { id: b.id, n: 'B' }); await assert.rejects(f.unseal(b.prv, s)); await assert.rejects(f.unseal(a.prv, s.slice(0, -4) + 'AAAA'));
+});
+const arlberg = async () => { const { makeElev } = await import('../js/geo.js'), J = f => JSON.parse(readFileSync(`data/${f}`)), b = readFileSync('data/elev.bin'); return { id: 'arlberg', name: 'Ski Arlberg', cc: 'AT', box: HOME.box, origin: [10.1825, 47.1825], elev: makeElev(J('elev.json'), new Int16Array(b.buffer, b.byteOffset, b.length / 2)), geo: { pistes: J('pistes.geojson'), lifts: J('lifts.geojson'), points: J('points.geojson') } }; };
+test('nawigacja: prawdziwe połączenia, kierunki i wskazówki', async () => {
+  const nav = await import('../js/nav.js'), e = await arlberg(), g = nav.graph(e), town = n => { const c = e.geo.points.features.find(f => f.properties.name === n && f.properties.k === 'town').geometry.coordinates; return { lon: c[0], lat: c[1] }; }, L = n => e.geo.lifts.features.find(f => f.properties.name === n).geometry.coordinates;
+  const r = nav.route(g, town('Lech'), town('St. Anton'), 'red'); assert.ok(!r.error); assert.ok(r.sec > 3000 && r.sec < 9000, `${r.sec}`); assert.ok(!r.legs.some(l => l.c === 'black' || l.c === 'route'), 'bez czarnych');
+  for (const l of r.legs) { if (l.kind === 'l' && l.dir > 0) assert.ok(l.h1 > l.h0, `${l.name} jedzie w górę`); if (l.kind === 'p' && l.len > 200) assert.ok(l.h1 < l.h0 + 5, `${l.name} jedzie w dół`); }
+  near(r.pts.at(-1)[2], r.len, 1); const c = nav.coords(r, 1000), q = nav.locate(r, c[0][0], c[0][1], 950); near(q.m, 1000, 2); near(q.d, 0, 1); assert.equal(nav.legAt(r, 0), 0); assert.ok(nav.left(r, r.len).sec < 1);
+  const cue = nav.cues(r, (n, d) => `${n?.name ?? 'cel'} ${d}`); for (let i = 1; i < cue.length; i++) assert.ok(cue[i].m >= cue[i - 1].m, 'wskazówki po kolei'); assert.match(cue.at(-1).s, /^cel/);
+  const top = L('Sonnenkopfbahn').at(-1); assert.equal(nav.route(g, { lon: top[0], lat: top[1] }, town('Lech')).error, 'none'); assert.equal(nav.route(g, { lon: 12, lat: 47 }, town('Lech')).error, 'start');
+});
+test('cele: okresy i postęp', async () => {
+  const g = await import('../js/goals.js'), now = +new Date(2027, 0, 6, 15), D = (y, m, d, o) => ({ start: +new Date(y, m, d, 9), stats: { runs: 10, drop: 5000, dist: 30000, ...o }, spots: [{ name: 'A', cc: 'AT' }] });
+  const days = [D(2027, 0, 6), D(2027, 0, 5), D(2026, 11, 28), D(2026, 2, 1)]; assert.equal(new Date(g.from('week', now)).getDay(), 1); assert.equal(new Date(g.from('season', now)).getFullYear(), 2026);
+  assert.equal(g.progress({ m: 'dist', p: 'day', v: 40000 }, days, now).part, .75); assert.equal(g.progress({ m: 'runs', p: 'week', v: 20 }, days, now).done, true); assert.equal(g.progress({ m: 'days', p: 'season', v: 9 }, days, now).v, 3); assert.equal(g.progress({ m: 'spots', p: 'year', v: 9 }, days, now).v, 1);
+  assert.equal(g.add({ m: 'dist', p: 'day', v: -1 }), false); g.add({ m: 'dist', p: 'day', v: 1 }); g.add({ m: 'dist', p: 'day', v: 2 }); assert.equal(g.list().length, 1); g.wipe();
+});
+test('odznaka tylko za zjazd w ośrodku', async () => {
+  const { spotsOf } = await import('../js/badges.js'), e = await arlberg(), P = [{ lon: 10.2, lat: 47.13 }], run = o => ({ type: 'run', a: 0, b: 0, drop: 300, pistes: [{ ref: '1' }], ...o });
+  assert.deepEqual(await spotsOf({ pts: P, segs: [run()] }, e), [{ name: 'Ski Arlberg', cc: 'AT' }]); assert.deepEqual(await spotsOf({ pts: P, segs: [run({ type: 'lift' })] }, e), []); assert.deepEqual(await spotsOf({ pts: P, segs: [run({ drop: 10 })] }, e), []); assert.deepEqual(await spotsOf({ pts: P, segs: [run({ pistes: [{ off: true }] })] }, e), []);
+});
+test('kolory: napisy czytelne w każdym kolorze i własny kolor powyżej 80 km/h', async () => {
+  const { PALETTE, accentVars, contrast } = await import('../js/icons.js'), { speedColor, LOOK, steps } = await import('../js/map.js').catch(() => ({}));
+  for (const dark of [false, true]) for (const c of [...PALETTE.map(p => p[0]), '#ffffff', '#000000', '#ffff00', '#00ff00', '#123456']) { const v = accentVars(c, dark); assert.ok(contrast(v['--on'], v['--me']) >= 4.1, `${c} przycisk`); assert.ok(contrast(v['--mt'], dark ? '#141c23' : '#ffffff') >= 4.4, `${c} tekst`); }
+  if (speedColor) { assert.deepEqual(steps(), [20, 40, 60, 80]); for (const L of Object.values(LOOK)) { assert.equal(speedColor(95 / 3.6, L.s), L.s[4]); assert.notEqual(speedColor(70 / 3.6, L.s), L.s[4]); } }
+});
+test('prowadzenie na żywo: wskazówki po kolei, zmiana drogi i dojazd', async () => {
+  const el = () => ({ style: {}, hidden: true, innerHTML: '' }), els = {}, $ = id => els[id] ??= el(), said = [], mk = { setLngLat() { return mk; }, addTo() { return mk; }, remove() {} };
+  globalThis.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } }; globalThis.speechSynthesis = { cancel() {}, speak: u => u.text.trim() && said.push(u.text) }; document.createElement = el; globalThis.requestAnimationFrame = f => f();
+  const nav = await import('../js/nav.js'), { guide } = await import('../js/guide.js'), { toLL } = await import('../js/geo.js'), { makeLine, setOrigin } = await import('../js/geo.js'), e = await arlberg(); setOrigin(e.origin); e.pistes = e.geo.pistes.features.map(makeLine); e.lifts = e.geo.lifts.features.map(makeLine); set('lang', 'pl');
+  const end = n => e.geo.lifts.features.find(f => f.properties.name === n).geometry.coordinates, A = end('Galzigbahn').at(-1), B = end('Galzigbahn')[0]; let me = { lon: A[0], lat: A[1], t: Date.now(), acc: 6 }, clock = Date.now(); const real = Date.now; Date.now = () => clock;
+  try {
+    const G = guide({ $, M: { marker: () => mk, way() {}, fit() {}, focus() {} }, env: () => e, here: () => me, badge: l => l.name, toast() {}, dur: x => `${Math.round(x / 6e4)} min`, sheet() {}, watchOn() {} });
+    G.open({ lon: B[0], lat: B[1] }, 'Galzigbahn'); $('go').onclick({ target: { closest: () => ({ dataset: { g: 'go' } }) } }); assert.ok(G.on);
+    const go = (lon, lat) => { clock += 2000; me = { lon, lat, t: clock, acc: 6 }; return G.pos(me); }, ride = (r, a, b) => { for (let m = a; m <= b; m += 28) { const q = nav.at(r.pts, m), [lon, lat] = toLL(...q); const w = go(lon, lat); if (w) return w; } };
+    const g = nav.graph(e), r = nav.route(g, me, { lon: B[0], lat: B[1] }, 'red'); ride(r, 0, 1700); const n = said.length; assert.ok(n >= 3, said.join('|'));
+    const [x, y] = nav.at(r.pts, 1700); let p = null; for (let i = 0; i < 9; i++) { p = toLL(x + 260, y + 90 - i * 5); go(...p); } assert.ok(said.includes('Zmieniam drogę.'), said.join('|'));
+    const r2 = nav.route(g, { lon: p[0], lat: p[1] }, { lon: B[0], lat: B[1] }, 'red'), done = ride(r2, 0, r2.len); assert.equal(done, 'Galzigbahn', said.join('|')); assert.equal(G.on, false); assert.ok(said.slice(n).length >= 3 && said.at(-1) === 'Jesteś na miejscu.', said.join('|')); assert.equal(new Set(said).size > 4, true);
+  } finally { Date.now = real; }
 });

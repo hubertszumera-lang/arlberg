@@ -31,8 +31,8 @@ export function env(id) {
 async function load(id) {
   let r, geo, elev;
   if (id === HOME.id) {
-    const f = n => json(`data/${n}`), [m, b, lifts, pistes] = await Promise.all([f('elev.json'), fetch('data/elev.bin').then(r => r.arrayBuffer()), f('lifts.geojson'), f('pistes.geojson')]);
-    r = HOME; geo = { lifts, pistes }; elev = [m, b];
+    const f = n => json(`data/${n}`), [m, b, lifts, pistes, points] = await Promise.all([f('elev.json'), fetch('data/elev.bin').then(r => r.arrayBuffer()), f('lifts.geojson'), f('pistes.geojson'), f('points.geojson')]);
+    r = HOME; geo = { lifts, pistes, points }; elev = [m, b];
   } else { r = await store.region(id); if (!r) throw new Error('Tego rejonu nie ma już w telefonie.'); geo = r.geo; elev = r.elev; }
   const origin = [(r.box[0] + r.box[2]) / 2, (r.box[1] + r.box[3]) / 2]; setOrigin(origin);
   const m = elev[0], data = new Int16Array(elev[1]);

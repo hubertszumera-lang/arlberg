@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/180.png">
 <link rel="icon" href="icons/192.png">
-<script>try{const s=JSON.parse(localStorage['arlberg.ustawienia']||'{}'),t=s.theme||'auto';document.documentElement.dataset.theme=t==='auto'?matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light':t;document.documentElement.dataset.accent=s.accent||'zorza'}catch{document.documentElement.dataset.theme='light'}</script>
+<script>try{const s=JSON.parse(localStorage['arlberg.ustawienia']||'{}'),t=s.theme||'auto';document.documentElement.dataset.theme=t==='auto'?matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light':t;document.documentElement.style.cssText=localStorage['arlberg.kolor.'+document.documentElement.dataset.theme]||'';if(s.glass)document.documentElement.dataset.glass=''}catch{document.documentElement.dataset.theme='light'}</script>
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
 <link rel="stylesheet" href="css/app.css">
 </head>
@@ -26,6 +26,7 @@
   <button id="bPals" aria-label="Znajomi" hidden><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c0-4 3-6.2 6.5-6.2s6.5 2.2 6.5 6.2M16 4.8a3.4 3.4 0 0 1 0 6.4M18.5 14.6c1.9.8 3 2.7 3 5.4"/></svg></button>
 </div>
 <div class="top"><button id="bSos">SOS</button><button id="bReg" aria-label="Zmień rejon"><span id="regName">Ski Arlberg</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>
+<div id="turn" role="status" hidden></div>
 <div id="legend" hidden></div>
 <a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap, Overture, Mapzen</a>
 <main id="sheet">
@@ -33,13 +34,16 @@
   <section id="ride"></section>
   <section id="play" hidden></section>
   <section id="day" hidden></section>
+  <section id="go" hidden></section>
+  <section id="goals" hidden></section>
   <section id="hist" hidden></section>
   <section id="set" hidden></section>
-  <nav><button data-tab="ride" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 19 10 6l4 7 2-3 5 9z"/></svg>Jazda</button><button data-tab="day"><svg viewBox="0 0 24 24"><path d="M4 17c4 0 3-10 8-10s4 6 8 6"/><circle cx="4" cy="17" r="1.6"/><circle cx="20" cy="13" r="1.6"/></svg>Dzień</button><button data-tab="hist"><svg viewBox="0 0 24 24"><path d="M5 20v-6M10 20V9M15 20v-9M20 20V4"/></svg>Historia</button><button data-tab="set"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h2M12 17h8"/><circle cx="16" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/></svg>Ustawienia</button></nav>
+  <nav><button data-tab="ride" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 19 10 6l4 7 2-3 5 9z"/></svg>Jazda</button><button data-tab="day"><svg viewBox="0 0 24 24"><path d="M4 17c4 0 3-10 8-10s4 6 8 6"/><circle cx="4" cy="17" r="1.6"/><circle cx="20" cy="13" r="1.6"/></svg>Dzień</button><button data-tab="goals"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6"/></svg>Cele</button><button data-tab="hist"><svg viewBox="0 0 24 24"><path d="M5 20v-6M10 20V9M15 20v-9M20 20V4"/></svg>Historia</button><button data-tab="set"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h2M12 17h8"/><circle cx="16" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/></svg>Ustawienia</button></nav>
 </main>
 <div id="pocket" hidden><p id="pState"></p><div id="pSpeed">0</div><p id="pUnit">km/h</p><p id="pStats"></p><button id="pHold"><span>Przytrzymaj, aby odblokować</span></button></div>
 <dialog id="search"><form method="dialog"><input id="q" type="search" placeholder="Numer lub nazwa trasy, wyciąg" autocomplete="off" aria-label="Szukaj"><button>Zamknij</button></form><ul id="found"></ul></dialog>
 <dialog id="regs"><header><h1>Rejony</h1><button data-a="close">Gotowe</button></header><input id="rq" type="search" placeholder="Szukaj ośrodka na świecie" autocomplete="off" aria-label="Szukaj ośrodka"><div id="rlist"></div></dialog>
+<dialog id="wxd"></dialog>
 <dialog id="pals"><header><h1>Znajomi</h1><button data-a="close">Gotowe</button></header><div id="plist"></div></dialog>
 <dialog id="msg"><div id="msgBody"></div></dialog>
 <input id="file" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden>

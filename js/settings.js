@@ -4,6 +4,7 @@ export const DEF = {
   theme: 'auto', accent: 'zorza', ambient: 1, big: false,
   contours: true, names: true, ground: true, relief: 1.25, sun: true, turn: false,
   limit: 0, voice: false, awake: !native, goal: 0,
+  glass: false, icon: 'szczyt', iconColor: 'zorza', note: true, navVoice: true, navMode: 'red',
   tempo: 10, camera: true, next: true,
   unit: 'km', lang: 'auto', ice: '', saver: false, weather: true, region: 'arlberg',
 };
@@ -25,9 +26,18 @@ export const FORM = [
   ['Język', [{ k: 'lang', t: 'seg', n: 'Język aplikacji', o: [['auto', 'Jak telefon'], ['pl', 'Polski'], ['de', 'Deutsch'], ['en', 'English']] }]],
   ['Wygląd', [
     { k: 'theme', t: 'seg', n: 'Motyw', o: [['auto', 'Jak telefon'], ['light', 'Dzień'], ['dark', 'Noc']] },
-    { k: 'accent', t: 'dot', n: 'Kolor', o: [['zorza', 'Zorza'], ['lod', 'Lodowiec'], ['alpen', 'Alpenglow'], ['slonce', 'Słońce'], ['jagoda', 'Jagoda']] },
+    { k: 'accent', t: 'pal', n: 'Kolor aplikacji', own: true },
+    { k: 'glass', t: 'sw', n: 'Liquid glass', d: 'Panele jak ze szkła, mapa prześwituje pod spodem.' },
     { k: 'ambient', t: 'seg', n: 'Światło ambientowe', d: 'Brzegi ekranu świecą kolorem prędkości.', o: [[0, 'Wył.'], [1, 'Delikatne'], [2, 'Mocne']] },
     { k: 'big', t: 'sw', n: 'Duże cyfry', d: 'Łatwiej odczytać prędkość w goglach.' },
+  ]],
+  ['Ikona aplikacji', [
+    { k: 'icon', t: 'icon', n: 'Wzór' },
+    { k: 'iconColor', t: 'pal', n: 'Kolor ikony' },
+  ]],
+  ['Nawigacja', [
+    { k: 'navMode', t: 'seg', n: 'Którędy prowadzić', o: [['blue', 'Łatwe trasy'], ['red', 'Bez czarnych'], ['all', 'Najszybciej']] },
+    { k: 'navVoice', t: 'sw', n: 'Głos wskazówek', d: 'Mówi, gdzie skręcić i do którego wyciągu jechać.' },
   ]],
   ['Mapa', [
     { k: 'relief', t: 'seg', n: 'Wypukłość gór w 3D', o: [[1, 'Prawdziwa'], [1.25, 'Lekka'], [1.7, 'Mocna']] },
@@ -38,9 +48,9 @@ export const FORM = [
     { k: 'contours', t: 'sw', n: 'Warstwice', d: 'Dostępne dla Ski Arlberg, po zbliżeniu.' },
   ]],
   ['Podczas jazdy', [
-    { k: 'goal', t: 'seg', n: 'Cel dnia: metry w dół', o: [[0, 'Brak'], [3000, '3000'], [5000, '5000'], [8000, '8000'], [10000, '10 000']] },
     { k: 'limit', t: 'seg', n: 'Ostrzegaj o prędkości', d: 'Dźwięk po przekroczeniu. Działa przy włączonym ekranie.', o: [[0, 'Wył.'], [40, '40'], [50, '50'], [60, '60'], [70, '70'], [80, '80']] },
     { k: 'voice', t: 'sw', n: 'Głos po każdym zjeździe', d: 'Czyta prędkość i metry w dół. Działa przy włączonym ekranie.' },
+    { k: 'note', t: 'sw', n: 'Opis po jeździe', d: 'Po zakończeniu dnia zapyta, czy chcesz coś dopisać.' },
     { k: 'awake', t: 'sw', n: 'Nie wygaszaj ekranu podczas nagrywania', d: 'W Safari zostaw włączone, bo po wygaszeniu GPS się zatrzyma.' },
   ]],
   ['Odtwarzanie zjazdów', [

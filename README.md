@@ -6,6 +6,8 @@ Aplikacja webowa (PWA) do nagrywania dnia na nartach w Ski Arlberg i ponad 4600 
 - `python3 tools/make_sw.py`: uruchom po każdej zmianie plików (odświeża listę offline)
 - `tools/build_data.py`: buduje dane mapy z Overture Maps i AWS Terrain Tiles
 - `tools/build_world.py`: buduje `world/`, czyli trasy i wyciągi wszystkich ośrodków do pobierania w aplikacji
+- `js/nav.js`: nawigacja po trasach i wyciągach, `js/guide.js`: prowadzenie na żywo
+- `js/icons.js` i `node tools/make_icons.cjs`: wzory ikon aplikacji w 18 kolorach
 - `js/i18n.js`: słownik języków; `npm test` wykrywa brakujące tłumaczenia
 - `node tools/make_demo.mjs`: generuje przykładowy dzień
 

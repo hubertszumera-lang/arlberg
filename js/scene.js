@@ -29,7 +29,7 @@ export function skyCard(e, t) {
 export const isDark = e => sun(Date.now(), e.origin[1], e.origin[0]).alt < -3;
 
 // --- pogoda na szczycie (Open-Meteo)
-const KIND = c => c === 0 ? 'bezchmurnie' : c < 3 ? 'lekkie chmury' : c === 3 ? 'pochmurno' : c < 50 ? 'mgła' : c < 70 && c !== 56 && c !== 57 ? 'deszcz' : c < 80 || c === 85 || c === 86 ? 'śnieg' : c < 90 ? 'przelotny deszcz' : 'burza';
+export const KIND = c => c === 0 ? 'bezchmurnie' : c < 3 ? 'lekkie chmury' : c === 3 ? 'pochmurno' : c < 50 ? 'mgła' : c < 70 && c !== 56 && c !== 57 ? 'deszcz' : c < 80 || c === 85 || c === 86 ? 'śnieg' : c < 90 ? 'przelotny deszcz' : 'burza';
 const wx = new Map();
 export async function weather(e) {
   if (!S.weather || S.saver || !navigator.onLine) return null; const old = wx.get(e.id); if (old && Date.now() - old.t < 18e5) return old.w;
@@ -47,6 +47,6 @@ export function glow(v) {
 }
 
 // --- dźwięk i głos
-let ac; export const unlock = () => { try { ac ??= new AudioContext(); ac.resume(); if (S.voice && globalThis.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); } catch { /* bez dźwięku */ } };
+let ac; export const unlock = (voice = S.voice) => { try { ac ??= new AudioContext(); ac.resume(); if (voice && globalThis.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); } catch { /* bez dźwięku */ } };
 export function beep() { if (!ac) return; const t = ac.currentTime; for (const k of [0, .2]) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 1150; g.gain.setValueAtTime(.0001, t + k); g.gain.exponentialRampToValueAtTime(.5, t + k + .02); g.gain.exponentialRampToValueAtTime(.0001, t + k + .15); o.connect(g).connect(ac.destination); o.start(t + k); o.stop(t + k + .16); } }
 export function say(s, lang) { try { const u = new SpeechSynthesisUtterance(s); u.lang = lang; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch { /* brak głosu */ } }

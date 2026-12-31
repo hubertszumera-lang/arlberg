@@ -127,10 +127,10 @@ final class Guide: NSObject, AVSpeechSynthesizerDelegate {
         if list.isEmpty { voice.stopSpeaking(at: .immediate) }
     }
 
-    /// Przepuszcza najwyżej dwie pominięte wskazówki, żeby trasa biegnąca obok niczego nie przeskoczyła.
+    /// Przepuszcza najwyżej pięć pominiętych wskazówek, żeby trasa biegnąca obok niczego nie przeskoczyła.
     func move(_ l: CLLocation) {
         guard next < cues.count, l.horizontalAccuracy >= 0, l.horizontalAccuracy < 60 else { return }
-        for i in next..<min(cues.count, next + 3) where l.distance(from: cues[i].at) < cues[i].r + min(l.horizontalAccuracy, 20) {
+        for i in next..<min(cues.count, next + 6) where l.distance(from: cues[i].at) < cues[i].r + min(l.horizontalAccuracy, 20) {
             next = i + 1; say(cues[i].text, lang); return
         }
     }

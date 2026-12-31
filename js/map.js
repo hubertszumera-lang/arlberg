@@ -9,16 +9,16 @@ ml.addProtocol('teren', async r => ({ data: await tile(r.url.slice(8)) }));
 // Kolory mapy: dzień i noc. s: prędkość od wolnej do szybkiej, zawsze ku większemu kontrastowi z tłem.
 export const LOOK = {
   light: { bg: '#eef4f8', forest: '#c3d5d2', rock: '#dcdee5', water: '#9cc6e6', town: '#e8dfd7', shadow: '#466284', high: '#ffffff', acc: '#7d93ab', cont: '#6e88a3', road: '#ffffff', rail: '#8c97a2', lift: '#33414e', ltext: '#2a3540', peak: '#4c5f73', text: '#10202e', halo: '#f8fbfd', edge: '#ffffff', bedge: '#ffffff', sky: '#8fbde6', hor: '#eef4f8',
-    p: { green: '#23924a', blue: '#1668c7', red: '#d22f27', black: '#1c1f24', route: '#c98a00', link: '#7b8794' }, s: ['#e39a00', '#ea5f24', '#cf2560', '#64186a'] },
+    p: { green: '#23924a', blue: '#1668c7', red: '#d22f27', black: '#1c1f24', route: '#c98a00', link: '#7b8794' }, s: ['#e39a00', '#ea5f24', '#cf2560', '#74207c', '#17106b'] },
   dark: { bg: '#10181f', forest: '#15292a', rock: '#1c252e', water: '#143a54', town: '#2a2c30', shadow: '#04080c', high: '#6d8ba6', acc: '#1d2b37', cont: '#5b7389', road: '#33414d', rail: '#4a5661', lift: '#b3c2ce', ltext: '#d5e0e8', peak: '#93a9bb', text: '#eef5f9', halo: '#10181f', edge: '#0b1116', bedge: '#dfe8ee', sky: '#14263a', hor: '#1b2a38',
-    p: { green: '#3fc173', blue: '#4b9dff', red: '#ff5d52', black: '#0a0d10', route: '#ffbf3d', link: '#8a98a5' }, s: ['#8f63e0', '#e8488f', '#ff8f45', '#ffe57d'] },
+    p: { green: '#3fc173', blue: '#4b9dff', red: '#ff5d52', black: '#0a0d10', route: '#ffbf3d', link: '#8a98a5' }, s: ['#8f63e0', '#e8488f', '#ff8f45', '#ffdf70', '#c9fff4'] },
 };
 export const look = () => LOOK[document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'];
-const STEP = { km: [20, 40, 60], mi: [15, 25, 40] }; export const steps = () => STEP[S.unit];
+const STEP = { km: [20, 40, 60, 80], mi: [15, 25, 40, 50] }; export const steps = () => STEP[S.unit];
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), hex = a => '#' + a.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
 export const mix = (a, b, t) => { const p = rgb(a), q = rgb(b); return hex(p.map((v, i) => v + (q[i] - v) * t)); };
 // Płynny kolor dla prędkości (m/s)
-export function speedColor(v, s = look().s) { const st = steps(), k = toV(v), c = [st[0] / 2, (st[0] + st[1]) / 2, (st[1] + st[2]) / 2, st[2] * 1.12]; if (k <= c[0]) return s[0]; for (let i = 1; i < 4; i++) if (k < c[i]) return mix(s[i - 1], s[i], (k - c[i - 1]) / (c[i] - c[i - 1])); return s[3]; }
+export function speedColor(v, s = look().s) { const st = steps(), k = toV(v), n = st.length, c = [st[0] / 2, ...st.slice(1).map((x, i) => (st[i] + x) / 2), st[n - 1] * 1.03]; if (k <= c[0]) return s[0]; for (let i = 1; i <= n; i++) if (k < c[i]) return mix(s[i - 1], s[i], (k - c[i - 1]) / (c[i] - c[i - 1])); return s[n]; }
 
 const FONT = ['Barlow'], MED = ['Barlow Medium'], empty = { type: 'FeatureCollection', features: [] };
 const zoom = (...s) => ['interpolate', ['exponential', 1.5], ['zoom'], ...s], by = (o, d) => ['match', ['get', 'c'], ...Object.entries(o).flat(), d], round = { 'line-cap': 'round', 'line-join': 'round' };
@@ -40,7 +40,9 @@ const layers = L => {
     { id: 'focus', type: 'line', source: 'focus', layout: round, paint: { 'line-color': '#ffc933', 'line-width': zoom(10, 7, 13, 14, 16, 24), 'line-opacity': .75 } },
     { id: 'track-edge', type: 'line', source: 'track', filter: ['has', 'b'], layout: round, paint: { 'line-color': L.edge, 'line-width': zoom(10, 3.4, 13, 7, 16, 11) } },
     { id: 'track-lift', type: 'line', source: 'track', filter: ['!', ['has', 'b']], paint: { 'line-color': L.lift, 'line-width': zoom(10, 1.6, 16, 5), 'line-dasharray': [1, 1.2], 'line-opacity': .7 } },
-    { id: 'track', type: 'line', source: 'track', filter: ['has', 'b'], layout: round, paint: { 'line-color': ['match', ['get', 'b'], 0, L.s[0], 1, L.s[1], 2, L.s[2], L.s[3]], 'line-width': zoom(10, 2.2, 13, 4.6, 16, 8) } },
+    { id: 'track', type: 'line', source: 'track', filter: ['has', 'b'], layout: round, paint: { 'line-color': ['match', ['get', 'b'], 0, L.s[0], 1, L.s[1], 2, L.s[2], 3, L.s[3], L.s[4]], 'line-width': zoom(10, 2.2, 13, 4.6, 16, 8) } },
+    { id: 'way-edge', type: 'line', source: 'way', layout: round, paint: { 'line-color': L.text, 'line-width': zoom(10, 6, 13, 11, 16, 18) } },
+    { id: 'way', type: 'line', source: 'way', layout: round, paint: { 'line-color': '#ffc933', 'line-width': zoom(10, 3.4, 13, 6.5, 16, 11) } },
     { id: 'run-edge', type: 'line', source: 'run', layout: round, paint: { 'line-color': L.edge, 'line-width': zoom(10, 6, 13, 12, 16, 18) } },
     { id: 'run', type: 'line', source: 'run', layout: round, paint: { 'line-color': L.s[1], 'line-width': zoom(10, 4, 13, 7.5, 16, 12) } },
     { id: 'piste-text', type: 'symbol', source: 'pistes', minzoom: 12.6, filter: ['any', ['has', 'ref'], ['has', 'name']], layout: { 'symbol-placement': 'line', 'text-field': label, 'text-font': FONT, 'text-size': 13, 'text-offset': [0, -.9], 'symbol-spacing': 420, 'text-max-angle': 35 }, paint: { 'text-color': pt, ...halo } },
@@ -60,7 +62,7 @@ export function createMap(el, pad, home) {
     container: el, attributionControl: false, minZoom: 7, maxZoom: 17.5, maxPitch: 75, bounds: home, fitBoundsOptions: { padding: pad() },
     style: {
       version: 8, 'font-faces': { Barlow: at('vendor/barlow-latin-600.woff2'), 'Barlow Medium': at('vendor/barlow-latin-500.woff2') },
-      sources: { dem: dem(), shade: dem(), contours: mem(), ground: mem(), roads: mem(), areas: mem(), pistes: mem(), lifts: mem(), points: mem(), track: mem(), focus: mem(), run: { ...mem(), lineMetrics: true }, me: mem() },
+      sources: { dem: dem(), shade: dem(), contours: mem(), ground: mem(), roads: mem(), areas: mem(), pistes: mem(), lifts: mem(), points: mem(), track: mem(), focus: mem(), way: mem(), run: { ...mem(), lineMetrics: true }, me: mem() },
       sky: sky(look()), layers: layers(look()),
     },
   });
@@ -68,7 +70,7 @@ export function createMap(el, pad, home) {
   const ready = new Promise(r => map.once('style.load', r)), set = (id, d) => ready.then(() => map.getSource(id)?.setData(d));
   let is3D = false, box = home, day = null, run = null, got = null, lit = null;
   const line = (pts, props) => ({ type: 'Feature', properties: props, geometry: { type: 'LineString', coordinates: pts } });
-  const bucket = v => { const k = toV(v), s = steps(); let b = 0; while (b < 3 && k >= s[b]) b++; return b; };
+  const bucket = v => { const k = toV(v), s = steps(); let b = 0; while (b < s.length && k >= s[b]) b++; return b; };
   const dim = () => ready.then(() => {
     for (const l of ['pistes', 'routes', 'lifts']) map.setPaintProperty(l, 'line-opacity', day || run ? .5 : 1);
     for (const [l, o] of [['track', .3], ['track-edge', .3], ['track-lift', .3]]) map.setPaintProperty(l, 'line-opacity', run ? o : l === 'track-lift' ? .7 : 1);
@@ -90,7 +92,7 @@ export function createMap(el, pad, home) {
     region(e, move = true) {
       box = e.view; const own = e.id === 'arlberg';
       for (const f of ['contours', 'ground', 'roads', 'areas']) set(f, own ? at(`data/${f}.geojson`) : empty);
-      set('pistes', e.geo.pistes); set('lifts', e.geo.lifts); set('points', e.geo.points ?? at('data/points.geojson')); if (move) api.home();
+      set('pistes', e.geo.pistes); set('lifts', e.geo.lifts); set('points', e.geo.points); if (move) api.home();
     },
     theme() {
       ready.then(() => { const L = look(); for (const l of layers(L)) for (const k in l.paint) map.setPaintProperty(l.id, k, l.paint[k]); map.setSky(sky(L)); lit = null; dim(); gradient(); api.got(got); });
@@ -119,6 +121,8 @@ export function createMap(el, pad, home) {
     run(pts) { run = pts?.length > 1 ? pts : null; dim(); ready.then(gradient); return set('run', run ? line(run.map(p => [p.lon, p.lat]), {}) : empty); },
     // Podświetla przejechane trasy z kolekcji.
     got(ids) { got = ids; ready.then(() => map.setFilter('got', ids?.length ? ['in', ['get', 'id'], ['literal', ids]] : ['==', ['get', 'id'], -1])); },
+    way: c => set('way', c?.length > 1 ? line(c, {}) : empty),
+    tap: f => map.on('click', e => f({ lon: e.lngLat.lng, lat: e.lngLat.lat })),
     focus: lines => set('focus', { type: 'FeatureCollection', features: (lines ?? []).map(l => line(l, {})) }),
     me: (p, live) => set('me', p ? { type: 'Feature', properties: live ? { live: 1 } : {}, geometry: { type: 'Point', coordinates: [p.lon, p.lat] } } : empty),
     follow: (p, deg) => map.easeTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 14), padding: pad(), duration: 800, ...(deg != null ? { bearing: deg } : {}) }),
