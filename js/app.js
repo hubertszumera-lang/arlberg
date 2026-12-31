@@ -17,6 +17,7 @@ import * as resort from './resort.js';
 import * as shade from './shade.js';
 import { SPORTS, of as sportOf, down } from './sports.js';
 import { worldMap } from './worldmap.js';
+import * as photos from './photos.js';
 import { gate } from './gate.js';
 import * as wrapped from './wrapped.js';
 import * as together from './together.js';
@@ -74,7 +75,7 @@ const envFor = day => reg.env(day.region ?? 'arlberg').catch(() => reg.env('arlb
 
 // --- zakładki
 function show(to) {
-  closePlay(); closeSun(); if (G.card) G.close(); tab = to; queueMicrotask(drawMarks); for (const s of ['ride', 'day', 'goals', 'hist', 'pals', 'set']) { $(s).hidden = s !== to; $(s).scrollTop = 0; } glow(null);
+  closePlay(); closeSun(); if (to !== 'day') noShots(); if (G.card) G.close(); tab = to; queueMicrotask(drawMarks); for (const s of ['ride', 'day', 'goals', 'hist', 'pals', 'set']) { $(s).hidden = s !== to; $(s).scrollTop = 0; } glow(null);
   document.querySelectorAll('nav button').forEach(b => b.dataset.tab === to ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   if (to !== 'hist') M.got(null);
   if (to === 'ride') { M.focus(null); drawRide(); if (rec) use(rec.day.region, false); M.track(rec?.res ?? null); shown(rec?.res?.segs.length); if (here) M.me(here, true); else M.me(null); }
@@ -103,7 +104,7 @@ let cheered = new Set(); function cheer() { const a = withNow(); for (const g of
 function drawRide() {
   const el = $('ride');
   if (!rec) {
-    el.innerHTML = `${sky()}<div class="go2"><button class="sport" data-a="sport" aria-label="${t('Sport')}: ${t(SPORTS[S.sport].n)}"><span>${SPORTS[S.sport].i}</span>${t(SPORTS[S.sport].n)}</button><button class="big" data-a="start">${t('Zacznij nagrywać')}</button></div>
+    el.innerHTML = `${sky()}<div class="go2"><button class="sport" data-a="sport" aria-label="${t('Sport')}: ${t(SPORTS[S.sport].n)}"><span>${SPORTS[S.sport].i}</span>${t(SPORTS[S.sport].n)}</button><button class="big" data-a="start" ${boot ? 'disabled' : ''}>${boot ? t('Chwila…') : t('Zacznij nagrywać')}</button></div>
       ${todays()}<div class="row"><button data-a="inf">${t('O ośrodku i mapka')}</button><button data-a="sun">${t('Słońce i cień')}</button></div><div class="links"><button data-a="gpx">${t('Wczytaj GPX')}</button><button data-a="demo">${t('Przykładowy dzień')}</button></div><p class="mut fine">${pals.state().live ? t('Gdy nagrywasz, znajomi widzą Twoją pozycję.') : t('Dane zostają w tym telefonie.')}</p>`;
     if (env && !wx) { const e = env; weather(e).then(w => { if (w && env === e) { wx = w; if (tab === 'ride' && !rec) drawRide(); } }).catch(() => {}); } return;
   }
@@ -200,8 +201,11 @@ async function flush() {
   if (!rec?.buf.length) return; const r = rec, b = r.buf; r.buf = [];
   try { await store.addPoints(r.day.id, b); } catch { r.buf = [...b, ...r.buf]; if (!r.warned) { r.warned = true; toast('Nie mogę zapisać danych w telefonie. Zwolnij miejsce.'); } }
 }
+// Dopóki nie wiadomo, czy trwa nagranie, „Start” jest zablokowany: nowy dzień skasowałby punkty zebrane przez iPhone'a w tle.
+let boot = true, wantStart = false; const booted = () => { if (!boot) return; boot = false; if (tab === 'ride' && !rec) drawRide(); };
 async function start() {
-  if (rec) return; unlock(); buzz(); if (native) watchOff(); const e = env, day = { id: `d${Date.now()}`, start: Date.now(), open: true, region: e?.id ?? 'arlberg', ...(S.sport === 'ski' ? {} : { sport: S.sport }) };
+  if (rec || boot || wantStart) return; if (native) { wantStart = true; const st = await native('state').catch(() => null); wantStart = false; if (rec) return; if (st?.on && st.id) return void resumeDay(); }
+  unlock(); buzz(); if (native) watchOff(); const e = env, day = { id: `d${Date.now()}`, start: Date.now(), open: true, region: e?.id ?? 'arlberg', ...(S.sport === 'ski' ? {} : { sport: S.sport }) };
   rec = { day, env: e, all: [], buf: [], next: 0, ok: null, bad: 0, last: null, res: null }; if (!e) reg.env(day.region).then(x => { rec && (rec.env ??= x); }).catch(() => {}); follow = true; cheer.first = true; reload().then(cheer); beam(); act(); watchOn(); wake(true); drawRide(); navigator.storage?.persist?.().catch(() => {});
   try { await store.saveDay(day); } catch { toast('Tryb prywatny: dzień nie zapisze się po zamknięciu.'); }
 }
@@ -216,7 +220,7 @@ async function stop() {
 // Po jeździe po kolei: nowa odznaka, opis, prośba o opinię.
 const closed = () => new Promise(ok => $('msg').addEventListener('close', () => setTimeout(ok, 250), { once: true }));
 async function after(day, fresh) {
-  sync();
+  sync(); if (native && S.photos) findPhotos(false);
   await new Promise(ok => setTimeout(ok, 900)); const free = () => !rec && tab === 'day' && view?.day.id === day.id && !document.querySelector('dialog[open]');
   if (fresh.length && free()) { dialog(`<div class="won">${fresh.map(x => badges.medal(x)).join('')}<h1>${fresh.length > 1 ? t('Nowe odznaki') : t('Nowa odznaka')}</h1><p>${fresh.map(x => `${badges.flag(x.cc)} ${esc(x.name)}`).join('<br>')}</p></div><button class="big" data-a="x">${t('Super')}</button>`); await closed(); }
   const real = day.stats.runs || day.stats.dist > 300; if (S.note && !day.note && real && free()) { askNote(true); await closed(); }
@@ -225,6 +229,23 @@ async function after(day, fresh) {
 function askNote(auto) {
   const d = view.day; dialog(`<h1>${auto ? t('Jak było?') : t('Opis dnia')}</h1><textarea id="nText" maxlength="2000" rows="5" placeholder="${t('Warunki, z kim, co się udało…')}" aria-label="${t('Opis dnia')}">${esc(d.note ?? '')}</textarea><button class="big" data-a="s">${t('Zapisz')}</button><div class="row"><button data-a="x">${auto ? t('Pomiń') : t('Anuluj')}</button></div>${auto ? `<p class="mut fine">${t('To pytanie wyłączysz w ustawieniach.')}</p>` : ''}`,
     { s: async () => { d.note = $('nText').value.trim() || undefined; d.mod = Date.now(); await store.saveDay(d).catch(() => toast('Nie udało się zapisać dnia.')); if (tab === 'day' && !P) drawDay(false); sync(); } });
+}
+// --- zdjęcia z dnia: pasek pod wynikami i miniatury na mapie
+let shots = []; const noShots = () => { shots.forEach(x => { x.m?.remove(); URL.revokeObjectURL(x.u); }); shots = []; };
+async function drawPhotos() {
+  const el = $('dPh'), v = view, d = v?.day; if (!el || d.demo) return noShots(); const L = d.photos ?? [], u = await Promise.all(L.map(p => photos.thumb(d, p))); if (view !== v || !$('dPh') || tab !== 'day') return u.forEach(x => URL.revokeObjectURL(x)); noShots();
+  shots = L.map((p, i) => ({ p, u: u[i] })).filter(x => x.u); const add = `<button class="ph-add ${shots.length ? '' : 'wide'}" data-ph="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4Z"/><circle cx="12" cy="13" r="3.4"/></svg>${shots.length ? '' : t('Dodaj zdjęcia z dnia')}</button>`;
+  $('dPh').innerHTML = `<div class="ph">${shots.map((x, i) => `<button data-ph="${i}" aria-label="${t('Zdjęcie, {0}', hm(x.p.t))}"><img src="${x.u}" alt=""><small>${hm(x.p.t)}</small></button>`).join('')}${add}</div>`;
+  if (!P) shots.forEach((x, i) => { const n = document.createElement('button'); n.className = 'shot'; n.style.backgroundImage = `url(${x.u})`; n.setAttribute('aria-label', t('Zdjęcie, {0}', hm(x.p.t))); n.onclick = e => { e.stopPropagation(); openPhoto(i); }; x.m = M.marker(n).setLngLat([x.p.lon, x.p.lat]).addTo(M.map); });
+}
+async function findPhotos(loud) {
+  const v = view, d = v.day; const r = await photos.scan(d, v.pts, true).catch(() => null); if (view !== v || !r) return; if (r.n) drawPhotos();
+  if (r.status === 'denied') { if (loud) dialog(`<h1>${t('Brak dostępu do zdjęć')}</h1><p>${t('Włącz go w Ustawieniach iPhone’a: Aplikacje, Arlberg, Zdjęcia.')}</p><button class="big" data-a="x">OK</button>`); return; } if (loud || r.n) toast(r.n ? t('Dodane zdjęcia: {0}', r.n) : 'Brak zdjęć przy tym śladzie.');
+}
+$('dayPic').onchange = async e => { const f = [...e.target.files]; e.target.value = ''; if (!f.length || !view) return; const v = view; toast('Sprawdzam zdjęcia…'); const r = await photos.pick(v.day, v.pts, f); if (view === v && r.n) drawPhotos(); toast(r.no ? t('Dodane: {0}. Pominięte: {1}, nie z tego dnia lub miejsca.', r.n, r.no) : t('Dodane zdjęcia: {0}', r.n)); };
+async function openPhoto(i) {
+  const v = view, x = shots[i], w = $('big'), u = x && await photos.full(v.day, x.p); if (!u) return; w.innerHTML = `<div class="zoom"><img src="${u}" alt="${t('Zdjęcie, {0}', hm(x.p.t))}" draggable="false"></div><button class="b-x" aria-label="${t('Zamknij')}"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button class="b-d" aria-label="${t('Usuń zdjęcie')}"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button><p>${hm(x.p.t)}</p>${shots.length > 1 ? `<div class="b-n"><button data-n="-1" ${i ? '' : 'disabled'} aria-label="${t('Poprzedni')}"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button data-n="1" ${i < shots.length - 1 ? '' : 'disabled'} aria-label="${t('Następny')}"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>` : ''}`; if (!w.open) w.showModal(); resort.zoomer(w.firstChild, w.querySelector('img'));
+  w.querySelector('.b-x').onclick = () => w.close(); w.querySelector('.b-n')?.addEventListener('click', e => { const n = e.target.closest('[data-n]'); if (n && !n.disabled) { URL.revokeObjectURL(u); openPhoto(i + +n.dataset.n); } }); w.querySelector('.b-d').onclick = async () => { await photos.drop(v.day, x.p); w.close(); drawPhotos(); toast('Usunięte z aplikacji. W galerii zostaje.'); };
 }
 // wygaszenie, powrót, awaria
 document.addEventListener('visibilitychange', () => { if (!rec) return; if (document.hidden) flush(); else if (!rec.paused) { if (native) return poll(); wake(true); watchOff(); watchOn(); } });
@@ -251,6 +272,7 @@ async function drawDay(fit) {
   el.innerHTML = `<div><h1>${day.demo ? t('Przykładowy dzień') : esc(date(day.start))}</h1><p class="mut">${day.demo ? t('Symulacja na prawdziwych trasach') : `${esc(env?.name ?? '')}, ${hm(s.t0)}–${hm(s.t1)}`}${mv ? '' : `, ${s.runs} ${runs(s.runs)}`}</p>${day.demo ? '' : `<button class="tag" data-a="sport">${sportOf(day).i} ${t(sportOf(day).n)}</button>`}</div>
     ${stats([t('maks.'), kmh(s.max), U.v], mv ? [t('w górę'), alt(s.up), U.h] : [t('w dół'), alt(s.drop), U.h], [t('dystans'), ...km(s.dist).split(' ')], [t('w ruchu'), dur(s.ski)])}
     ${day.note ? `<button class="note" data-a="note" aria-label="${t('Zmień opis')}">${esc(day.note)}</button>` : ''}
+    <div id="dPh"></div>
     <div class="row"><button data-a="film" class="tint">${t('Odtwórz dzień')}</button><button data-a="card">${t('Karta dnia')}</button>${day.demo || day.note || !S.note ? '' : `<button data-a="note">${t('Dodaj opis')}</button>`}</div>
     ${s.gaps ? `<p class="warn">${t('Przerwy w sygnale GPS: {0}. W tym czasie prędkość nie była mierzona.', s.gaps)}</p>` : ''}
     <div class="prof"></div>
@@ -259,9 +281,10 @@ async function drawDay(fit) {
       ? `<li><button data-i="${i}" aria-label="${t('Odtwórz zjazd {0}', ++n)}"><time>${hm(g.t0)}</time><span>${g.pistes.map(badge).join('') || (mv ? t('Odcinek {0}', n) : t('Zjazd'))}</span><b>${kmh(g.max)} ${U.v}<i style="background:${speedColor(g.max)}"></i></b>${GO}<small>${km(g.dist)}, ${mv ? `${alt(g.climb)} ${U.h} ${t('w górę')}` : `${alt(g.drop)} ${U.h} ${t('w dół')}`}, ${dur(g.t1 - g.t0)}, ${t('średnio')} ${kmh(g.avg)} ${U.v}</small></button></li>`
       : `<li class="l"><button data-i="${i}"><time>${hm(g.t0)}</time><span>${esc(g.name ?? t('Wyciąg'))}${g.down ? ` (${t('w dół')})` : ''}</span><span>${dur(g.t1 - g.t0)}</span></button></li>`).join('')}</ol>
     <div class="links"><button data-a="export">${t('Zapisz GPX')}</button>${day.demo ? '' : `<button data-a="del" class="bad">${t('Usuń dzień')}</button>`}</div>`;
-  profile(el.querySelector('.prof'), view, p => M.me(p));
+  profile(el.querySelector('.prof'), view, p => M.me(p)); drawPhotos();
 }
 $('day').onclick = e => {
+  const ph = e.target.closest('[data-ph]')?.dataset.ph; if (ph) return ph !== 'add' ? openPhoto(+ph) : native ? findPhotos(true) : $('dayPic').click();
   const a = e.target.closest('[data-a]')?.dataset.a, b = e.target.closest('[data-i]');
   if (a) ({ gpx: () => $('file').click(), demo, export: exportGPX, del: askDel, film: () => openPlay('all', true), card: makeCard, sport: () => pickSport(view.day.sport ?? 'ski', async k => { const d = view.day; d.sport = k; d.mod = Date.now(); const x = anal(view.raw, env, d); Object.assign(d, { stats: x.stats, got: gotOf(x), spots: undefined }); view = { day: d, raw: view.raw, ...x }; await store.saveDay(d).catch(() => {}); sync(); drawDay(false); }), note: () => askNote(false) })[a]?.();
   if (b) openPlay(+b.dataset.i, true);
@@ -271,7 +294,7 @@ $('day').onclick = e => {
 function openPlay(i, go = false) {
   const { segs, pts, stats: s } = view, all = i === 'all', g = all ? { a: 0, b: pts.length - 1, all: true } : segs[i], order = segs.map((g, i) => g.type === 'run' ? i : -1).filter(k => k >= 0); P?.destroy(); if (!g) return;
   const prev = all ? null : segs[i].type === 'run' ? order[order.indexOf(i) - 1] : order.findLast(k => k < i), next = all ? null : segs[i].type === 'run' ? order[order.indexOf(i) + 1] : order.find(k => k > i);
-  playing = i; queueMicrotask(drawMarks); Pn.unmini(); setUp(false); $('sheet').classList.add('play'); $('day').hidden = true; $('play').hidden = false; M.me(null); M.focus(null); M.track(view); shown(false); M.run(all ? null : pts.slice(g.a, g.b + 1));
+  shots.forEach(x => x.m?.remove()); playing = i; queueMicrotask(drawMarks); Pn.unmini(); setUp(false); $('sheet').classList.add('play'); $('day').hidden = true; $('play').hidden = false; M.me(null); M.focus(null); M.track(view); shown(false); M.run(all ? null : pts.slice(g.a, g.b + 1));
   const head = all ? `<b>${t('Cały dzień')}</b><small>${down(view.day) ? `${s.runs} ${runs(s.runs)}, ` : ''}${t('postoje są pomijane')}</small>` : g.type === 'run' ? `<span class="names">${g.pistes.map(badge).join('') || `<b>${down(view.day) ? t('Zjazd') : t(sportOf(view.day).n)}</b>`}</span><small>${down(view.day) ? t('Zjazd {0} z {1}', order.indexOf(i) + 1, order.length) : t('Odcinek {0} z {1}', order.indexOf(i) + 1, order.length)}, ${km(g.dist)}, ${alt(g.drop)} ${U.h} ${t('w dół')}</small>` : `<b>${esc(g.name ?? t('Wyciąg'))}</b><small>${t('Wyciąg')}, ${dur(g.t1 - g.t0)}</small>`;
   P = replay($('play'), { M, view, seg: g, head, prev: prev != null && (on => openPlay(prev, on)), next: next != null && (on => openPlay(next, on)), onClose: () => { closePlay(); drawDay(true); }, onEnd: () => { if (S.next && next != null) setTimeout(() => { if (playing === i) openPlay(next, true); }, 900); } });
   if (!S.camera) M.fit(coords(g.a, g.b)); if (go) P.play(true);
@@ -299,7 +322,7 @@ async function openDay(d) {
   await loaded; const e = await use(d.region ?? 'arlberg', false), raw = await store.points(d.id); view = { day: d, raw, ...anal(raw, e, d) };
   if (!d.got) { d.got = gotOf(view); store.saveDay(d).catch(() => {}); } show('day');
 }
-function askDel() { const d = view.day; dialog(`<h1>${t('Usunąć ten dzień?')}</h1><p>${t('Tego nie da się cofnąć.')}</p><div class="row"><button data-a="n">${t('Zostaw')}</button><button data-a="y" class="bad">${t('Usuń')}</button></div>`, { y: async () => { await store.removeDay(d.id); cloud.forget(d.id); sync(); view = null; M.focus(null); M.track(null); show('hist'); } }); }
+function askDel() { const d = view.day; dialog(`<h1>${t('Usunąć ten dzień?')}</h1><p>${t('Tego nie da się cofnąć.')}</p><div class="row"><button data-a="n">${t('Zostaw')}</button><button data-a="y" class="bad">${t('Usuń')}</button></div>`, { y: async () => { await photos.clear(d).catch(() => {}); await store.removeDay(d.id); cloud.forget(d.id); sync(); view = null; M.focus(null); M.track(null); show('hist'); } }); }
 async function exportGPX() {
   const d = view.day, day = new Date(d.start), iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
   await send(new File([toGPX(view.raw, `${env?.name ?? 'Narty'} ${iso}`)], `narty-${iso}.gpx`, { type: 'application/gpx+xml' }));
@@ -433,7 +456,7 @@ $('set').onclick = e => ({
   wipe: () => rec ? toast('Najpierw zakończ nagrywanie.') : dialog(`<h1>${t('Usunąć wszystko?')}</h1><p>${t('Znikną wszystkie dni, pobrane rejony i znajomi. Tego nie da się cofnąć.')}</p><div class="row"><button data-a="n">${t('Zostaw')}</button><button data-a="y" class="bad">${t('Usuń')}</button></div>`, { y: async () => { await cloud.logout(); cloud.fresh(); together.wipe(); await store.wipe(); goals.wipe(); await pals.wipe(); drawPals(); drawMarks(); view = null; await use('arlberg'); toast('Usunięto wszystkie dane.'); needLogin(); } }),
 })[e.target.closest('[data-a]')?.dataset.a]?.();
 async function backup() {
-  const out = []; for (const d of await store.days()) if (!d.open) out.push({ ...d, pts: (await store.points(d.id)).map(p => [p.t, p.lat, p.lon, p.acc, p.spd, p.alt]) });
+  const out = []; for (const d of await store.days()) if (!d.open) out.push({ ...photos.bare(d), pts: (await store.points(d.id)).map(p => [p.t, p.lat, p.lon, p.acc, p.spd, p.alt]) });
   if (!out.length) return toast('Nie ma jeszcze żadnych dni do zapisania.'); const now = new Date(); const { ice, ...opts } = allOpts();
   send(new File([JSON.stringify({ arlberg: 'kopia', days: out, opts, goals: goals.list() })], `narty-kopia-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}.json`, { type: 'application/json' }));
 }
@@ -680,14 +703,18 @@ $('bGo').onclick = () => { if (G.choosing) return G.close(); if (tab !== 'ride')
 if (S.goal) { goals.add({ m: 'drop', p: 'day', v: S.goal }); setOpt('goal', 0); } statics(); dress(); setIcon(false); M.options(); show('ride'); reload().then(() => { if (tab === 'ride') drawRide(); });
 let signing = Promise.resolve(); { let g = null; try { g = sessionStorage['arlberg.google']; delete sessionStorage['arlberg.google']; } catch { /* brak */ } if (g && cloud.on) signing = cloud.finish(g).then(u => { if (u) welcome(); }).catch(e => { gateway.open(true); gateway.say(e.message); }); else setTimeout(() => sync(), 2500); } invited(); syncPals(true);
 loaded.catch(() => toast('Nie udało się wczytać mapy. Sprawdź połączenie.'));
-store.days().then(async a => {
-  const d = a.find(x => x.open); if (!d) return signing.then(needLogin); const pts = await store.points(d.id), st = native ? await native('state').catch(() => null) : null, mine = st?.id === d.id, last = pts.at(-1) ?? (mine ? { t: d.start } : null);
+async function resumeDay() {
+  const st = native ? await native('state').catch(() => null) : null, a = await store.days(); let d = a.find(x => x.open && x.id === st?.id) ?? a.find(x => x.open);
+  // iPhone nagrywa, a dnia nie ma na liście: odtwarzamy go, punkty oddadzą się same.
+  if (st?.on && st.id && d?.id !== st.id) { d = { id: st.id, start: +st.id.slice(1) || Date.now(), open: true, region: S.region, ...(S.sport === 'ski' ? {} : { sport: S.sport }) }; await store.saveDay(d).catch(() => {}); }
+  if (!d) return signing.then(needLogin); const pts = await store.points(d.id), mine = st?.id === d.id, last = pts.at(-1) ?? (mine ? { t: d.start } : null);
   if (!last) { signing.then(needLogin); return store.removeDay(d.id); }
-  const e = await envFor(d).catch(() => null), make = () => ({ day: { ...d, region: d.region ?? 'arlberg' }, env: e, placed: true, all: pts, buf: [], next: 0, ok: null, bad: 0, last: null, res: null });
-  const go = () => { rec = make(); beam(); act(); watchOn(); wake(true); drawRide(); };
+  const e = await envFor(d).catch(() => null); if (rec) return; const make = () => ({ day: { ...d, region: d.region ?? 'arlberg' }, env: e, placed: true, all: pts, buf: [], next: 0, ok: null, bad: 0, last: null, res: null });
+  const go = () => { rec = make(); if (pts.length > 1 && e) { rec.last = { ...pts.at(-1) }; rec.res = anal(pts, e, rec.day); rec.said = rec.res.segs.filter(g => g.type === 'run').length; if (tab === 'ride') { M.track(rec.res); shown(rec.res.segs.length); } } beam(); act(); watchOn(); wake(true); drawRide(); };
   if (mine && st.on) return go();
   dialog(`<h1>${t('Nagranie zostało przerwane')}</h1><p>${t('{0}, ostatni punkt o {1}. Nic nie zginęło.', esc(date(d.start)), hm(last.t))}</p><button class="big" data-a="go">${t('Nagrywaj dalej')}</button><div class="row"><button data-a="end">${t('Zakończ ten dzień')}</button></div>`, { go, end: () => { rec = make(); stop(); } });
-}).catch(() => signing.then(needLogin));
+}
+setTimeout(booted, 12000); resumeDay().catch(() => signing.then(needLogin)).finally(booted);
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').then(r => {
   const w = r.installing; if (w && !navigator.serviceWorker.controller) w.onstatechange = () => { if (w.state === 'activated') toast('Mapa pobrana. Aplikacja działa bez internetu.'); };
 }).catch(() => {});

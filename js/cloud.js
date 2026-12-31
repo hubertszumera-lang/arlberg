@@ -2,6 +2,7 @@
 import { SERVER, API_KEY, GOOGLE, AUTH, TOKEN, SITE } from './serwer.js';
 import * as store from './store.js';
 import { native } from './native.js';
+import { bare } from './photos.js';
 const KEY = 'arlberg.konto'; let st = { uid: null, email: '', refresh: '', last: null, gone: [], cfg: 0, at: 0 }, tok = null;
 try { st = { ...st, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { /* tryb prywatny */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { /* do zamknięcia */ } };
@@ -47,9 +48,9 @@ export const sync = conf => busy ??= (async () => {
   for (const id of [...st.gone]) { if (okId(id)) await db('PATCH', '', { [`idx/${id}`]: { u: Date.now(), x: 1 }, [`days/${id}`]: null }); st.gone = st.gone.filter(x => x !== id); delete idx[id]; save(); }
   for (const [id, r] of Object.entries(idx)) {
     const d = local.get(id); if (!okId(id)) continue; if (r.x) { if (d && mod(d) <= r.u) { await store.removeDay(id); local.delete(id); got++; } continue; } if (d && mod(d) >= r.u) continue;
-    const x = await db('GET', `days/${id}`); if (!x?.m) continue; const m = JSON.parse(x.m); if (!m.stats || !Number.isFinite(m.start)) continue; if (!d) { await store.removeDay(id); await store.addPoints(id, await unpack(x.p)); } await store.saveDay({ ...m, id, open: false, mod: r.u }); local.delete(id); got++;
+    const x = await db('GET', `days/${id}`); if (!x?.m) continue; const m = JSON.parse(x.m); if (!m.stats || !Number.isFinite(m.start)) continue; if (!d) { await store.removeDay(id); await store.addPoints(id, await unpack(x.p)); } await store.saveDay({ ...m, id, open: false, mod: r.u, ...(d?.photos ? { photos: d.photos, nophoto: d.nophoto } : {}) }); local.delete(id); got++;
   }
-  for (const [id, d] of local) { const r = idx[id]; if (r && !r.x && r.u >= mod(d)) continue; const u = mod(d), { id: _, ...m } = d; await db('PATCH', '', { [`idx/${id}`]: { u }, [`days/${id}/m`]: JSON.stringify(m), ...(r && !r.x ? {} : { [`days/${id}/p`]: await pack(await store.points(id)) }) }); }
+  for (const [id, d] of local) { const r = idx[id]; if (r && !r.x && r.u >= mod(d)) continue; const u = mod(d), { id: _, ...m } = bare(d); await db('PATCH', '', { [`idx/${id}`]: { u }, [`days/${id}/m`]: JSON.stringify(m), ...(r && !r.x ? {} : { [`days/${id}/p`]: await pack(await store.points(id)) }) }); }
   const app = await db('GET', 'app'); if (app?.v && app.u > st.cfg) { conf.put(JSON.parse(app.v), !st.cfg); st.cfg = app.u; } else if (!app || st.cfg > app.u) { st.cfg ||= Date.now(); await db('PUT', 'app', { u: st.cfg, v: JSON.stringify(conf.get()) }); }
   st.last = st.uid; st.at = Date.now(); save(); return got;
 })().finally(() => busy = null);

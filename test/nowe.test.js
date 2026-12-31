@@ -33,7 +33,7 @@ test('słońce: St. Anton, 31 grudnia', async () => {
 test('każdy napis ma wersję niemiecką i angielską z tymi samymi polami', async () => {
   const { DICT, t, plu } = await import('../js/i18n.js'), { FORM } = await import('../js/settings.js'), miss = new Set(), need = k => { if (k && !DICT.has(k)) miss.add(k); };
   for (const [k, x] of DICT) for (const l of ['pl', 'de', 'en']) { assert.ok(x[l], k); assert.deepEqual((x[l].match(/\{\d\}/g) ?? []).sort(), (k.match(/\{\d\}/g) ?? []).sort(), k); }
-  const src = ['app', 'replay', 'share', 'profile', 'region', 'track', 'scene', 'guide', 'meteo', 'badges', 'goals', 'nav', 'cloud', 'photo', 'resort', 'shade', 'wrapped', 'gate'].map(f => readFileSync(`js/${f}.js`, 'utf8')).join('\n');
+  const src = ['app', 'replay', 'share', 'profile', 'region', 'track', 'scene', 'guide', 'meteo', 'badges', 'goals', 'nav', 'cloud', 'photo', 'resort', 'shade', 'wrapped', 'gate', 'photos'].map(f => readFileSync(`js/${f}.js`, 'utf8')).join('\n');
   for (const m of src.matchAll(/\bt\('([^']+)'/g)) need(m[1]); for (const m of src.matchAll(/(?:toast|oops|err)\('([^']+)'/g)) need(m[1]); for (const m of src.matchAll(/[A-Z_]{8,}: '([^']+)'/g)) need(m[1]); for (const m of src.matchAll(/Error\('([A-ZŁŚ][^']+)'/g)) need(m[1]);
   for (const [h, a] of FORM) { need(h); for (const o of a) { need(o.n); need(o.d); for (const [, n] of o.o ?? []) if (/[a-ząćęłńóśźż]{3}/i.test(n) && !/^(Polski|Deutsch|English)$/.test(n)) need(n); } }
   const g = await import('../js/goals.js'); for (const o of [g.METRIC, g.PERIOD, Object.fromEntries(g.ROWS), Object.fromEntries(g.MOVE)]) Object.values(o).forEach(need); const { SPORTS } = await import('../js/sports.js'); Object.values(SPORTS).forEach(x => need(x.n)); ['prosto', 'zawróć', 'w lewo', 'w prawo'].forEach(need);
@@ -98,4 +98,9 @@ test('cel na jutro: jednorazowy, jutro staje się dzisiejszy, potem znika', asyn
   assert.equal(g.label(x, now), 'Jutro'); assert.deepEqual(g.today(now).map(q => q.p), ['day']); assert.equal(g.progress(x, [D(now, 50000)], now).v, 0, 'dzisiejsza jazda się nie liczy');
   assert.equal(g.label(x, noon), 'Dziś'); assert.deepEqual(g.today(noon).map(q => q.p), ['once'], 'zastępuje codzienny'); assert.equal(g.progress(x, [D(now - 864e5, 9e4), D(noon - 36e5, 25000)], noon).part, .5);
   assert.deepEqual(g.list(noon + 864e5).map(q => q.p), ['day']); g.wipe();
+});
+test('zdjęcia: czas i miejsce z EXIF, odrzucanie obcych', async () => {
+  const { exif, why, bare } = await import('../js/photos.js'), b = readFileSync('test/zdjecie.jpg'), x = exif(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); assert.equal(x.t, Date.UTC(2027, 0, 5, 10, 30, 15)); near(x.lat, 47.13, 1e-4); near(x.lon, -10.25, 1e-4);
+  assert.deepEqual(exif(new Uint8Array([0xFF, 0xD8, 0xFF, 0xDB, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0]).buffer), {}); assert.deepEqual(exif(new Uint8Array(40).buffer), {});
+  const t0 = Date.UTC(2027, 0, 5, 8), pts = Array.from({ length: 500 }, (_, i) => ({ t: t0 + i * 6e4 / 2, lat: 47.13, lon: 10.2 + i * 1e-4 })); assert.equal(why(pts, { t: t0 + 9e5, lat: 47.131, lon: 10.21 }), null); assert.equal(why(pts, { t: t0 + 9e5 }), null); assert.equal(why(pts, { t: t0 + 9e5, lat: 52.2, lon: 21 }), 'far'); assert.equal(why(pts, { t: t0 - 864e5, lat: 47.13, lon: 10.21 }), 'time'); assert.equal(why(pts, {}), 'time'); assert.deepEqual(bare({ id: 1, photos: [1], nophoto: [2] }), { id: 1 });
 });

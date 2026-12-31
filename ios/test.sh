@@ -31,6 +31,9 @@ xcrun simctl io "$D" screenshot wynik/2.png; cp "$C/ekran.txt" wynik/ekran-w-tle
 xcrun simctl launch "$D" $B; sleep 12
 xcrun simctl io "$D" screenshot wynik/3.png; cp "$C/ekran.txt" wynik/ekran-po.txt; cp "$C/slad.jsonl" wynik/
 echo "Ekran po powrocie:"; cat wynik/ekran-po.txt; echo
+# iPhone potrafi zamknąć stronę w tle. Po powrocie jazda musi wrócić sama i znać punkty zebrane w tle.
+WROCILA=nie; for i in $(seq 40); do if grep -qE "[0-9]+ (km/h|mph).*(Pause|Pauza)" "$C/ekran.txt" && ! grep -qE "distance 0 m|dystans 0 m" "$C/ekran.txt"; then WROCILA=tak; break; fi; sleep 3; done
+echo "POWRÓT: jazda na ekranie: $WROCILA, po ok. $((12+i*3)) s"; cat "$C/ekran.txt"; echo; cp "$C/ekran.txt" wynik/ekran-koniec.txt
 curl -s -m 15 -X PATCH "$DB/.json?print=silent" -d "{\"w/$U\":{\"k\":\"$W\",\"t\":{\".sv\":\"timestamp\"}},\"p/$U\":null}" || true
 cat "$C/ikona.txt" || echo "ikona: brak"; echo; ls ds/Build/Products/Debug-iphonesimulator/Arlberg.app | grep -c "@3x" || true
 python3 -c "import plistlib;d=plistlib.load(open('ds/Build/Products/Debug-iphonesimulator/Arlberg.app/Info.plist','rb'))['CFBundleIcons'];print('IKONY',list(d),len(d.get('CFBundleAlternateIcons',{})))"
@@ -48,3 +51,4 @@ n=sum(a<x<b for x in t)
 print(f"WYNIK: {n} punktów zapisanych w tle, razem {len(t)}")
 sys.exit(n<60)
 P
+[ "$WROCILA" = tak ]

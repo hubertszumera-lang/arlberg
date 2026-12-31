@@ -6,7 +6,7 @@ export const DEF = {
   limit: 0, voice: false, awake: !native, goal: 0,
   glass: false, sport: 'ski', icon: 'szczyt', iconColor: 'zorza', note: true, navVoice: true, navMode: 'red',
   tempo: 10, camera: true, next: true,
-  unit: 'km', lang: 'auto', backup: true, ice: '', saver: false, weather: true, region: 'arlberg',
+  unit: 'km', lang: 'auto', photos: true, backup: true, ice: '', saver: false, weather: true, region: 'arlberg',
 };
 const KEY = 'arlberg.ustawienia', subs = new Set();
 let v = { ...DEF };
@@ -51,6 +51,7 @@ export const FORM = [
     { k: 'limit', t: 'seg', n: 'Ostrzegaj o prędkości', d: 'Dźwięk po przekroczeniu. Działa przy włączonym ekranie.', o: [[0, 'Wył.'], [40, '40'], [50, '50'], [60, '60'], [70, '70'], [80, '80']] },
     { k: 'voice', t: 'sw', n: 'Głos po każdym zjeździe', d: 'Czyta prędkość i metry w dół. Działa przy włączonym ekranie.' },
     { k: 'note', t: 'sw', n: 'Opis po jeździe', d: 'Po zakończeniu dnia zapyta, czy chcesz coś dopisać.' },
+    { k: 'photos', t: 'sw', n: 'Zdjęcia z dnia', d: 'Po jeździe dodaje zdjęcia zrobione przy Twoim śladzie. Zostają w telefonie.' },
     { k: 'awake', t: 'sw', n: 'Nie wygaszaj ekranu podczas nagrywania', d: 'W Safari zostaw włączone, bo po wygaszeniu GPS się zatrzyma.' },
   ]],
   ['Odtwarzanie zjazdów', [

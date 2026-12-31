@@ -142,6 +142,18 @@ Dodaj znajomego|Freund hinzufügen|Add friend
 Kopiuj link|Link kopieren|Copy link
 Masz aplikację na ekranie początkowym? Skopiuj link i wklej go tam w Znajomych.|Hast du die App auf dem Startbildschirm? Kopiere den Link und füge ihn dort unter Freunde ein.|Is the app on your home screen? Copy the link and paste it there under Friends.
 Dane|Daten|Data
+Chwila…|Moment …|One moment…
+Zdjęcia z dnia|Fotos vom Tag|Photos of the day
+Po jeździe dodaje zdjęcia zrobione przy Twoim śladzie. Zostają w telefonie.|Fügt Fotos entlang deiner Spur hinzu. Bleiben auf dem Handy.|Adds photos taken along your track. They stay on your phone.|Dodaje zdjęcia zrobione przy śladzie. Zostają w telefonie.
+Dodaj zdjęcia z dnia|Fotos hinzufügen|Add photos|Dodaj zdjęcia
+Zdjęcie, {0}|Foto, {0}|Photo, {0}
+Brak dostępu do zdjęć|Kein Zugriff auf Fotos|No photo access
+Włącz go w Ustawieniach iPhone’a: Aplikacje, Arlberg, Zdjęcia.|Erlaube ihn in den iPhone-Einstellungen unter Apps, Arlberg, Fotos.|Turn it on in iPhone Settings: Apps, Arlberg, Photos.
+Dodane zdjęcia: {0}|Neue Fotos: {0}|Photos added: {0}
+Brak zdjęć przy tym śladzie.|Keine Fotos an dieser Spur|No photos along this track|Brak zdjęć przy tym śladzie
+Sprawdzam zdjęcia…|Fotos werden geprüft …|Checking photos…
+Dodane: {0}. Pominięte: {1}, nie z tego dnia lub miejsca.|Neu: {0}. Übersprungen: {1}, anderer Tag oder Ort.|Added: {0}. Skipped: {1}, other day or place.
+Usunięte z aplikacji. W galerii zostaje.|Aus der App entfernt, bleibt in Fotos|Removed here, still in Photos
 Wstecz|Zurück|Back
 Prędkość, trasy i znajomi na jednej mapie.|Tempo, Pisten und Freunde auf einer Karte.|Speed, pistes and friends on one map.
 Mam już konto|Ich habe ein Konto|I have an account

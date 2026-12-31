@@ -3,6 +3,7 @@ import ActivityKit
 import AVFoundation
 import CoreLocation
 import CryptoKit
+import Photos
 import UIKit
 import WebKit
 
@@ -238,6 +239,40 @@ final class Beam {
     }
 }
 
+/// Zdjęcia z dnia: tylko te z zapisanym miejscem przy śladzie. Obrazki z wiadomości i zrzuty ekranu odpadają.
+enum Gallery {
+    static func find(_ d: [String: Any]) async -> [String: Any] {
+        let none: [[String: Any]] = []
+        var s = PHPhotoLibrary.authorizationStatus(for: .readWrite)
+        if s == .notDetermined, d["ask"] as? Bool ?? true { s = await PHPhotoLibrary.requestAuthorization(for: .readWrite) }
+        guard s == .authorized || s == .limited else { return ["status": s == .notDetermined ? "ask" : "denied", "list": none] }
+        let n = { (k: String) in (d[k] as? NSNumber)?.doubleValue ?? 0 }
+        let track = (d["track"] as? [[Double]] ?? []).filter { $0.count == 2 }.map { CLLocation(latitude: $0[0], longitude: $0[1]) }
+        let o = PHFetchOptions()
+        o.predicate = NSPredicate(format: "creationDate >= %@ AND creationDate <= %@", Date(timeIntervalSince1970: n("from") / 1000) as NSDate, Date(timeIntervalSince1970: n("to") / 1000) as NSDate)
+        o.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: true)]
+        var out: [[String: Any]] = []
+        PHAsset.fetchAssets(with: .image, options: o).enumerateObjects { a, _, stop in
+            guard !a.mediaSubtypes.contains(.photoScreenshot), let l = a.location, let t = a.creationDate,
+                  track.contains(where: { $0.distance(from: l) < n("far") }) else { return }
+            out.append(["id": a.localIdentifier, "t": (t.timeIntervalSince1970 * 1000).rounded(), "lat": l.coordinate.latitude, "lon": l.coordinate.longitude])
+            if out.count >= 60 { stop.pointee = true }
+        }
+        return ["status": "ok", "list": out]
+    }
+
+    static func load(_ id: String, side: Double) async -> String? {
+        guard let a = PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil).firstObject else { return nil }
+        let o = PHImageRequestOptions()
+        o.deliveryMode = .highQualityFormat; o.resizeMode = .exact; o.isNetworkAccessAllowed = true
+        return await withCheckedContinuation { done in
+            PHImageManager.default().requestImage(for: a, targetSize: CGSize(width: side, height: side), contentMode: .aspectFit, options: o) { i, _ in
+                done.resume(returning: i?.jpegData(compressionQuality: 0.85)?.base64EncodedString())
+            }
+        }
+    }
+}
+
 /// Podaje pliki aplikacji spod adresu arlberg://app/
 final class Files: NSObject, WKURLSchemeHandler {
     private let types = ["html": "text/html", "js": "text/javascript", "mjs": "text/javascript", "css": "text/css", "png": "image/png",
@@ -307,6 +342,8 @@ final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WK
         case "act": if #available(iOS 16.2, *) { recorder.island.set(d) }; return (true, nil)
         case "cues": recorder.guide.set(d["list"] as? [[String: Any]] ?? [], lang: d["lang"] as? String ?? "pl-PL"); return (true, nil)
         case "say": recorder.guide.say(d["text"] as? String ?? "", d["lang"] as? String ?? "pl-PL"); return (true, nil)
+        case "photos": return (await Gallery.find(d), nil)
+        case "photo": return (await Gallery.load(id, side: (d["side"] as? NSNumber)?.doubleValue ?? 1600), nil)
         case "google":
             guard let s = d["url"] as? String, let u = URL(string: s), u.host == "accounts.google.com" else { return (nil, "adres") }
             return (await google(u) ?? "", nil)
@@ -354,7 +391,7 @@ final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WK
         Task { @MainActor in
             var clicked = false, beamed = false, iconed = false
             let args = ProcessInfo.processInfo.arguments
-            let js = "document.querySelector('main').innerText.replace(/\\s+/g,' ')+' | '+document.querySelector('#toast').textContent+' | '+document.querySelector('#msgBody').innerText+' | szyfrowanie: '+!!(globalThis.crypto&&crypto.subtle)"
+            let js = "document.querySelector('main').innerText.replace(/\\s+/g,' ')+' | '+document.querySelector('#toast').textContent+' | '+document.querySelector('#msgBody').innerText+' | strona wczytana '+Math.round(performance.now()/1000)+' s temu | szyfrowanie: '+!!(globalThis.crypto&&crypto.subtle)"
             while true {
                 var text = ""
                 do { let r: Any? = try await web.evaluateJavaScript(js); text = String(describing: r ?? "brak") } catch { text = "błąd: \(error)" }

@@ -28,5 +28,6 @@ export const region = id => tx('regions', 'readonly', t => req(t.objectStore('re
 export const saveRegion = r => tx('regions', 'readwrite', t => req(t.objectStore('regions').put(r)));
 export const tile = k => tx('tiles', 'readonly', t => req(t.objectStore('tiles').get(k)));
 export const saveTile = (k, b) => tx('tiles', 'readwrite', t => req(t.objectStore('tiles').put(b, k)));
+export const removeTiles = keys => tx('tiles', 'readwrite', async t => { for (const k of keys) t.objectStore('tiles').delete(k); });
 export const removeRegion = (id, tiles) => tx(['regions', 'tiles'], 'readwrite', async t => { t.objectStore('regions').delete(id); for (const k of tiles) t.objectStore('tiles').delete(k); });
 export const wipe = () => tx(['days', 'chunks', 'regions', 'tiles'], 'readwrite', async t => { for (const s of ['days', 'chunks', 'regions', 'tiles']) t.objectStore(s).clear(); });
