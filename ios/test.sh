@@ -25,7 +25,12 @@ P
 xcrun simctl launch "$D" $B -autotest -beam "$U" "$W" "$K" -duch "$DUCH" -icon gogle-lod
 C=$(xcrun simctl get_app_container "$D" $B data)/Documents
 # Symulator bywa bardzo wolny: czekamy, aż nagrywanie naprawdę ruszy.
-for i in $(seq 80); do [ -s "$C/slad.jsonl" ] && break; sleep 3; done
+for i in $(seq 60); do [ -s "$C/slad.jsonl" ] && break; sleep 3; done
+if [ ! -s "$C/slad.jsonl" ]; then
+  echo "PIERWSZE PODEJŚCIE nie ruszyło: $(cat "$C/ekran.txt" 2>/dev/null)"; cat "$C/ubite.txt" 2>/dev/null || true
+  xcrun simctl terminate "$D" $B || true; sleep 5; xcrun simctl launch "$D" $B -autotest -beam "$U" "$W" "$K" -duch "$DUCH" -icon gogle-lod
+  for i in $(seq 80); do [ -s "$C/slad.jsonl" ] && break; sleep 3; done
+fi
 echo "Start po około $((i*3)) s"
 xcrun simctl io "$D" screenshot wynik/1.png; cat "$C/ekran.txt" || true; echo
 if [ ! -s "$C/slad.jsonl" ]; then

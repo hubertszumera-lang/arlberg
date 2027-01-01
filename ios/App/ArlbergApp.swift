@@ -482,7 +482,7 @@ final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WK
         #if DEBUG && targetEnvironment(simulator)
         // Sterownik grafiki symulatora (MTLSimDriver) wywraca się przy rysowaniu mapy, więc w teście mapa nic nie rysuje.
         if ProcessInfo.processInfo.arguments.contains("-autotest") {
-            c.userContentController.addUserScript(WKUserScript(source: "for (const g of [globalThis.WebGLRenderingContext, globalThis.WebGL2RenderingContext]) if (g) for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) if (k in g.prototype) g.prototype[k] = () => {};", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            c.userContentController.addUserScript(WKUserScript(source: "globalThis.__err = []; globalThis.__tick = 0; addEventListener('error', e => __err.push(e.message + ' ' + (e.filename || '').split('/').pop() + ':' + e.lineno), true); addEventListener('unhandledrejection', e => __err.push('obietnica: ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason))); setInterval(() => __tick++, 1000); for (const g of [globalThis.WebGLRenderingContext, globalThis.WebGL2RenderingContext]) if (g) for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) if (k in g.prototype) g.prototype[k] = () => {};", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
         #endif
         web = WKWebView(frame: view.bounds, configuration: c)
@@ -582,7 +582,7 @@ final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WK
         Task { @MainActor in
             var clicked = false, ready = false, iconed = false
             let args = ProcessInfo.processInfo.arguments
-            let js = "document.querySelector('main').innerText.replace(/\\s+/g,' ')+' | '+document.querySelector('#toast').textContent+' | '+document.querySelector('#msgBody').innerText+' | strona wczytana '+Math.round(performance.now()/1000)+' s temu | szyfrowanie: '+!!(globalThis.crypto&&crypto.subtle)"
+            let js = "document.querySelector('main').innerText.replace(/\\s+/g,' ')+' | '+document.querySelector('#toast').textContent+' | '+document.querySelector('#msgBody').innerText+' | strona wczytana '+Math.round(performance.now()/1000)+' s temu | szyfrowanie: '+!!(globalThis.crypto&&crypto.subtle)+' | zegar: '+(globalThis.__tick??'-')+' | błędy strony: '+JSON.stringify((globalThis.__err??[]).slice(0,4)).slice(0,600)"
             while true {
                 var text = ""
                 do { let r: Any? = try await web.evaluateJavaScript(js); text = String(describing: r ?? "brak") } catch { text = "błąd: \(error)" }
