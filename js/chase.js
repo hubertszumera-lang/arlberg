@@ -16,7 +16,7 @@ export function chase({ M, dialog, toast, share, me, trace, done, redraw, buzz, 
   // Ten sam wybór zdania robi Swift (Ghost.line).
   const line = (e, w) => { const n = Math.min(60, Math.round(Math.abs(e.d) / 1000)); return e.what === 'mark' ? n ? w[e.d < 0 ? 'ahead' : 'behind'][n] : w.even : e.what === 'end' ? n ? w[e.d < 0 ? 'win' : 'lose'][n] : w.tie : w[e.what]; };
   function push() { if (!native) return; const g = gh.state().g; native('ghost', g ? { id: `${g.id}|${speech()}|${S.ghostVoice}`, pts: g.pts, lang: speech(), say: S.ghostVoice ? words() : {} } : { id: '', pts: [] }).catch(() => {}); }
-  function load() { const g = gh.state().g; R = g ? gh.race(g.pts) : null; last = null; run.remove(); start.remove(); if (g) start.setLngLat([g.pts[0][1], g.pts[0][0]]).addTo(M.map); push(); }
+  function load() { let g = gh.state().g; try { R = g ? gh.race(g.pts) : null; } catch { gh.clear(); g = R = null; } /* uszkodzony duch nie może zablokować aplikacji */ last = null; run.remove(); start.remove(); if (g) start.setLngLat([g.pts[0][1], g.pts[0][0]]).addTo(M.map); push(); }
   function set(g) { const x = gh.arm(g); load(); redraw(); return x; }
   function drop() { gh.clear(); load(); redraw(); }
   function step(p, quiet = false) {
@@ -27,7 +27,7 @@ export function chase({ M, dialog, toast, share, me, trace, done, redraw, buzz, 
   }
   const box = g => `<b>${esc(g.name || t('Zjazd'))}</b><small>${g.who ? `${t('Duch: {0}', esc(g.who))}, ` : ''}${ms(g.dur)}, ${km(g.len)}</small>`;
   function card() {
-    const { g, res, mine } = gh.state(); if (!g) return ''; if (R.on) return `<div class="chase on ${R.d < 0 ? 'y' : 'n'}"><i>${FACE}</i><div><b>${sec(R.d)}</b><small>${R.d < 0 ? t('przed duchem') : t('za duchem')}</small></div><div class="bar"><i style="width:${Math.min(100, R.at / R.c.len * 100).toFixed(0)}%"></i></div></div>`;
+    const { g, res, mine } = gh.state(); if (!g) return ''; if (!R) load(); if (R?.on) return `<div class="chase on ${R.d < 0 ? 'y' : 'n'}"><i>${FACE}</i><div><b>${sec(R.d)}</b><small>${R.d < 0 ? t('przed duchem') : t('za duchem')}</small></div><div class="bar"><i style="width:${Math.min(100, R.at / R.c.len * 100).toFixed(0)}%"></i></div></div>`;
     const z = res.at(-1), best = res.length ? Math.min(...res.map(x => x.d)) : null; return `<div class="chase"><i>${FACE}</i><div>${box(g)}<small>${z ? `${t('Ostatnio: {0}', sec(z.d))}${res.length > 1 ? `, ${t('najlepiej: {0}', sec(best))}` : ''}` : t('Wyścig ruszy sam na starcie trasy.')}</small></div><button data-a="gx" aria-label="${t('Usuń ducha')}">${X}</button>${mine ? `<button class="wide" data-a="gd">${t('Rzuć wyzwanie znajomemu')}</button>` : ''}</div>`;
   }
   const safe = () => `<p class="mut fine">${t('Ścigaj się tylko na pustej trasie i tak, żeby zawsze móc się zatrzymać.')}</p>`;

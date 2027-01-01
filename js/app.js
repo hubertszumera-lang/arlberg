@@ -125,14 +125,16 @@ let cheered = new Set(); function cheer() { const a = withNow(); for (const g of
 function drawRide() {
   const el = $('ride');
   if (!rec) {
-    el.innerHTML = `${sky()}<div class="go2"><button class="sport" data-a="sport" aria-label="${t('Sport')}: ${t(SPORTS[S.sport].n)}"><span>${SPORTS[S.sport].i}</span>${t(SPORTS[S.sport].n)}</button><button class="big" data-a="start" ${boot ? 'disabled' : ''}>${boot ? t('Chwila…') : t('Zacznij nagrywać')}</button></div>
-      ${D.card()}${todays()}<div class="row ic"><button data-a="inf" class="k-di">${IC.map}${t('O ośrodku i mapka')}</button><button data-a="sun" class="k-au">${IC.sun}${t('Słońce i cień')}</button></div><div class="links"><button data-a="gpx">${t('Wczytaj GPX')}</button><button data-a="demo">${t('Przykładowy dzień')}</button></div><p class="mut fine">${pals.state().live ? t('Gdy nagrywasz, znajomi widzą Twoją pozycję.') : t('Dane zostają w tym telefonie.')}</p>`;
+    el.innerHTML = `${bit(sky)}<div class="go2"><button class="sport" data-a="sport" aria-label="${t('Sport')}: ${t(SPORTS[S.sport].n)}"><span>${SPORTS[S.sport].i}</span>${t(SPORTS[S.sport].n)}</button><button class="big" data-a="start" ${boot ? 'disabled' : ''}>${boot ? t('Chwila…') : t('Zacznij nagrywać')}</button></div>
+      ${bit(D.card)}${bit(todays)}<div class="row ic"><button data-a="inf" class="k-di">${IC.map}${t('O ośrodku i mapka')}</button><button data-a="sun" class="k-au">${IC.sun}${t('Słońce i cień')}</button></div><div class="links"><button data-a="gpx">${t('Wczytaj GPX')}</button><button data-a="demo">${t('Przykładowy dzień')}</button></div><p class="mut fine">${pals.state().live ? t('Gdy nagrywasz, znajomi widzą Twoją pozycję.') : t('Dane zostają w tym telefonie.')}</p>`;
     if (env && !wx) { const e = env; weather(e).then(w => { if (w && env === e) { wx = w; if (tab === 'ride' && !rec) drawRide(); } }).catch(() => {}); } return;
   }
   drawLive(el);
 }
 // Ekran w trakcie nagrywania. Części zmieniają się osobno i tylko wtedy, gdy jest co zmienić.
-const lv = { tab: 'now', sel: null, met: 'max', id: '' }, part = (id, html) => { const e = $(id); if (e && e._h !== html) { e._h = html; e.innerHTML = html; } return e; };
+// Dodatek, który się wywróci, zostaje pusty. Nie może zabrać ze sobą licznika ani przycisków Start, Pauza i Zakończ.
+const bit = f => { try { return f(); } catch (e) { setTimeout(() => { throw e; }); return ''; } };
+const lv = { tab: 'now', sel: null, met: 'max', id: '' }, part = (id, f) => { const e = $(id), html = typeof f === 'function' ? bit(f) : f; if (e && e._h !== html) { e._h = html; e.innerHTML = html; } return e; };
 function drawLive(el) {
   const s = rec.res?.stats, p = rec.last, stale = !p || Date.now() - p.t > 15000, dn = down(rec.day), o = { badge, live: !rec.paused && !stale, dn, mark: g => D.mark(rec.day, g) }, res = rec.res;
   if (!$('lvTop') || lv.id !== rec.day.id) {
@@ -141,10 +143,10 @@ function drawLive(el) {
   }
   part('lvTop', `<div class="live"><b>${rec.paused || stale ? '–' : kmh(p.spd ?? 0)}</b><span>${U.v}</span><div>${rec.paused ? t('Pauza') : stale ? t('Szukam GPS…') : rec.where ?? ''}<br><span class="mut" style="font-size:15px">${p?.alt != null || rec.h ? `${alt(rec.h ?? p.alt)} ${U.h}` : ''}</span></div></div>
     ${dn ? '' : `<p class="mut">${sportOf(rec.day).i} ${t(sportOf(rec.day).n)}</p>`}${stats(dn ? [runs(s?.runs ?? 0), num(s?.runs ?? 0)] : [t('w górę'), alt(s?.up ?? 0), U.h], [t('w dół'), alt(s?.drop ?? 0), U.h], [t('dystans'), ...km(s?.dist ?? 0).split(' ')], [t('maks.'), kmh(s?.max ?? 0), U.v])}`);
-  part('lvDuch', D.card());
+  part('lvDuch', () => D.card());
   if (lv.tab === 'now') {
-    part('lvCel', todays()); part('lvBtn', `<div class="row ic">${native ? '' : `<button data-a="pocket">${t('Schowaj do kieszeni')}</button>`}<button data-a="pause" class="k-au">${rec.paused ? IC.play : IC.pause}${rec.paused ? t('Wznów') : t('Pauza')}</button><button data-a="stop" class="k-sp">${IC.stop}${t('Zakończ dzień')}</button></div>`);
-    part('lvLast', live.last(res, o)); part('lvSplit', live.split(res, rec.paused ? res?.pts.at(-1)?.t ?? Date.now() : Date.now())); part('lvSun', live.sunTile(env, Math.floor(Date.now() / 6e4) * 6e4)); part('lvWx', live.wxTile(wx)); part('lvHigh', live.highTile(res, rec.h ?? p?.alt)); part('lvHill', live.hill((dn ? s?.drop : s?.up) ?? 0, dn)); part('lvCrew', pals.on ? live.crew(crew(), face) : '');
+    part('lvCel', () => todays()); part('lvBtn', `<div class="row ic">${native ? '' : `<button data-a="pocket">${t('Schowaj do kieszeni')}</button>`}<button data-a="pause" class="k-au">${rec.paused ? IC.play : IC.pause}${rec.paused ? t('Wznów') : t('Pauza')}</button><button data-a="stop" class="k-sp">${IC.stop}${t('Zakończ dzień')}</button></div>`);
+    part('lvLast', () => live.last(res, o)); part('lvSplit', () => live.split(res, rec.paused ? res?.pts.at(-1)?.t ?? Date.now() : Date.now())); part('lvSun', () => live.sunTile(env, Math.floor(Date.now() / 6e4) * 6e4)); part('lvWx', () => live.wxTile(wx)); part('lvHigh', () => live.highTile(res, rec.h ?? p?.alt)); part('lvHill', () => live.hill((dn ? s?.drop : s?.up) ?? 0, dn)); part('lvCrew', () => pals.on ? live.crew(crew(), face) : '');
     part('lvTip', `${native ? `${t('Możesz zablokować telefon i schować go do kieszeni. Nagrywanie trwa dalej.')} ${t('Nie zamykaj aplikacji przesunięciem w górę, bo to kończy pomiar.')}` : t('Nie blokuj telefonu bocznym przyciskiem, bo iPhone zatrzyma wtedy GPS.')}${pals.state().live ? `<br><i class="on"></i> ${t('Znajomi widzą Twoją pozycję.')}` : ''}`);
     if (env && Date.now() - (lv.wx ?? 0) > 6e5) { lv.wx = Date.now(); const e = env; weather(e).then(w => { if (w && env === e) wx = w; }).catch(() => {}); }
   } else drawRuns(o);
@@ -152,7 +154,7 @@ function drawLive(el) {
 const crew = () => pals.state().friends.map(f => ({ f, q: pals.last.get(f.id) })).filter(x => x.q && Date.now() - x.q.t < 36e5).map(x => ({ ...x, d: rec?.last ?? here ? dist(rec?.last ?? here, x.q) : 1e9 })).sort((a, b) => a.d - b.d).map(x => ({ f: x.f, info: about(x.f) }));
 // Zjazdy po kolei: wybrany na górze, pod nim porównanie, przebieg dnia i lista.
 function drawRuns(o) {
-  const res = rec.res, x = live.chosen(res, lv.sel); part('lvRun', live.run(res, lv.sel, o)); part('lvBars', live.bars(res, lv.sel, lv.met, o.dn)); part('lvList', res ? timeline(res.segs, rec.day, x?.i) : '');
+  const res = rec.res, x = live.chosen(res, lv.sel); part('lvRun', () => live.run(res, lv.sel, o)); part('lvBars', () => live.bars(res, lv.sel, lv.met, o.dn)); part('lvList', () => res ? timeline(res.segs, rec.day, x?.i) : '');
   const k = x && !(o.live && x.i === res.segs.length - 1) ? x.g.t0 : 0, r = $('lvRace'); if (r._k !== k) { r._k = k; r.innerHTML = ''; if (k) D.offer(r, res.pts, x.g, nameOf(x.g)); }
   const q = $('lvProf'), n = res?.segs.length ?? 0; q.hidden = !n; if (n && q._n !== `${n}|${Math.floor(res.pts.length / 60)}` && !q.matches(':active')) { q._n = `${n}|${Math.floor(res.pts.length / 60)}`; profile(q, res, p => { if (root.dataset.sheet !== 'full') M.me(p); }); }
 }
