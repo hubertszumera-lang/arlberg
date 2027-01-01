@@ -1,18 +1,33 @@
 // Zapis dni w IndexedDB. Punkty trafiają w porcjach, więc awaria nie kasuje nagrania.
 const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
-let db;
-const open = () => db ??= new Promise((ok, no) => {
-  const r = indexedDB.open('arlberg', 2);
-  r.onupgradeneeded = e => {
-    const d = r.result;
-    if (e.oldVersion < 1) { d.createObjectStore('days', { keyPath: 'id' }); d.createObjectStore('chunks', { autoIncrement: true }).createIndex('day', 'day'); }
-    if (e.oldVersion < 2) { d.createObjectStore('regions', { keyPath: 'id' }); d.createObjectStore('tiles'); } // mapy innych rejonów
-  };
-  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
-});
+let db = null;
+// iPhone potrafi zamknąć połączenie z bazą, gdy aplikacja jest w tle. Zapamiętane połączenie jest wtedy martwe,
+// więc otwieramy nowe i powtarzamy zapis. Nieudane albo zawieszone otwarcie też nie może zostać na zawsze.
+const WAIT = 8000, SLOW = 15000, open = () => {
+  if (db) return db; const p = new Promise((ok, no) => {
+    const r = indexedDB.open('arlberg', 2), late = setTimeout(() => no(new DOMException('otwieranie bazy trwa za długo', 'TimeoutError')), WAIT);
+    r.onupgradeneeded = e => {
+      const d = r.result;
+      if (e.oldVersion < 1) { d.createObjectStore('days', { keyPath: 'id' }); d.createObjectStore('chunks', { autoIncrement: true }).createIndex('day', 'day'); }
+      if (e.oldVersion < 2) { d.createObjectStore('regions', { keyPath: 'id' }); d.createObjectStore('tiles'); } // mapy innych rejonów
+    };
+    r.onsuccess = () => { clearTimeout(late); const d = r.result; d.onclose = () => { if (db === p) db = null; }; d.onversionchange = () => { d.close(); if (db === p) db = null; }; ok(d); }; r.onerror = () => { clearTimeout(late); no(r.error); };
+  });
+  db = p; p.catch(() => { if (db === p) db = null; }); return p;
+};
+const run = async (d, stores, mode, fn) => {
+  const t = d.transaction(stores, mode), done = new Promise((ok, no) => { t.oncomplete = ok; t.onerror = t.onabort = () => no(t.error ?? new DOMException('zapis przerwany', 'AbortError')); }); done.catch(() => {});
+  // Martwe połączenie potrafi też milczeć: po czasie przerywamy i próbujemy na nowym.
+  let late; const stuck = new Promise((_, no) => { late = setTimeout(() => { try { t.abort(); } catch { /* już zamknięta */ } no(new DOMException('baza nie odpowiada', 'TimeoutError')); }, SLOW); });
+  try { return await Promise.race([(async () => { const out = await fn(t); await done; return out; })(), stuck]); } finally { clearTimeout(late); }
+};
+// Przerwana transakcja niczego nie zapisuje, dlatego można ją bezpiecznie powtórzyć. Brak miejsca powtarzać nie ma po co.
 const tx = async (stores, mode, fn) => {
-  const t = (await open()).transaction(stores, mode), done = new Promise((ok, no) => { t.oncomplete = ok; t.onerror = t.onabort = () => no(t.error); });
-  const out = await fn(t); await done; return out;
+  for (let n = 1; ; n++) {
+    const p = open(); try { return await run(await p, stores, mode, fn); } catch (e) {
+      if (db === p) { db = null; p.then(d => d.close()).catch(() => {}); } if (n > 2 || ['QuotaExceededError', 'ConstraintError', 'DataError'].includes(e?.name)) throw e;
+    }
+  }
 };
 const everyDay = () => tx('days', 'readonly', t => req(t.objectStore('days').getAll())).then(a => a.sort((x, y) => y.start - x.start));
 export const days = () => everyDay().then(a => a.filter(d => !d.trash));

@@ -113,6 +113,9 @@ Wybierz zjazd|Abfahrt wählen|Choose a run
 Wyjazd {0}×|Lift {0}×|Lift {0}×
 tempo|Tempo|speed
 Dotyczy zjazdów. Wyjazdy wyciągiem lecą zawsze 100×.|Gilt für Abfahrten. Liftfahrten laufen immer 100×.|For runs. Lift rides always play at 100×.
+Zapis w telefonie chwilowo nie działa. Próbuję dalej, trasa nie zginie.|Speichern klappt gerade nicht. Ich versuche es weiter, nichts geht verloren.|Saving is not working right now. Trying again, your track is safe.
+Nie udało się jeszcze zapisać dnia. Próbuję dalej, nie zamykaj aplikacji.|Tag noch nicht gespeichert. Ich versuche es weiter, App bitte offen lassen.|Day not saved yet. Still trying, please keep the app open.
+Dzień zapisany.|Tag gespeichert.|Day saved.
 Karta dnia ze śladem i statystykami|Tageskarte mit Spur und Statistik|Day card with track and statistics
 Udostępnij|Teilen|Share
 Zamknij|Schließen|Close

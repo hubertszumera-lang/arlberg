@@ -252,7 +252,7 @@ setInterval(() => { if (rec && !rec.paused) paint(); }, 5000);
 setInterval(() => { if (!rec && tab === 'ride' && !document.hidden) drawRide(); }, 60000);
 async function flush() {
   if (!rec?.buf.length) return; const r = rec, b = r.buf; r.buf = [];
-  try { await store.addPoints(r.day.id, b); } catch { r.buf = [...b, ...r.buf]; if (!r.warned) { r.warned = true; toast('Nie mogę zapisać danych w telefonie. Zwolnij miejsce.'); } }
+  try { await store.addPoints(r.day.id, b); r.bust = 0; r.warned = false; } catch (e) { r.buf = [...b, ...r.buf]; r.bust = (r.bust ?? 0) + 1; if (!r.warned && (e?.name === 'QuotaExceededError' || r.bust > 3)) { r.warned = true; toast(e?.name === 'QuotaExceededError' ? 'Nie mogę zapisać danych w telefonie. Zwolnij miejsce.' : 'Zapis w telefonie chwilowo nie działa. Próbuję dalej, trasa nie zginie.'); } }
 }
 // Dopóki nie wiadomo, czy trwa nagranie, „Start” jest zablokowany: nowy dzień skasowałby punkty zebrane przez iPhone'a w tle.
 let boot = true, wantStart = false; const booted = () => { if (!boot) return; boot = false; if (tab === 'ride' && !rec) drawRide(); };
@@ -268,8 +268,10 @@ async function stop() {
   const r = rec; if (!r) return; if (native && !r.paused) await poll(); await flush(); const e = r.env ?? await envFor(r.day).catch(() => null); rec = null; act(); speedo(); glow(null); watchOff(); wake(false); here = null;
   if (r.all.length < 2) { await store.removeDay(r.day.id).catch(() => {}); dim(); toast('Za mało danych GPS, nic nie zapisano.'); return show('ride'); }
   G.stop(); const before = new Set((await reload()).flatMap(d => (d.spots ?? []).map(badges.keyOf))), res = anal(r.all, e, r.day), day = { ...r.day, open: false, end: r.all.at(-1).t, stats: res.stats, got: gotOf(res) }; day.spots = !down(day) ? [] : await Promise.race([badges.spotsOf(res, e), new Promise((_, no) => setTimeout(no, 4000))]).catch(() => undefined);
-  await store.saveDay(day).catch(() => toast('Nie udało się zapisać dnia.')); dim(); await use(day.region, false); view = { day, raw: r.all, ...res }; show('day'); after(day, (day.spots ?? []).filter(x => !before.has(badges.keyOf(x))));
+  await store.saveDay(day).then(() => { if (r.buf.length) throw 0; }).catch(() => { toast('Nie udało się jeszcze zapisać dnia. Próbuję dalej, nie zamykaj aplikacji.'); rescue(r, day); }); dim(); await use(day.region, false); view = { day, raw: r.all, ...res }; show('day'); after(day, (day.spots ?? []).filter(x => !before.has(badges.keyOf(x))));
 }
+// Dzień, którego telefon nie chciał zapisać, czeka w pamięci i próbuje co kilka sekund, aż się uda.
+async function rescue(r, day) { for (let n = 0; n < 400; n++) { await new Promise(ok => setTimeout(ok, Math.min(30000, 2000 + n * 1000))); try { if (r.buf.length) { const b = r.buf; await store.addPoints(day.id, b); r.buf = r.buf.slice(b.length); } await store.saveDay(day); reload(); return toast('Dzień zapisany.'); } catch { /* próbujemy dalej */ } } }
 // Po jeździe po kolei: nowa odznaka, potem opis.
 const closed = () => new Promise(ok => $('msg').addEventListener('close', () => setTimeout(ok, 250), { once: true }));
 async function after(day, fresh) {
@@ -781,7 +783,9 @@ $('bGo').onclick = () => { if (G.on) return G.stop(); if (G.card) return G.close
 // --- start
 if (S.goal) { goals.add({ m: 'drop', p: 'day', v: S.goal }); setOpt('goal', 0); } statics(); dress(); setIcon(false); M.options(); show('ride'); reload().then(() => { if (tab === 'ride') drawRide(); });
 let signing = Promise.resolve(); { let g = null; try { g = sessionStorage['arlberg.google']; delete sessionStorage['arlberg.google']; } catch { /* brak */ } if (g && cloud.on) signing = cloud.finish(g).then(u => { if (u) welcome(); }).catch(e => { gateway.open(true); gateway.say(e.message); }); else setTimeout(() => sync(), 2500); } invited(); dared(); claim(); syncPals(true); sweep().catch(() => {});
-loaded.catch(() => toast('Nie udało się wczytać mapy. Sprawdź połączenie.'));
+// Mapa z aplikacji nie wczytała się przy starcie (na przykład telefon od razu wygasł): próbujemy dalej zamiast czekać na ponowne uruchomienie.
+(function again(n) { loaded.catch(() => { if (n === 1) toast('Nie udało się wczytać mapy. Sprawdź połączenie.'); setTimeout(() => { loaded = use(S.region); again(n + 1); }, Math.min(20000, 1500 * (n + 1))); }); })(0);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !rec && tab === 'ride') drawRide(); });
 async function resumeDay() {
   const st = native ? await native('state').catch(() => null) : null, a = await store.days(); let d = a.find(x => x.open && x.id === st?.id) ?? a.find(x => x.open);
   // iPhone nagrywa, a dnia nie ma na liście: odtwarzamy go, punkty oddadzą się same.
