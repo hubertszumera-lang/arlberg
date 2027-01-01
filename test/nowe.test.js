@@ -39,7 +39,7 @@ test('słońce: St. Anton, 31 grudnia', async () => {
 test('każdy napis ma wersję niemiecką i angielską z tymi samymi polami', async () => {
   const { DICT, t, plu } = await import('../js/i18n.js'), { FORM } = await import('../js/settings.js'), miss = new Set(), need = k => { if (k && !/^(Polski|Deutsch|English)$/.test(k) && !DICT.has(k)) miss.add(k); };
   for (const [k, x] of DICT) for (const l of ['pl', 'de', 'en']) { assert.ok(x[l], k); assert.deepEqual((x[l].match(/\{\d\}/g) ?? []).sort(), (k.match(/\{\d\}/g) ?? []).sort(), k); }
-  const src = ['app', 'replay', 'share', 'profile', 'region', 'track', 'scene', 'guide', 'meteo', 'badges', 'goals', 'nav', 'cloud', 'photo', 'resort', 'shade', 'wrapped', 'gate', 'photos', 'chase', 'studio', 'live'].map(f => readFileSync(`js/${f}.js`, 'utf8')).join('\n');
+  const src = ['app', 'replay', 'share', 'profile', 'region', 'track', 'scene', 'guide', 'meteo', 'badges', 'goals', 'nav', 'cloud', 'photo', 'resort', 'shade', 'wrapped', 'gate', 'photos', 'chase', 'studio', 'live', 'piste', 'home'].map(f => readFileSync(`js/${f}.js`, 'utf8')).join('\n');
   for (const m of src.matchAll(/\bt\('([^']+)'/g)) need(m[1]); for (const m of src.matchAll(/(?:toast|oops|err)\('([^']+)'/g)) need(m[1]); for (const m of src.matchAll(/[A-Z_]{8,}: '([^']+)'/g)) need(m[1]); for (const m of src.matchAll(/Error\('([A-ZŁŚ][^']+)'/g)) need(m[1]);
   for (const [h, a] of FORM) { need(h); for (const o of a) { need(o.n); need(o.d); for (const [, n] of o.o ?? []) if (/[a-ząćęłńóśźż]{3}/i.test(n) && !/^(Polski|Deutsch|English)$/.test(n)) need(n); } }
   const g = await import('../js/goals.js'); for (const o of [g.METRIC, g.PERIOD, Object.fromEntries(g.ROWS), Object.fromEntries(g.MOVE)]) Object.values(o).forEach(need); const { SPORTS } = await import('../js/sports.js'); Object.values(SPORTS).forEach(x => need(x.n)); ['prosto', 'zawróć', 'w lewo', 'w prawo'].forEach(need);
@@ -135,4 +135,23 @@ test('duch: tor, wyścig, wyzwanie w linku', async () => {
 test('wszystkie pliki strony są poprawnym kodem', async () => {
   const { execFileSync } = await import('node:child_process'), { readdirSync } = await import('node:fs'), dir = new URL('../js/', import.meta.url);
   for (const f of readdirSync(dir)) execFileSync(process.execPath, ['--check', new URL(f, dir).pathname], { stdio: 'pipe' });
+});
+
+const pelny = async () => { const { makeLine, setOrigin } = await import('../js/geo.js'), e = await arlberg(), b = readFileSync('data/elev.bin'); setOrigin(e.origin); return { ...e, grid: { m: JSON.parse(readFileSync('data/elev.json')), data: new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }, lifts: e.geo.lifts.features.map(makeLine), pistes: e.geo.pistes.features.map(makeLine) }; };
+test('karta trasy: kawałki w jednej całości, nachylenie zgodne z terenem i z kolorem trasy', async () => {
+  const P = await import('../js/piste.js'), e = await pelny(), B = P.book(e), one = (ref, n) => { const a = B.runs.filter(r => r.ref === ref && r.name === n); assert.equal(a.length, 1, `${n}: ${a.length}`); return a[0]; }, d = x => P.deg(P.facts(e, x).max);
+  assert.equal(B.of.p.size, e.pistes.length); assert.equal(B.of.l.size, e.lifts.length);
+  const z = P.facts(e, one('170', 'Madloch - Zug')); near(z.len, 3766, 60); near(z.hi, 2440, 15); near(z.lo, 1486, 10); near(P.deg(z.max), 32, 2.5); assert.equal(z.face, 'północny zachód'); near(z.share.reduce((a, b) => a + b, 0), 1, 1e-9);
+  for (const r of B.runs) { const f = P.facts(e, r); assert.ok(f.len > 0 && Number.isFinite(f.avg) && Number.isFinite(f.max), r.name); assert.ok(f.max >= f.avg - .12 || r.c === 'link', `${r.name} ${f.max} ${f.avg}`); assert.ok(f.len <= r.segs.reduce((s, x) => s + x.len, 0) + 45 * r.segs.length, r.name); }
+  const med = c => { const a = B.runs.filter(r => r.c === c && r.name && P.facts(e, r).len > 250).map(d).sort((x, y) => x - y); return a[a.length >> 1]; }; assert.ok(med('blue') < med('red') && med('red') < med('black') && med('black') < med('route'), 'im trudniejsza, tym bardziej stroma');
+  assert.ok(P.rank(e, one('215', 'Langer Zug')).pct > 85); assert.equal(P.rank(e, B.runs.find(r => r.c === 'link')), null);
+});
+test('karta trasy: dotknięcie, wyciągi obok i słońce', async () => {
+  const P = await import('../js/piste.js'), e = await pelny(), B = P.book(e), zug = B.runs.find(r => r.name === 'Madloch - Zug'), m = P.facts(e, zug).pts[120], hits = e.pistes.map(l => ({ k: 'p', id: l.id }));
+  assert.equal(P.pick(e, m, hits), zug); assert.equal(P.pick(e, m, []), null); assert.deepEqual(P.links(e, zug).up.map(P.title), ['Madlochbahn']); assert.ok(P.links(e, B.lifts.find(l => l.name === 'Galzigbahn')).runs.length >= 3);
+  const day = h => Date.UTC(2027, 0, 16, h), s = r => P.sunny(e, B.runs.find(x => x.name === r), day(11)); assert.ok(s('Kapall').now > .9, 'południowy stok w południe'); assert.ok(s('Langer Zug').now < .6, 'północny stok w styczniu'); assert.equal(P.sunny(e, zug, day(1)).now, 0);
+});
+test('każda nazwa z karty trasy i kafelków ma tłumaczenie', async () => {
+  const { DICT } = await import('../js/i18n.js'), P = await import('../js/piste.js'), src = readFileSync('js/piste.js', 'utf8'), a = [...P.SIDE, ...[...src.matchAll(/const (?:HARD|KIND) = (.*?);/g)].flatMap(m => [...m[1].matchAll(/: '([^']+)'/g)].map(x => x[1])), ...[...src.matchAll(/kind = \{(.*?)\}/g)].flatMap(m => [...m[1].matchAll(/: '([^']+)'/g)].map(x => x[1])), ...[...readFileSync('js/home.js', 'utf8').matchAll(/'\w\w', '([A-Z][^']+)'/g)].map(x => x[1])];
+  assert.ok(a.length > 30); assert.deepEqual(a.filter(k => !DICT.has(k)), []);
 });

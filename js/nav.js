@@ -3,7 +3,7 @@
 import { makeLine, toXY, toLL, setOrigin } from './geo.js';
 const STEP = 25, JOIN = 24, STATION = 130, SNAP = 450;
 const V = { green: 6, blue: 8, red: 8.5, black: 7, route: 5, link: 5 };                  // m/s, spokojna jazda
-const UP = { gondola: 5, cable_car: 7, chair_lift: 3.6, mixed_lift: 4, 't-bar': 2.6, platter: 2.6, 'j-bar': 2.4, drag_lift: 2.6, rope_tow: 1.8, magic_carpet: .8 }, WAIT = 150, WALK = .9;
+export const UP = { gondola: 5, cable_car: 7, chair_lift: 3.6, mixed_lift: 4, 't-bar': 2.6, platter: 2.6, 'j-bar': 2.4, drag_lift: 2.6, rope_tow: 1.8, magic_carpet: .8 }; const WAIT = 150, WALK = .9;
 // Podchodzenie to ostateczność: metr w górę o własnych siłach kosztuje tyle, co półtorej minuty, więc wyciąg i zjazd prawie zawsze wygrywają.
 const CLIMB = 90, AFOOT = 3;
 const BOTH = new Set(['gondola', 'cable_car']);

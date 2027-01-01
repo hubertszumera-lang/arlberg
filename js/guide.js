@@ -9,7 +9,7 @@ import { say, unlock } from './scene.js';
 const graphs = new WeakMap(), FRESH = 3e5;
 const ARROW = deg => `<svg viewBox="0 0 24 24" style="transform:rotate(${deg}deg)" aria-hidden="true"><path d="M12 20V5M5.5 11.5 12 5l6.5 6.5"/></svg>`, LIFT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l18-3M12 5.5V10M6.5 10h11a2 2 0 0 1 2 2v5a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3v-5a2 2 0 0 1 2-2ZM4.5 15h15"/></svg>', CROSS = '<svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>', FLAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5h12l-3 4 3 4H6"/></svg>';
 
-export function guide({ $, M, env, here, badge, toast, dur, sheet, watchOn, find }) {
+export function guide({ $, M, env, here, badge, toast, dur, sheet, watchOn, find, brief }) {
   const box = $('go'), bar = $('turn'), pin = document.createElement('div'), pin2 = document.createElement('div'); pin.className = 'goal-pin'; pin.innerHTML = '<svg viewBox="0 0 30 40"><path d="M15 39C8 28 2 22 2 14a13 13 0 0 1 26 0c0 8-6 14-13 25Z"/><circle cx="15" cy="14" r="5"/></svg>'; pin2.className = 'from-pin';
   const mk = M.marker(pin), mk2 = M.marker(pin2); let c = null, picking = false, on = null; // c: podgląd, on: jazda
   const lit = () => $('bGo').setAttribute('aria-pressed', !!(c || on)); // przycisk świeci, póki trwa wybór celu, podgląd albo prowadzenie
@@ -25,9 +25,9 @@ export function guide({ $, M, env, here, badge, toast, dur, sheet, watchOn, find
   function nameAt(p) {
     const e = env(); setOrigin(e.origin); const [x, y] = toXY(p.lon, p.lat), pick = (L, m) => { let b = null, d = m; for (const l of L) if (near(l, x, y, m)) { const k = project(l, x, y).d; if (k < d) { d = k; b = l; } } return b; };
     const l = pick(e.lifts, 35), q = pick(e.pistes, 45), named = (e.geo.points?.features ?? []).map(f => [dist(p, { lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }), f.properties]).sort((a, b) => a[0] - b[0])[0];
-    if (named && named[0] < (named[1].k === 'town' ? 350 : 120)) return { text: named[1].name }; if (l?.name) return { text: l.name }; if (q && (q.ref || q.name)) return { html: badge(q), text: title(q) }; return { text: t('Zaznaczony punkt') };
+    if (named && named[0] < (named[1].k === 'town' ? 350 : 120)) return { text: named[1].name }; if (l?.name) return { text: l.name }; if (q && (q.ref || q.name)) return { html: badge(q), text: title(q), info: brief?.(q) }; return { text: t('Zaznaczony punkt') };
   }
-  function open(p, name) { if (on || !env()) return; const n = name ? { text: name } : nameAt(p); c = { to: p, name: n, from: c?.choose ? null : c?.from ?? null }; lit(); picking = false; mk.setLngLat([p.lon, p.lat]).addTo(M.map); if (!fresh() && !c.from) watchOn(); calc(true); }
+  function open(p, name, info) { if (on || !env()) return; const n = name ? { text: name, info } : nameAt(p); c = { to: p, name: n, from: c?.choose ? null : c?.from ?? null }; lit(); picking = false; mk.setLngLat([p.lon, p.lat]).addTo(M.map); if (!fresh() && !c.from) watchOn(); calc(true); }
   // Wybór celu zaczyna się dopiero po przycisku „Prowadź”. Bez niego dotknięcie mapy nic nie robi.
   function choose() { if (on) stop(); if (c) close(); c = { choose: true }; lit(); sheet(true); box.hidden = false; if (!fresh()) watchOn(); box.innerHTML = `<header><div><b>${t('Dokąd prowadzić?')}</b><small>${t('Dotknij miejsca na mapie albo wpisz nazwę.')}</small></div><button data-g="x" aria-label="${t('Zamknij')}">${CROSS}</button></header><button class="find" data-g="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>${t('Trasa, numer lub wyciąg')}</button>`; }
   function tap(p) { if (on || !c || !(c.choose || picking)) return false; if (picking && !c.choose) { c.from = p; picking = false; mk2.setLngLat([p.lon, p.lat]).addTo(M.map); calc(true); } else open(p); return true; }
@@ -39,7 +39,7 @@ export function guide({ $, M, env, here, badge, toast, dur, sheet, watchOn, find
   function draw() {
     sheet(true); box.hidden = false; const r = c.r, h = env().elev(c.to.lon, c.to.lat), pick = `<button data-g="pick">${t('Wybierz start na mapie')}</button>`;
     const err = r?.error && { start: t('Start jest daleko od tras w tym rejonie.'), end: t('Ten punkt jest daleko od tras i wyciągów.'), none: t('Nie ma stąd połączenia trasami i wyciągami. Może trzeba podjechać skibusem.') }[r.error];
-    box.innerHTML = `<header><div><b>${c.name.html ?? esc(c.name.text)}</b><small>${h == null ? '' : `${alt(h)} ${U.h}`}</small></div><button data-g="x" aria-label="${t('Zamknij')}"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
+    box.innerHTML = `<header><div><b>${c.name.html ?? esc(c.name.text)}</b><small>${h == null ? '' : `${alt(h)} ${U.h}`}</small></div><button data-g="x" aria-label="${t('Zamknij')}"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>${c.name.info ?? ''}
       ${picking ? `<p>${t('Dotknij na mapie miejsca, z którego ruszasz.')}</p>` : !r ? `<p>${t('Czekam na Twoją pozycję z GPS…')}</p><div class="row">${pick}</div>` : err ? `<p>${err}</p><div class="row">${pick}</div>` : `
       <dl><div><dt>${t('czas')}</dt><dd>${dur(r.sec * 1000)}</dd></div><div><dt>${t('dystans')}</dt><dd>${km(r.len)}</dd></div><div><dt>${t('w dół')}</dt><dd>${alt(r.down)} <small>${U.h}</small></dd></div><div><dt>${t('wyciągi')}</dt><dd>${r.legs.filter(l => l.kind === 'l').length}</dd></div></dl>
       <div class="seg">${[['blue', 'Łatwe trasy'], ['red', 'Bez czarnych'], ['all', 'Najszybciej']].map(([k, n]) => `<label><input type="radio" name="gmode" value="${k}" ${S.navMode === k ? 'checked' : ''} aria-label="${t(n)}"><span>${t(n)}</span></label>`).join('')}</div>

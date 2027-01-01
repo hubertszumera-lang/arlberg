@@ -8,6 +8,11 @@ export function shadow({ m, data }, az, alt) {
   for (let q = 0, i = dir > 0 ? 0 : n1 - 1; q < n1; q++, i += dir) { for (let j = 0; j < n2; j++) { const p = j + off, a = Math.floor(p), f = p - a, s = a < 0 || a + 1 >= n2 ? -1e9 : prev[a] * (1 - f) + prev[a + 1] * f, id = rowwise ? i * nx + j : j * nx + i, h = data[id], g = s - fall; if (g > h + 6) { out[id] = 1; cur[j] = g; } else cur[j] = Math.max(h, g); } [prev, cur] = [cur, prev]; }
   return out;
 }
+// Czy z jednego miejsca widać słońce: promień idzie nad terenem w stronę słońca, aż przejdzie ponad najwyższym szczytem.
+const tops = new WeakMap(); export function sees(e, lon, lat, h, az, alt) {
+  if (alt <= .3) return false; if (!tops.has(e.grid)) { let m = 0; for (const v of e.grid.data) if (v > m) m = v; tops.set(e.grid, m * e.grid.m.scale); } const hi = tops.get(e.grid), A = az * Math.PI / 180, tan = Math.tan(alt * Math.PI / 180), dy = Math.cos(A) / 111195, dx = Math.sin(A) / 111195 / Math.cos(lat * Math.PI / 180);
+  for (let d = 60; d < 15000; d += d < 1500 ? 40 : 80) { const y = h + 3 + d * tan; if (y > hi) return true; const g = e.elev(lon + dx * d, lat + dy * d); if (g == null) return true; if (g > y) return false; } return true;
+}
 export const at = (e, t) => sun(t, e.origin[1], e.origin[0]);
 export function image({ m }, mask) {
   const k = Math.max(1, Math.ceil(Math.max(m.nx, m.ny) / 620)), w = Math.floor(m.nx / k), h = Math.floor(m.ny / k), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), d = x.createImageData(w, h);

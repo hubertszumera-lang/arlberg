@@ -23,6 +23,8 @@ import * as photos from './photos.js';
 import { gate } from './gate.js';
 import * as wrapped from './wrapped.js';
 import * as live from './live.js';
+import * as home from './home.js';
+import * as piste from './piste.js';
 import * as together from './together.js';
 import * as cloud from './cloud.js';
 import { crop, isPic } from './photo.js';
@@ -35,7 +37,7 @@ import { U, num, toV, kmh, alt, km, hm, date, dur, esc } from './fmt.js';
 const $ = id => document.getElementById(id), wide = matchMedia('(min-width:800px)'), night = matchMedia('(prefers-color-scheme:dark)'), root = document.documentElement;
 const pad = () => wide.matches ? { left: 440, right: 80, top: 80, bottom: 40 } : { left: 24, right: 70, top: 90, bottom: $('sheet').classList.contains('play') ? Math.min($('sheet').offsetHeight + 30, innerHeight - 180) : root.dataset.sheet === 'min' ? 110 : Math.min(Math.max(innerHeight * .46, 380) + 46, innerHeight - 200) };
 const M = createMap('map', pad, reg.HOME.view);
-let env = null, tab = 'ride', view = null, rec = null, watch = null, here = null, lock = null, follow = true, P = null, playing = -1, wx = null;
+let T = null, env = null, tab = 'ride', view = null, rec = null, watch = null, here = null, lock = null, follow = true, P = null, playing = -1, wx = null;
 
 const json = f => fetch(`data/${f}`).then(r => { if (!r.ok) throw new Error(f); return r.json(); });
 let tt; const toast = s => { $('toast').textContent = t(s); $('toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('toast').classList.remove('on'), 3800); };
@@ -60,7 +62,7 @@ function setIcon(tell) {
 }
 const inkOn = c => contrast('#ffffff', c) >= contrast('#10202e', c) ? '#fff' : '#10202e';
 function legend() { const s = look().s, k = steps(); $('legend').innerHTML = `${s.map((c, i) => `<span style="background:${c};color:${inkOn(c)}">${i < k.length ? `${i ? k[i - 1] : 0}–${k[i]}` : `${k.at(-1)}+`}</span>`).join('')}<b>${U.v}</b>`; $('legend').setAttribute('aria-label', t('Kolory prędkości w {0}', U.v)); }
-const shown = on => { $('legend').hidden = !on; };
+let leg = false; const shown = on => { leg = !!on; $('legend').hidden = !on || !!T; };
 night.addEventListener('change', dress); for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, e => e.preventDefault(), { passive: false }); // Safari: szczypanie powiększa samą mapę
 onChange((k, v) => {
   if (['theme', 'accent', 'big', 'glass', 'font', 'vivid'].includes(k)) dress(); if (k === 'saver') mood(); if (k === 'icon' || k === 'iconColor') setIcon(true); if (k === 'navVoice') G.revoice(); if (k === 'ghostVoice' || k === 'lang') D.push(); if (k === 'unit' || k === 'lang') G.retitle(); if (['contours', 'names', 'ground', 'relief', 'sun'].includes(k)) M.options();
@@ -72,7 +74,7 @@ onChange((k, v) => {
 // --- rejon
 async function use(id, move = true) {
   if (env?.id === id) return env; let e; try { e = await reg.env(id); } catch (x) { if (id === 'arlberg') throw x; toast(x.message); return use('arlberg', move); }
-  env = e; wx = null; M.got(null); M.region(e, move); $('regName').textContent = e.name; setOpt('region', id); if (tab === 'ride') drawRide(); return e;
+  closeTrack(); env = e; wx = null; M.got(null); M.region(e, move); $('regName').textContent = e.name; setOpt('region', id); if (tab === 'ride') drawRide(); return e;
 }
 let loaded = use(S.region);
 const envFor = day => reg.env(day.region ?? 'arlberg').catch(() => reg.env('arlberg'));
@@ -80,7 +82,7 @@ const envFor = day => reg.env(day.region ?? 'arlberg').catch(() => reg.env('arlb
 // --- zakładki
 const ORDER = [...document.querySelectorAll('nav [data-tab]')].map(b => b.dataset.tab);
 function show(to) {
-  closePlay(); closeSun(); if (to !== 'day') noShots(); if (G.card) G.close(); const from = ORDER.indexOf(tab), go = ORDER.indexOf(to), same = tab === to; tab = to; queueMicrotask(drawMarks); for (const s of ['ride', 'day', 'goals', 'hist', 'pals', 'set']) { $(s).hidden = s !== to; $(s).scrollTop = 0; } glow(null);
+  closePlay(); closeSun(); closeTrack(); if (to !== 'day') noShots(); if (G.card) G.close(); const from = ORDER.indexOf(tab), go = ORDER.indexOf(to), same = tab === to; tab = to; root.toggleAttribute('data-roll', false); queueMicrotask(drawMarks); for (const s of ['ride', 'day', 'goals', 'hist', 'pals', 'set']) { $(s).hidden = s !== to; $(s).scrollTop = 0; } glow(null);
   document.querySelectorAll('nav button').forEach(b => b.dataset.tab === to ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   if (to !== 'hist') M.got(null);
   if (to === 'ride') { M.focus(null); drawRide(); if (rec) use(rec.day.region, false); M.track(rec?.res ?? null); shown(rec?.res?.segs.length); if (here) M.me(here, true); else M.me(null); if (rec) lightRun(false); } else if (rec) M.run(null);
@@ -91,10 +93,12 @@ function show(to) {
 }
 document.querySelector('nav').onclick = e => { const to = e.target.closest('[data-tab]')?.dataset.tab; if (to) { if (native) buzz(); Pn.open(); show(to); } };
 // --- panel: sam pasek, pół ekranu albo cała strona
-const Pn = panel($('sheet'), { wide, change: s => { setTimeout(() => { if (!P && s !== 'full') M.map.easeTo({ padding: pad(), duration: 250 }); }, 330); speedo(); } }), setUp = on => Pn.set(on ? 'full' : 'half');
+const Pn = panel($('sheet'), { wide, change: s => { setTimeout(() => { if (!P && !T && !G.card && s !== 'full') M.map.easeTo({ padding: pad(), duration: 250 }); }, 330); speedo(); } }), setUp = on => Pn.set(on ? 'full' : 'half');
+// Przycisk ustawień znika przy przewijaniu, żeby nie zasłaniał treści.
+$('sheet').addEventListener('scroll', e => { if (e.target.parentNode === $('sheet')) root.toggleAttribute('data-roll', e.target.scrollTop > 24); }, { capture: true, passive: true });
 // Licznik na mapie, gdy panel zjeżdża w dół. Ma kolor prędkości, a w legendzie świeci jej zakres.
 function speedo() {
-  const e = $('spd'), on = !!rec && !G.card && !P && !sunny, p = rec?.last, stale = !rec || rec.paused || !p || Date.now() - p.t > 15000, v = p?.spd ?? 0; e.hidden = !on;
+  const e = $('spd'), on = !!rec && !G.card && !P && !sunny && !T, p = rec?.last, stale = !rec || rec.paused || !p || Date.now() - p.t > 15000, v = p?.spd ?? 0; e.hidden = !on;
   if (on) { const html = `<b>${stale ? '–' : kmh(v)}</b>${U.v}`, c = stale || toV(v) < 3 ? '' : speedColor(v); if (e._h !== html) e.innerHTML = e._h = html; if (e._c !== c) { e._c = c; e.style.cssText = c ? `--b:${c};--t:${inkOn(c)};--r:var(--paper)` : ''; } }
   const k = stale || toV(v) < 3 ? -1 : steps().filter(x => Math.round(toV(v)) >= x).length; [...$('legend').querySelectorAll('span')].forEach((x, i) => x.classList.toggle('on', i === k));
 }
@@ -109,7 +113,7 @@ new ResizeObserver(edge).observe($('sheet')); addEventListener('resize', edge); 
 const D = chase({ M, dialog, toast, buzz, share: (...a) => sendBox(a[0], BASE() + a[1], `${a[2]} ${BASE()}${a[1]}`, a[3], a[4]), me: () => pals.state().name, trace: () => anal(rec.all, rec.env, rec.day).pts, done: x => { rec.day.races = [...(rec.day.races ?? []), x].slice(-12); store.saveDay(rec.day).catch(() => {}); }, redraw: () => { if (tab === 'ride') drawRide(); }, pocket: () => !$('pocket').hidden });
 
 // --- prowadzenie
-const G = guide({ $, M, env: () => env, here: () => rec?.last ?? here, badge, toast, dur, find: () => $('bSearch').onclick(), watchOn: () => watchOn(), sheet: on => { Pn.unmini(); if (on && Pn.state === 'full') setUp(false); root.toggleAttribute('data-card', on); setTimeout(speedo); $('sheet').classList.toggle('play', on); $('ride').hidden = on || tab !== 'ride'; if (on) shown(false); } });
+const G = guide({ $, M, env: () => env, here: () => rec?.last ?? here, badge, toast, dur, find: () => $('bSearch').onclick(), watchOn: () => watchOn(), brief: q => piste.brief(env, piste.book(env).of.p.get(q.id)), sheet: on => { if (on) closeTrack(); Pn.unmini(); if (on && Pn.state === 'full') setUp(false); root.toggleAttribute('data-card', on); setTimeout(speedo); $('sheet').classList.toggle('play', on); $('ride').hidden = on || tab !== 'ride'; if (on) shown(false); } });
 
 // --- jazda
 function sky() {
@@ -126,10 +130,19 @@ function drawRide() {
   const el = $('ride');
   if (!rec) {
     el.innerHTML = `${bit(sky)}<div class="go2"><button class="sport" data-a="sport" aria-label="${t('Sport')}: ${t(SPORTS[S.sport].n)}"><span>${SPORTS[S.sport].i}</span>${t(SPORTS[S.sport].n)}</button><button class="big" data-a="start" ${boot ? 'disabled' : ''}>${boot ? t('Chwila…') : t('Zacznij nagrywać')}</button></div>
-      ${bit(D.card)}${bit(todays)}<div class="row ic"><button data-a="inf" class="k-di">${IC.map}${t('O ośrodku i mapka')}</button><button data-a="sun" class="k-au">${IC.sun}${t('Słońce i cień')}</button></div><div class="links"><button data-a="gpx">${t('Wczytaj GPX')}</button><button data-a="demo">${t('Przykładowy dzień')}</button></div><p class="mut fine">${pals.state().live ? t('Gdy nagrywasz, znajomi widzą Twoją pozycję.') : t('Dane zostają w tym telefonie.')}</p>`;
-    if (env && !wx) { const e = env; weather(e).then(w => { if (w && env === e) { wx = w; if (tab === 'ride' && !rec) drawRide(); } }).catch(() => {}); } return;
+      ${bit(D.card)}${bit(todays)}<div class="row ic"><button data-a="inf" class="k-di">${IC.map}${t('O ośrodku i mapka')}</button><button data-a="sun" class="k-au">${IC.sun}${t('Słońce i cień')}</button></div>${bit(idle)}<div class="links"><button data-a="gpx">${t('Wczytaj GPX')}</button><button data-a="demo">${t('Przykładowy dzień')}</button></div><p class="mut fine">${pals.state().live ? t('Gdy nagrywasz, znajomi widzą Twoją pozycję.') : t('Dane zostają w tym telefonie.')}</p>`;
+    forecast(); if (env && !wx) { const e = env; weather(e).then(w => { if (w && env === e) { wx = w; if (tab === 'ride' && !rec) drawRide(); } }).catch(() => {}); } return;
   }
   drawLive(el);
+}
+// Przed startem: ostatni dzień, trasa do odkrycia, jutro na szczycie, słońce lub rekord, sezon, kolekcja i znajomi.
+let wf = null, wfAt = 0, other = 0; function forecast() {
+  if (!env || !S.weather || S.saver || !navigator.onLine || Date.now() - wfAt < 6e5) return; wfAt = Date.now(); const e = env; meteo.hours(e, here).then(f => { wf = { id: e.id, f }; if (tab === 'ride' && !rec && env === e) drawRide(); }).catch(() => {});
+}
+const gotKeys = () => new Set(saved.filter(x => (x.region ?? 'arlberg') === env.id).flatMap(x => x.got ?? [])), allKeys = () => new Set(env.pistes.filter(p => p.name || p.ref).map(key));
+function idle() {
+  if (!env) return ''; const got = gotKeys(), all = allKeys(), tiles = [() => wf?.id === env.id ? home.tomorrow(wf.f) : '', () => home.sunUp(env) ? live.sunTile(env, Date.now()) : home.record(saved, shortDate), () => home.season(saved.filter(down), { runs, days: n => plu(n, 'dzień') }), () => home.collection([...got].filter(k => all.has(k)).length, all.size)].map(bit).filter(Boolean);
+  return `<div class="lv idle">${bit(() => home.lastDay(saved[0], { title: x => `${t('Ostatni dzień: {0}', esc(date(x)))}`, runs, down }))}${bit(() => home.findCard(env, home.find(env, got, other), badge))}${tiles.length ? `<div class="tiles${tiles.length % 2 ? ' odd' : ''}">${tiles.join('')}</div>` : ''}${bit(() => pals.on ? live.crew(crew(), face) : '')}</div>`;
 }
 // Ekran w trakcie nagrywania. Części zmieniają się osobno i tylko wtedy, gdy jest co zmienić.
 // Dodatek, który się wywróci, zostaje pusty. Nie może zabrać ze sobą licznika ani przycisków Start, Pauza i Zakończ.
@@ -172,7 +185,11 @@ $('ride').addEventListener('click', e => {
   if (step) return pickRun(a[a.findIndex(o => o.i === x?.i) + +step]?.i); if (i) { if (rec.res.segs[i]?.type !== 'run') return; pickRun(+i); return $('ride').scrollTo({ top: 0, behavior: 'smooth' }); }
   if (run) { if (lv.tab === 'now') { lv.sel = null; const r = document.querySelector('[name=lvT][value=st]'); r.checked = true; return liveTab('st'); } pickRun(+run); }
 });
-$('ride').onclick = e => ({ nav: () => $('bGo').onclick(), inv: () => openPals().then(() => $('pals').querySelector('[data-a=invite]')?.click()), wx: openWx, inf: openInfo, sun: openSun, sport: () => pickSport(S.sport, k => { setOpt('sport', k); drawRide(); }), start, gx: D.drop, gd: D.back, gpx: () => $('file').click(), demo, pocket, pause, stop: askStop })[e.target.closest('[data-a]')?.dataset.a]?.();
+const trackOf = id => piste.book(env).of[id[0]]?.get(+id.slice(1));
+$('ride').addEventListener('click', e => {
+  const q = e.target.closest('[data-day],[data-o],[data-f]'); if (rec || !q) return; if (native) buzz(); const { day, o, f } = q.dataset; if (f) return person(f); if (o) return openTrack(trackOf(o)); const d = saved.find(x => x.id === day); if (d) openDay(d);
+});
+$('ride').onclick = e => ({ wxt: () => { wDay = 1; openWx(); }, hist: () => { hTab = 'days'; show('hist'); }, col: () => { hTab = 'got'; show('hist'); }, other: () => { other++; drawRide(); }, nav: () => $('bGo').onclick(), inv: () => openPals().then(() => $('pals').querySelector('[data-a=invite]')?.click()), wx: () => { wDay = 0; openWx(); }, inf: openInfo, sun: openSun, sport: () => pickSport(S.sport, k => { setOpt('sport', k); drawRide(); }), start, gx: D.drop, gd: D.back, gpx: () => $('file').click(), demo, pocket, pause, stop: askStop })[e.target.closest('[data-a]')?.dataset.a]?.();
 
 // iPhone: prędkość na ekranie blokady, w Dynamic Island i na Apple Watchu (aktywność na żywo).
 function act() { if (!native) return; if (!rec) return void native('act', { on: false }).catch(() => {}); const x = rec.res?.stats, d = down(rec.day), o = sportOf(rec.day); native('act', { on: true, title: t(o.n), icon: o.i, start: rec.day.start, paused: !!rec.paused, mi: S.unit === 'mi', down: d, dist: x?.dist ?? 0, max: x?.max ?? 0, extra: d ? num(x?.runs ?? 0) : `${alt(x?.up ?? 0)} ${U.h}`, dl: t('dystans'), ml: t('maks.'), el: d ? runs(x?.runs ?? 0) : t('w górę'), pl: t('Pauza') }).catch(() => {}); }
@@ -353,7 +370,7 @@ $('day').onclick = e => {
 function openPlay(i, go = false) {
   const { segs, pts, stats: s } = view, all = i === 'all', g = all ? { a: 0, b: pts.length - 1, all: true } : segs[i], order = segs.map((g, i) => g.type === 'run' ? i : -1).filter(k => k >= 0); P?.destroy(); if (!g) return;
   const prev = all ? null : segs[i].type === 'run' ? order[order.indexOf(i) - 1] : order.findLast(k => k < i), next = all ? null : segs[i].type === 'run' ? order[order.indexOf(i) + 1] : order.find(k => k > i);
-  shots.forEach(x => x.m?.remove()); playing = i; queueMicrotask(drawMarks); Pn.unmini(); setUp(false); $('sheet').classList.add('play'); $('day').hidden = true; $('play').hidden = false; M.me(null); M.focus(null); M.track(view); shown(false); M.run(all ? null : pts.slice(g.a, g.b + 1));
+  closeTrack(); shots.forEach(x => x.m?.remove()); playing = i; queueMicrotask(drawMarks); Pn.unmini(); setUp(false); $('sheet').classList.add('play'); $('day').hidden = true; $('play').hidden = false; M.me(null); M.focus(null); M.track(view); shown(false); M.run(all ? null : pts.slice(g.a, g.b + 1));
   const head = all ? `<b>${t('Cały dzień')}</b><small>${down(view.day) ? `${s.runs} ${runs(s.runs)}, ` : ''}${t('postoje są pomijane')}</small>` : g.type === 'run' ? `<span class="names">${g.pistes.map(badge).join('') || `<b>${down(view.day) ? t('Zjazd') : t(sportOf(view.day).n)}</b>`}</span><small>${down(view.day) ? t('Zjazd {0} z {1}', order.indexOf(i) + 1, order.length) : t('Odcinek {0} z {1}', order.indexOf(i) + 1, order.length)}, ${km(g.dist)}, ${alt(g.drop)} ${U.h} ${t('w dół')}</small>` : `<b>${esc(g.name ?? t('Wyciąg'))}</b><small>${t('Wyciąg')}, ${dur(g.t1 - g.t0)}</small>`;
   P = replay($('play'), { M, view, seg: g, head, ghost: !all && g.type === 'run' ? D.versus(view.day, pts, g) : null, prev: prev != null && (on => openPlay(prev, on)), next: next != null && (on => openPlay(next, on)), onClose: () => { const l = view?.live; closePlay(); if (!l) return drawDay(true); if (l.full) setUp(true); M.track(rec?.res ?? null); shown(rec?.res?.segs.length); drawRide(); lightRun(!l.full); }, onEnd: () => { if (S.next && next != null) setTimeout(() => { if (playing === i) openPlay(next, true); }, 900); } });
   if (!all && g.type === 'run' && !view.day.demo) D.offer($('play'), pts, g, nameOf(g)); M.margin(true); // panel jest już pełny, więc mapa zna jego wysokość
@@ -479,7 +496,7 @@ async function drawGoals() {
   let d = await reload(); M.track(null); shown(false); if (goals.list().some(g => g.m === 'spots') && d.some(x => !x.spots)) d = await fillSpots(d); if (tab !== 'goals') return;
   const a = withNow(), L = goals.list(), now = Date.now();
   $('goals').innerHTML = `<h1>${t('Cele')}</h1>${L.length ? `<ul class="glist">${L.map(g => { const p = goals.progress(g, a), q = Math.ceil((goals.span(g)[1] - now) / 864e5), soon = g.p === 'once' && !goals.isToday(g), c = 2 * Math.PI * 26; return `<li class="k-${TINT[g.m]}${p.done ? ' ok' : ''}"><svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26"/><circle class="v" cx="32" cy="32" r="26" stroke-dasharray="${(c * p.part).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 32 32)"/>${p.done ? '<path d="m22 33 7 7 14-15"/>' : `<text x="32" y="37">${Math.floor(p.part * 100)}%</text>`}</svg><div><small>${t(goals.label(g))}</small><b>${t(goals.METRIC[g.m])}</b><span>${t('{0} z {1}', gfmt(g.m, p.v), gfmt(g.m, g.v))}</span><small>${soon ? esc(date(g.at)) : p.done ? t('Cel osiągnięty') : goals.isToday(g) ? t('zostało {0}', gfmt(g.m, g.v - p.v)) : t('zostało {0}, {1} do końca', gfmt(g.m, g.v - p.v), `${q} ${plu(q, 'dzień')}`)}</small></div><button data-del="${g.id}" aria-label="${t('Usuń cel')}"><svg viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg></button></li>`; }).join('')}</ul>` : `<p class="mut">${t('Ustaw, ile chcesz przejechać dziś, w sezonie albo w roku. Postęp liczy się sam.')}</p>`}
-    <button class="big" data-new="1">${t('Dodaj cel')}</button><p class="mut fine">${t('Cele odnawiają się same: dzienny codziennie, tygodniowy w poniedziałek, sezonowy 1 lipca. Cel na jutro jest jednorazowy.')}</p>`;
+    <button class="big" data-new="1">${t('Dodaj cel')}</button><p class="mut fine">${t('Cele odnawiają się same: dzienny codziennie, tygodniowy w poniedziałek, sezonowy 1 lipca. Cel na jutro jest jednorazowy.')}</p><div class="lv">${bit(() => home.tips(a, gfmt))}${bit(() => home.week(a))}${bit(() => home.records(saved, shortDate))}</div>`;
 }
 const HINT = { dist: { day: 30, once: 30, week: 150, month: 300, season: 500, year: 500 }, drop: { day: 5000, once: 5000, week: 25000, month: 50000, season: 100000, year: 100000 }, runs: { day: 15, once: 15, week: 80, month: 150, season: 300, year: 300 }, days: { day: 1, once: 1, week: 5, month: 8, season: 20, year: 20 }, spots: { day: 1, once: 1, week: 2, month: 3, season: 5, year: 5 }, up: { day: 800, once: 800, week: 3000, month: 6000, season: 15000, year: 15000 } };
 function newGoal() {
@@ -488,7 +505,7 @@ function newGoal() {
     { s: () => { const v = parseFloat(String($('gV').value).replace(',', '.')), k = m === 'dist' ? mi ? 1609.344 : 1000 : (m === 'drop' || m === 'up') && mi ? .3048 : 1; if (!goals.add({ m, p, v: v * k, ...(p === 'once' ? { at: goals.tomorrow() } : {}) })) toast('Wpisz liczbę większą od zera.'); else changed(); drawGoals(); } });
   fill(); $('msgBody').onchange = e => { if (e.target.name === 'gm') { m = e.target.value; fill(); } if (e.target.name === 'gp') { p = e.target.value; fill(); } };
 }
-$('goals').onclick = e => { if (e.target.closest('[data-new]')) newGoal(); const x = e.target.closest('[data-del]')?.dataset.del; if (x) { goals.remove(x); changed(); drawGoals(); } };
+$('goals').onclick = e => { if (e.target.closest('[data-new]')) newGoal(); const q = e.target.closest('[data-tip],[data-day]')?.dataset; if (q?.tip) { const [m, p, v] = q.tip.split('|'); goals.add({ m, p, v: +v }); if (native) buzz(); toast('Cel dodany.'); changed(); return drawGoals(); } if (q?.day) { const d = saved.find(x => x.id === q.day); if (d) return openDay(d); } const x = e.target.closest('[data-del]')?.dataset.del; if (x) { goals.remove(x); changed(); drawGoals(); } };
 
 // --- pogoda na cały dzień
 let wDay = 0; async function openWx() {
@@ -585,7 +602,7 @@ function showOwn() { const w = $('big'); w.innerHTML = `<div class="zoom"><img s
 
 // --- słońce i cień
 let sunny = null; function openSun() {
-  if (!env) return; if (tab !== 'ride') show('ride'); if (G.card) G.close(); const e = env, day = new Date(); day.setHours(0, 0, 0, 0); let a = null, z = null; for (let k = 0; k < 144; k++) { const x = +day + k * 6e5; if (shade.at(e, x).alt > 1) { a ??= k; z = k; } } if (a == null) return toast('Dziś słońce tu nie wschodzi.');
+  if (!env) return; if (tab !== 'ride') show('ride'); closeTrack(); if (G.card) G.close(); const e = env, day = new Date(); day.setHours(0, 0, 0, 0); let a = null, z = null; for (let k = 0; k < 144; k++) { const x = +day + k * 6e5; if (shade.at(e, x).alt > 1) { a ??= k; z = k; } } if (a == null) return toast('Dziś słońce tu nie wschodzi.');
   const now = Math.round((Date.now() - day) / 6e5); sunny = { e, day: +day, k: Math.max(a, Math.min(z, now)), run: null }; const el = $('shd'); $('sheet').classList.add('play'); root.toggleAttribute('data-card', true); Pn.unmini(); $('ride').hidden = true; el.hidden = false; shown(false); speedo();
   el.innerHTML = `<header><div><b>${t('Słońce i cień')}</b><small>${esc(e.name)}, ${t('dziś')}</small></div><button data-s="x" aria-label="${t('Zamknij')}"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><div class="now"><b id="shT"></b><p id="shP"></p></div><div class="shs"><button data-s="play" aria-label="${t('Odtwarzaj')}"><svg viewBox="0 0 24 24"><path class="f" d="M7 4.5v15l12.500-7.500z"/></svg></button><input type="range" id="shR" min="${a}" max="${z}" value="${sunny.k}" aria-label="${t('Godzina')}"></div><h3>${t('Najwięcej słońca')}</h3><ul id="shL"></ul><p class="mut fine">${t('Cień gór policzony z terenu. Nie uwzględnia chmur ani drzew.')}</p>`.replace('12.500-7.500', '12.5-7.5');
   $('shR').oninput = x => { stopSun(); paintSun(+x.target.value); }; paintSun(sunny.k); M.home();
@@ -614,7 +631,28 @@ $('wm').onclick = e => { if (e.target.closest('[data-a=x]')) $('wm').close(); };
 $('b3d').onclick = () => { const on = !M.is3D; $('b3d').setAttribute('aria-pressed', on); M.set3D(on); };
 $('bMe').onclick = () => { follow = true; if (tab !== 'ride') show('ride'); if (here) M.follow(here); else { watchOn(); toast('Szukam Twojej pozycji…'); } };
 M.map.on('dragstart', () => follow = false);
-M.tap(p => { if (!P && !sunny) G.tap(p) && (follow = false); });
+M.tap((p, hits) => {
+  if (P || sunny) return; if (G.tap(p)) { follow = false; return; } if (G.card || !env || !hits) return;
+  const g = hits.length ? piste.pick(env, p, hits) : null; if (g) openTrack(g); else closeTrack();
+});
+// --- karta trasy: po wyszukaniu albo dotknięciu trasy na mapie
+function pinOf(cls, p, html = '') { const n = document.createElement('div'); n.className = cls; n.innerHTML = html; const m = M.marker(n); m.setLngLat([p.lon, p.lat]).addTo(M.map); return m; }
+function openTrack(g) {
+  if (!g || !env || P) return; closeSun(); if (G.card) G.close(); const el = $('trk'), e = env, f = piste.facts(e, g), was = T ?? { follow, full: Pn.state === 'full' && !wide.matches }; was.pins?.forEach(m => m.remove()); T = { ...was, g, pins: [] }; follow = false; if (native) buzz();
+  const mine = g.keys ? saved.filter(x => (x.region ?? 'arlberg') === e.id && x.got?.some(k => g.keys.has(k))) : [], n = new Set(mine.map(x => new Date(x.start).toDateString())).size;
+  el.innerHTML = piste.card(e, g, { badge, now: Date.now(), been: n ? `${n} ${plu(n, 'dzień')}` : '', last: n ? t('Ostatnio: {0}', esc(shortDate(mine[0].start))) : '' });
+  Pn.unmini(); if (Pn.state !== 'half') setUp(false); root.toggleAttribute('data-card', true); $('sheet').classList.add('play'); $(tab).hidden = true; el.hidden = false; el.scrollTop = 0; shown(leg); speedo(); enter(el, 0, 'mv2');
+  M.focus(g.lines); M.grade(g.k === 'p' ? f.pts.map(p => [p.lon, p.lat, piste.band(p.g)]) : null);
+  if (g.k === 'p') { const m = f.pts[f.at]; if (f.max > .05) T.pins.push(pinOf('steep', m, `<b>${piste.dg(f.max)}</b>`)); let dot = null; piste.profile($('tkP'), f, p => { if (!dot) T?.pins.push(dot = pinOf('spot', p)); dot.setLngLat([p.lon, p.lat]); }); }
+  requestAnimationFrame(() => { if (T?.g === g) M.fit(g.lines.flat()); });
+}
+function closeTrack() {
+  if (!T) return; const was = T; T = null; was.pins.forEach(m => m.remove()); M.grade(null); M.focus(null); $('trk').hidden = true; $('trk').innerHTML = ''; $('sheet').classList.remove('play'); Pn.unmini(); root.toggleAttribute('data-card', false); $(tab).hidden = false; follow = was.follow; shown(leg); speedo(); if (was.full) setUp(true); else if (!wide.matches) M.map.easeTo({ padding: pad(), duration: 250 });
+}
+$('trk').onclick = e => {
+  const o = e.target.closest('[data-o]')?.dataset.o, a = e.target.closest('[data-t]')?.dataset.t; if (o) return openTrack(trackOf(o)); if (a === 'x') return closeTrack();
+  if (a === 'go') { const { g } = T, p = piste.facts(env, g).pts[0]; closeTrack(); if (G.on) G.stop(); if (tab !== 'ride') show('ride'); follow = false; G.open({ lon: p.lon, lat: p.lat }, piste.title(g), piste.brief(env, g)); }
+};
 $('bSos').onclick = () => {
   const n = reg.SOS(env?.cc), h = here ?? rec?.last, old = h && Math.round((Date.now() - h.t) / 60000);
   dialog(`<h1>${t('Pomoc na stoku')}</h1><div>${n ? `<a href="tel:${n[1]}">${t(n[0])} <span>${n[1]}</span></a>` : ''}${['US', 'CA', 'AU', 'NZ', 'JP', 'KR'].includes(env?.cc) ? '' : `<a href="tel:112">${t('Numer alarmowy')} <span>112</span></a>`}${S.ice ? `<a href="tel:${esc(S.ice.replace(/ /g, ''))}" style="background:var(--ink);color:var(--paper)">${t('Bliska osoba')} <span>${esc(S.ice)}</span></a>` : ''}</div>
@@ -623,13 +661,15 @@ $('bSos').onclick = () => {
 $('bSearch').onclick = async () => { $('search').showModal(); $('q').value = ''; await loaded.catch(() => {}); find(); };
 let hits = [];
 function find() {
-  if (!env) return; const norm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').toLowerCase(), q = norm($('q').value.trim()), g = new Map();
-  for (const [k, F] of [['l', env.geo.lifts], ['p', env.geo.pistes]]) for (const f of F.features) { const p = f.properties; if (!p.name && !p.ref) continue; const id = `${k}|${p.ref ?? ''}|${p.name ?? ''}`; (g.get(id) ?? g.set(id, { k, ...p, lines: [] }).get(id)).lines.push(f.geometry.coordinates); }
-  hits = [...g.values()].filter(x => !q || norm(x.name).includes(q) || norm(x.ref).startsWith(q)).sort((a, b) => (norm(b.ref) === q) - (norm(a.ref) === q) || (a.k > b.k ? 1 : a.k < b.k ? -1 : 0) || (parseInt(a.ref) || 999) - (parseInt(b.ref) || 999) || norm(a.name).localeCompare(norm(b.name))).slice(0, 60);
-  $('found').innerHTML = hits.map((x, i) => `<li><button data-i="${i}">${x.k === 'l' ? `<span>${esc(x.name)}</span><span class="mut">${t('wyciąg')}</span>` : `${badge(x)}<span class="mut">${t({ green: 'bardzo łatwa', blue: 'łatwa', red: 'średnia', black: 'trudna', route: 'skiroute' }[x.c] ?? '')}</span>`}</button></li>`).join('') || `<li class="mut" style="padding:14px 0">${t('Nic nie znaleziono.')}</li>`;
+  if (!env) return; const norm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').toLowerCase(), q = norm($('q').value.trim()), B = piste.book(env);
+  hits = [...B.lifts, ...B.runs].filter(x => (x.name || x.ref) && (!q || norm(x.name).includes(q) || norm(x.ref).startsWith(q))).sort((a, b) => (norm(b.ref) === q) - (norm(a.ref) === q) || (a.k > b.k ? 1 : a.k < b.k ? -1 : 0) || (parseInt(a.ref) || 999) - (parseInt(b.ref) || 999) || norm(a.name).localeCompare(norm(b.name))).slice(0, 60);
+  $('found').innerHTML = hits.map((x, i) => `<li><button data-i="${i}">${x.k === 'l' ? `<span>${esc(x.name)}</span><span class="mut">${piste.hard(x)}</span>` : `${badge(x)}<span class="mut">${piste.hard(x)}, ${piste.dg(piste.facts(env, x).max)}</span>`}</button></li>`).join('') || `<li class="mut" style="padding:14px 0">${t('Nic nie znaleziono.')}</li>`;
 }
 $('q').oninput = find;
-$('found').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const x = hits[b.dataset.i]; $('search').close(); if (P) { closePlay(); drawDay(false); } follow = false; const way = G.choosing; if (tab !== 'ride') show('ride'); if (!way) setUp(false); M.focus(x.lines); const c = x.lines[0][0]; if (!G.choosing) return M.fit(x.lines.flat()); G.open({ lon: c[0], lat: c[1] }, [x.ref, x.name].filter(Boolean).join(' ')); };
+$('found').onclick = e => {
+  const b = e.target.closest('[data-i]'); if (!b) return; const x = hits[b.dataset.i]; $('search').close(); if (P) { closePlay(); drawDay(false); } follow = false;
+  if (!G.choosing) return openTrack(x); if (tab !== 'ride') show('ride'); M.focus(x.lines); const p = piste.facts(env, x).pts[0]; G.open({ lon: p.lon, lat: p.lat }, piste.title(x), piste.brief(env, x));
+};
 
 // --- konto i kopia w chmurze
 const LOCAL = new Set(['region', 'ice', 'goal', 'backup', 'lang']); // język wybiera się osobno w każdym telefonie
@@ -780,7 +820,7 @@ function invited(from) {
 }
 const claim = async () => { const s = await native?.('link').catch(() => null); if (s && !invited(s)) D.asked(s, ''); }; addEventListener('arlberg-link', claim); // link otwarty w aplikacji na iPhonie
 addEventListener('hashchange', () => { invited(); dared(); }); document.querySelector('nav [data-tab=pals]').hidden = !pals.on; $('gSet').onclick = $('bSet').onclick = () => { Pn.open(); show(tab === 'set' ? 'ride' : 'set'); };
-$('bGo').onclick = () => { if (G.on) return G.stop(); if (G.card) return G.close(); if (tab !== 'ride') show('ride'); closeSun(); follow = false; G.choose(); };
+$('bGo').onclick = () => { if (G.on) return G.stop(); if (G.card) return G.close(); if (tab !== 'ride') show('ride'); closeSun(); closeTrack(); follow = false; G.choose(); };
 
 // --- start
 if (S.goal) { goals.add({ m: 'drop', p: 'day', v: S.goal }); setOpt('goal', 0); } statics(); dress(); setIcon(false); M.options(); show('ride'); reload().then(() => { if (tab === 'ride') drawRide(); });

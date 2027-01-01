@@ -18,7 +18,7 @@ export function panel(el, { change, wide }) {
   };
   el.addEventListener('touchstart', e => { if (e.touches.length === 1) down(e.touches[0].clientX, e.touches[0].clientY, e.target); else d = null; }, { passive: true });
   el.addEventListener('touchmove', e => move(e.touches[0].clientX, e.touches[0].clientY, e), { passive: false }); el.addEventListener('touchend', e => up(e.changedTouches[0].clientY)); el.addEventListener('touchcancel', () => { if (d?.on) set(st); d = null; });
-  el.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.target.closest('#grip,nav,#go header,#play header')) { down(e.clientX, e.clientY, e.target); const m = x => move(x.clientX, x.clientY), u = x => { removeEventListener('pointermove', m); up(x.clientY); }; addEventListener('pointermove', m); addEventListener('pointerup', u, { once: true }); } });
+  el.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.target.closest('#grip,nav,#go header,#play header,#trk header')) { down(e.clientX, e.clientY, e.target); const m = x => move(x.clientX, x.clientY), u = x => { removeEventListener('pointermove', m); up(x.clientY); }; addEventListener('pointermove', m); addEventListener('pointerup', u, { once: true }); } });
   el.addEventListener('click', e => { if (muted) { e.stopPropagation(); e.preventDefault(); } }, true);
   grip.onclick = () => play() ? mini(!el.classList.contains('mini')) : set(st === 'half' ? 'full' : 'half'); wide.addEventListener('change', () => set('half')); root.dataset.sheet = st;
   return { set, get state() { return st; }, open: () => { if (st === 'min') set('half'); }, unmini: () => el.classList.remove('mini') };

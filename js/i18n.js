@@ -3,6 +3,72 @@ import { APP } from './nazwa.js';
 // Języki: polski jest w kodzie, tu są niemieckie i angielskie odpowiedniki. Wiersz: klucz | niemiecki | angielski | krótszy polski, jeśli inny niż klucz.
 // Każdy język ma brzmieć naturalnie i krótko, nie musi być dosłowny.
 const T = `
+trasa|Piste|piste
+najstromiej|steilste Stelle|steepest
+długość|Länge|length
+start|Start|start
+koniec|Ziel|end
+wyjazd ok.|Fahrzeit ca.|ride about
+do {0}°|bis {0}°|under {0}°
+ponad {0}°|über {0}°|over {0}°
+Ile trasy ma jakie nachylenie|Verteilung der Neigung auf der Piste|How steep the piste is along its length
+Profil trasy|Pistenprofil|Piste profile
+pod górę|bergauf|uphill
+Przesuń palcem po profilu.|Über das Profil wischen|Slide along the profile|Przesuń palcem po profilu
+Prowadź do dolnej stacji|Zur Talstation|Go to the bottom station
+Prowadź na początek trasy|Zum Start der Piste|Go to the start
+Skiroute zwykle nie jest ratrakowana ani kontrolowana. Przed wjazdem sprawdź tablicę.|Skirouten sind meist nicht präpariert und nicht kontrolliert. Vorher die Tafel prüfen.|Ski routes are usually ungroomed and not patrolled. Check the board first.
+Najbardziej stroma z {0} w tym rejonie|Die steilste der {0} hier|The steepest of the {0} here
+Bardziej stroma niż {0}% {1} w tym rejonie|Steiler als {0} % der {1} hier|Steeper than {0}% of {1} here
+Łagodniejsza niż {0}% {1} w tym rejonie|Flacher als {0} % der {1} hier|Gentler than {0}% of {1} here
+zielonych|grünen Pisten|green pistes|zielonych tras
+niebieskich|blauen Pisten|blue pistes|niebieskich tras
+czerwonych|roten Pisten|red pistes|czerwonych tras
+czarnych|schwarzen Pisten|black pistes|czarnych tras
+skiroutes|Skirouten|ski routes|tras skiroute
+Kierunek stoku|Ausrichtung|Slope faces
+zmienny|wechselnd|varies
+północ|Norden|north
+północny wschód|Nordosten|north-east
+wschód|Osten|east
+południowy wschód|Südosten|south-east
+południe|Süden|south
+południowy zachód|Südwesten|south-west
+zachód|Westen|west
+północny zachód|Nordwesten|north-west
+Słońce na trasie|Sonne heute|Sun today|Słońce dziś
+dziś głównie cień|meist Schatten|mostly shade|głównie cień
+Twoje przejazdy|Schon gefahren|You skied it
+jeszcze nie jechana|noch nie|not yet|jeszcze nie
+Warianty i odnogi|Varianten|Variants
+Dojazd wyciągiem|Lift zum Start|Lift to the start
+Wyciąg na dole|Lift am Ende|Lift at the bottom
+Zjazdy z górnej stacji|Pisten ab Bergstation|Pistes from the top
+gondola|Gondelbahn|gondola
+kolej linowa|Seilbahn|cable car
+krzesełko|Sessellift|chairlift
+krzesełka i gondole|Kombibahn|chairs and gondolas
+orczyk|Schlepplift|drag lift
+talerzyk|Tellerlift|platter lift
+wyciąg z liną|Seillift|rope tow
+taśma|Förderband|magic carpet
+Tu jeszcze nie byłeś|Neu für dich|New for you|Nowa dla Ciebie
+Trasa na dziś|Piste des Tages|Piste of the day
+Inna|Andere|Another
+Jutro na {0}|Morgen auf {0}|Tomorrow at {0}
+Kolekcja tras|Gefahrene Pisten|Pistes skied
+z {0}|von {0}|of {0}
+{0}% tras w tym rejonie|{0} % der Pisten hier|{0}% of pistes here|{0}% tras rejonu
+Pierwsza czeka na Ciebie|Die erste wartet|The first one awaits
+Rekord prędkości|Temporekord|Top speed record
+Ten tydzień|Diese Woche|This week
+poprzedni: {0}|letzte Woche: {0}|last week: {0}
+Rekordy jednego dnia|Tagesrekorde|Best days
+Najdłuższy dystans|Längste Strecke|Longest distance
+Najwięcej zjazdów|Meiste Abfahrten|Most runs
+Podpowiedzi|Vorschläge|Suggestions
+masz już {0}|bisher {0}|so far {0}
+Cel dodany.|Ziel gespeichert|Goal added|Cel dodany
 poza trasą|abseits der Piste|off piste
 Kolory prędkości w {0}|Farben der Geschwindigkeit in {0}|Speed colours in {0}
 Zjazd pierwszy. Dobra robota.|Erste Abfahrt. Gut gemacht.|First run. Nice work.

@@ -2,7 +2,7 @@
 import { t } from './i18n.js';
 import { U, hm, num, alt, kmh, esc } from './fmt.js';
 export function profile(box, day, onPick) {
-  const { pts, segs } = day; box.innerHTML = `<svg role="img" aria-label="${t('Profil wysokości w ciągu dnia')}"></svg><output></output>`;
+  const { pts, segs } = day; if (pts.length < 2) { box.innerHTML = ''; return; } box.innerHTML = `<svg role="img" aria-label="${t('Profil wysokości w ciągu dnia')}"></svg><output></output>`;
   const svg = box.firstChild, out = box.lastChild, H = 150, T = 10, B = 22, Lm = 40;
   const lift = new Uint8Array(pts.length); for (const s of segs) if (s.type === 'lift') lift.fill(1, s.a + 1, s.b + 1);
   const run = new Uint8Array(pts.length); for (const s of segs) if (s.type === 'run') run.fill(1, s.a + 1, s.b + 1);
