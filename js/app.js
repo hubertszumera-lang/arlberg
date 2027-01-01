@@ -22,6 +22,7 @@ import { worldMap } from './worldmap.js';
 import * as photos from './photos.js';
 import { gate } from './gate.js';
 import * as wrapped from './wrapped.js';
+import * as live from './live.js';
 import * as together from './together.js';
 import * as cloud from './cloud.js';
 import { crop, isPic } from './photo.js';
@@ -81,7 +82,7 @@ function show(to) {
   closePlay(); closeSun(); if (to !== 'day') noShots(); if (G.card) G.close(); const from = ORDER.indexOf(tab), go = ORDER.indexOf(to), same = tab === to; tab = to; queueMicrotask(drawMarks); for (const s of ['ride', 'day', 'goals', 'hist', 'pals', 'set']) { $(s).hidden = s !== to; $(s).scrollTop = 0; } glow(null);
   document.querySelectorAll('nav button').forEach(b => b.dataset.tab === to ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   if (to !== 'hist') M.got(null);
-  if (to === 'ride') { M.focus(null); drawRide(); if (rec) use(rec.day.region, false); M.track(rec?.res ?? null); shown(rec?.res?.segs.length); if (here) M.me(here, true); else M.me(null); }
+  if (to === 'ride') { M.focus(null); drawRide(); if (rec) use(rec.day.region, false); M.track(rec?.res ?? null); shown(rec?.res?.segs.length); if (here) M.me(here, true); else M.me(null); if (rec) lightRun(false); } else if (rec) M.run(null);
   root.dataset.at = to;
   if (to === 'day') drawDay(true); if (to === 'hist') drawHist(); if (to === 'goals') drawGoals(); if (to === 'pals') { drawPals(); tally().then(drawRank); syncPals(true); } for (const b of ['bSet', 'gSet']) $(b).setAttribute('aria-pressed', to === 'set'); if (to === 'set') drawSet();
   const nv = document.querySelector('nav'), vis = [...nv.children].filter(b => !b.hidden); nv.style.setProperty('--n', vis.length); const i = vis.findIndex(b => b.dataset.tab === to); if (i >= 0) nv.style.setProperty('--i', i);
@@ -107,7 +108,7 @@ function sky() {
 // Cele dnia pod wynikami: z zapisanych dni i trwającej jazdy.
 let saved = []; const reload = async () => saved = (await store.days().catch(() => [])).filter(d => !d.open && d.stats), withNow = () => rec?.res ? [{ start: rec.day.start, stats: rec.res.stats, spots: [], sport: rec.day.sport }, ...saved] : saved;
 const gfmt = (m, v) => m === 'dist' ? km(v) : m === 'drop' || m === 'up' ? `${alt(v)} ${U.h}` : num(v);
-const goalRow = (g, a) => { const p = goals.progress(g, a); return `<div class="goal k-${TINT[g.m]}"><span><b>${t(goals.label(g))}: ${t(goals.METRIC[g.m]).toLowerCase()}</b><span>${t('{0} z {1}', gfmt(g.m, p.v), gfmt(g.m, g.v))}</span></span><div class="bar"><i style="width:${p.part * 100}%"></i></div></div>`; };
+const goalRow = (g, a) => { const p = goals.progress(g, a); return `<div class="goal k-${TINT[g.m]}"><span><b>${t(goals.label(g))}: ${(x => locale().startsWith('de') ? x : x.toLowerCase())(t(goals.METRIC[g.m]))}</b><span>${t('{0} z {1}', gfmt(g.m, p.v), gfmt(g.m, g.v))}</span></span><div class="bar"><i style="width:${p.part * 100}%"></i></div></div>`; };
 const todays = () => { const a = withNow(); return goals.today().map(g => goalRow(g, a)).join(''); };
 let cheered = new Set(); function cheer() { const a = withNow(); for (const g of goals.list()) { const k = `${g.id}|${goals.span(g)[0]}|${g.v}`; if (cheered.has(k)) continue; if (goals.progress(g, a).done) { cheered.add(k); if (rec && !cheer.first) { buzz(); toast(t('Cel osiągnięty: {0}', gfmt(g.m, g.v))); if (S.voice) say(t('Cel osiągnięty: {0}', gfmt(g.m, g.v)), speech()); } } } cheer.first = false; }
 function drawRide() {
@@ -117,16 +118,48 @@ function drawRide() {
       ${D.card()}${todays()}<div class="row ic"><button data-a="inf" class="k-di">${IC.map}${t('O ośrodku i mapka')}</button><button data-a="sun" class="k-au">${IC.sun}${t('Słońce i cień')}</button></div><div class="links"><button data-a="gpx">${t('Wczytaj GPX')}</button><button data-a="demo">${t('Przykładowy dzień')}</button></div><p class="mut fine">${pals.state().live ? t('Gdy nagrywasz, znajomi widzą Twoją pozycję.') : t('Dane zostają w tym telefonie.')}</p>`;
     if (env && !wx) { const e = env; weather(e).then(w => { if (w && env === e) { wx = w; if (tab === 'ride' && !rec) drawRide(); } }).catch(() => {}); } return;
   }
-  const s = rec.res?.stats, p = rec.last, stale = !p || Date.now() - p.t > 15000;
-  el.innerHTML = `<div class="live"><b>${rec.paused || stale ? '–' : kmh(p.spd ?? 0)}</b><span>${U.v}</span><div>${rec.paused ? t('Pauza') : stale ? t('Szukam GPS…') : rec.where ?? ''}<br><span class="mut" style="font-size:15px">${p?.alt != null || rec.h ? `${alt(rec.h ?? p.alt)} ${U.h}` : ''}</span></div></div>
-    ${down(rec.day) ? '' : `<p class="mut">${sportOf(rec.day).i} ${t(sportOf(rec.day).n)}</p>`}${stats(down(rec.day) ? [runs(s?.runs ?? 0), num(s?.runs ?? 0)] : [t('w górę'), alt(s?.up ?? 0), U.h], [t('w dół'), alt(s?.drop ?? 0), U.h], [t('dystans'), ...km(s?.dist ?? 0).split(' ')], [t('maks.'), kmh(s?.max ?? 0), U.v])}
-    ${D.card()}${todays()}
-    ${native ? `<p class="warn">${t('Możesz zablokować telefon i schować go do kieszeni. Nagrywanie trwa dalej.')}</p>` : `<button class="big" data-a="pocket">${t('Schowaj do kieszeni')}</button>`}
-    ${pals.state().live ? `<p class="mut"><i class="on"></i> ${t('Znajomi widzą Twoją pozycję.')}</p>` : ''}
-    <div class="row"><button data-a="pause">${rec.paused ? t('Wznów') : t('Pauza')}</button><button data-a="stop">${t('Zakończ dzień')}</button></div>
-    <p class="mut">${native ? t('Nie zamykaj aplikacji przesunięciem w górę, bo to kończy pomiar.') : t('Nie blokuj telefonu bocznym przyciskiem, bo iPhone zatrzyma wtedy GPS.')}</p>`;
+  drawLive(el);
 }
-$('ride').onclick = e => ({ wx: openWx, inf: openInfo, sun: openSun, sport: () => pickSport(S.sport, k => { setOpt('sport', k); drawRide(); }), start, gx: D.drop, gd: D.back, gpx: () => $('file').click(), demo, pocket, pause, stop: askStop })[e.target.closest('[data-a]')?.dataset.a]?.();
+// Ekran w trakcie nagrywania. Części zmieniają się osobno i tylko wtedy, gdy jest co zmienić.
+const lv = { tab: 'now', sel: null, met: 'max', id: '' }, part = (id, html) => { const e = $(id); if (e && e._h !== html) { e._h = html; e.innerHTML = html; } return e; };
+function drawLive(el) {
+  const s = rec.res?.stats, p = rec.last, stale = !p || Date.now() - p.t > 15000, dn = down(rec.day), o = { badge, live: !rec.paused && !stale, dn, mark: g => D.mark(rec.day, g) }, res = rec.res;
+  if (!$('lvTop') || lv.id !== rec.day.id) {
+    if (lv.id !== rec.day.id) Object.assign(lv, { id: rec.day.id, tab: 'now', sel: null });
+    el.innerHTML = `<div id="lvTop" class="lv"></div><div id="lvDuch"></div>${tabs('lvT', lv.tab, [['now', 'Teraz'], ['st', 'Statystyki']])}<div id="lvNow" class="lv" ${lv.tab === 'now' ? '' : 'hidden'}>${['Cel', 'Btn', 'Last', 'Split'].map(k => `<div id="lv${k}"></div>`).join('')}<div class="tiles">${['Sun', 'Wx', 'High', 'Hill'].map(k => `<div id="lv${k}"></div>`).join('')}</div><div id="lvCrew"></div><div class="row ic"><button data-a="nav" class="k-dr">${IC.nav}${t('Nawigacja')}</button><button data-a="inf" class="k-di">${IC.map}${t('O ośrodku i mapka')}</button></div><p class="mut fine" id="lvTip"></p></div><div id="lvSt" class="lv" ${lv.tab === 'st' ? '' : 'hidden'}><div id="lvRun"></div><div id="lvRace"></div><div id="lvBars"></div><div id="lvProf" class="tile prof" hidden></div><ol id="lvList" class="tl"></ol></div>`;
+  }
+  part('lvTop', `<div class="live"><b>${rec.paused || stale ? '–' : kmh(p.spd ?? 0)}</b><span>${U.v}</span><div>${rec.paused ? t('Pauza') : stale ? t('Szukam GPS…') : rec.where ?? ''}<br><span class="mut" style="font-size:15px">${p?.alt != null || rec.h ? `${alt(rec.h ?? p.alt)} ${U.h}` : ''}</span></div></div>
+    ${dn ? '' : `<p class="mut">${sportOf(rec.day).i} ${t(sportOf(rec.day).n)}</p>`}${stats(dn ? [runs(s?.runs ?? 0), num(s?.runs ?? 0)] : [t('w górę'), alt(s?.up ?? 0), U.h], [t('w dół'), alt(s?.drop ?? 0), U.h], [t('dystans'), ...km(s?.dist ?? 0).split(' ')], [t('maks.'), kmh(s?.max ?? 0), U.v])}`);
+  part('lvDuch', D.card());
+  if (lv.tab === 'now') {
+    part('lvCel', todays()); part('lvBtn', `<div class="row ic">${native ? '' : `<button data-a="pocket">${t('Schowaj do kieszeni')}</button>`}<button data-a="pause" class="k-au">${rec.paused ? IC.play : IC.pause}${rec.paused ? t('Wznów') : t('Pauza')}</button><button data-a="stop" class="k-sp">${IC.stop}${t('Zakończ dzień')}</button></div>`);
+    part('lvLast', live.last(res, o)); part('lvSplit', live.split(res, rec.paused ? res?.pts.at(-1)?.t ?? Date.now() : Date.now())); part('lvSun', live.sunTile(env, Math.floor(Date.now() / 6e4) * 6e4)); part('lvWx', live.wxTile(wx)); part('lvHigh', live.highTile(res, rec.h ?? p?.alt)); part('lvHill', live.hill((dn ? s?.drop : s?.up) ?? 0, dn)); part('lvCrew', pals.on ? live.crew(crew(), face) : '');
+    part('lvTip', `${native ? `${t('Możesz zablokować telefon i schować go do kieszeni. Nagrywanie trwa dalej.')} ${t('Nie zamykaj aplikacji przesunięciem w górę, bo to kończy pomiar.')}` : t('Nie blokuj telefonu bocznym przyciskiem, bo iPhone zatrzyma wtedy GPS.')}${pals.state().live ? `<br><i class="on"></i> ${t('Znajomi widzą Twoją pozycję.')}` : ''}`);
+    if (env && Date.now() - (lv.wx ?? 0) > 6e5) { lv.wx = Date.now(); const e = env; weather(e).then(w => { if (w && env === e) wx = w; }).catch(() => {}); }
+  } else drawRuns(o);
+}
+const crew = () => pals.state().friends.map(f => ({ f, q: pals.last.get(f.id) })).filter(x => x.q && Date.now() - x.q.t < 36e5).map(x => ({ ...x, d: rec?.last ?? here ? dist(rec?.last ?? here, x.q) : 1e9 })).sort((a, b) => a.d - b.d).map(x => ({ f: x.f, info: about(x.f) }));
+// Zjazdy po kolei: wybrany na górze, pod nim porównanie, przebieg dnia i lista.
+function drawRuns(o) {
+  const res = rec.res, x = live.chosen(res, lv.sel); part('lvRun', live.run(res, lv.sel, o)); part('lvBars', live.bars(res, lv.sel, lv.met, o.dn)); part('lvList', res ? timeline(res.segs, rec.day, x?.i) : '');
+  const k = x && !(o.live && x.i === res.segs.length - 1) ? x.g.t0 : 0, r = $('lvRace'); if (r._k !== k) { r._k = k; r.innerHTML = ''; if (k) D.offer(r, res.pts, x.g, nameOf(x.g)); }
+  const q = $('lvProf'), n = res?.segs.length ?? 0; q.hidden = !n; if (n && q._n !== `${n}|${Math.floor(res.pts.length / 60)}` && !q.matches(':active')) { q._n = `${n}|${Math.floor(res.pts.length / 60)}`; profile(q, res, p => { if (root.dataset.sheet !== 'full') M.me(p); }); }
+}
+const nameOf = g => g.pistes.filter(p => !p.off && (p.name || p.ref)).slice(0, 2).map(p => [p.ref, p.name].filter(Boolean).join(' ')).join(', ');
+// Wybrany zjazd świeci na mapie, a mapa przestaje jechać za Tobą, dopóki oglądasz statystyki.
+function lightRun(fit) { const x = rec && lv.tab === 'st' && tab === 'ride' ? live.chosen(rec.res, lv.sel) : null; if (!x) { M.run(null); follow = true; return; } const c = rec.res.pts.slice(x.g.a, x.g.b + 1); follow = false; M.run(c); if (fit && root.dataset.sheet !== 'full') M.fit(c.map(p => [p.lon, p.lat])); }
+function pickRun(i) { const g = rec?.res?.segs[i]; if (!g) return; lv.sel = live.order(rec.res).at(-1)?.i === i ? null : g.t0; drawRide(); lightRun(true); }
+function liveTab(v) { lv.tab = v; $('lvNow').hidden = v !== 'now'; $('lvSt').hidden = v !== 'st'; drawRide(); enter($(v === 'now' ? 'lvNow' : 'lvSt'), v === 'now' ? -20 : 20); lightRun(true); }
+// Powtórka zjazdu w trakcie nagrywania: odtwarzacz dostaje kopię dnia, a nagrywanie idzie dalej.
+function playLive(i) { const full = Pn.state === 'full'; view = { day: rec.day, raw: rec.all.slice(), ...rec.res, live: { keep: view, full } }; $('ride').hidden = true; openPlay(i, true); }
+$('ride').onchange = e => { if (!rec) return; if (e.target.name === 'lvT') { if (native) buzz(); liveTab(e.target.value); } if (e.target.name === 'lmet') { lv.met = e.target.value; drawRide(); } };
+$('ride').addEventListener('click', e => {
+  const q = e.target.closest('[data-run],[data-step],[data-lp],[data-lm],[data-i],[data-f]'); if (!rec || !q || !q.closest('#lvNow,#lvSt')) return; const { run, step, lp, lm, i, f } = q.dataset, a = live.order(rec.res), x = live.chosen(rec.res, lv.sel); if (native) buzz();
+  if (f) return person(f); if (lp) return playLive(+lp); if (lm) { if (!wide.matches) setUp(false); setTimeout(() => lightRun(true), 340); return; }
+  if (step) return pickRun(a[a.findIndex(o => o.i === x?.i) + +step]?.i); if (i) { if (rec.res.segs[i]?.type !== 'run') return; pickRun(+i); return $('ride').scrollTo({ top: 0, behavior: 'smooth' }); }
+  if (run) { if (lv.tab === 'now') { lv.sel = null; const r = document.querySelector('[name=lvT][value=st]'); r.checked = true; return liveTab('st'); } pickRun(+run); }
+});
+$('ride').onclick = e => ({ nav: () => $('bGo').onclick(), inv: () => openPals().then(() => $('pals').querySelector('[data-a=invite]')?.click()), wx: openWx, inf: openInfo, sun: openSun, sport: () => pickSport(S.sport, k => { setOpt('sport', k); drawRide(); }), start, gx: D.drop, gd: D.back, gpx: () => $('file').click(), demo, pocket, pause, stop: askStop })[e.target.closest('[data-a]')?.dataset.a]?.();
 
 // iPhone: prędkość na ekranie blokady, w Dynamic Island i na Apple Watchu (aktywność na żywo).
 function act() { if (!native) return; if (!rec) return void native('act', { on: false }).catch(() => {}); const x = rec.res?.stats, d = down(rec.day), o = sportOf(rec.day); native('act', { on: true, title: t(o.n), icon: o.i, start: rec.day.start, paused: !!rec.paused, mi: S.unit === 'mi', down: d, dist: x?.dist ?? 0, max: x?.max ?? 0, extra: d ? num(x?.runs ?? 0) : `${alt(x?.up ?? 0)} ${U.h}`, dl: t('dystans'), ml: t('maks.'), el: d ? runs(x?.runs ?? 0) : t('w górę'), pl: t('Pauza') }).catch(() => {}); }
@@ -183,7 +216,7 @@ let beeped = 0; const said = r => { // podsumowanie zjazdu, gdy skończył się 
   if (S.voice && Date.now() - g.t1 < 6e5) say(t(S.unit === 'mi' ? 'Zjazd {0}. Maksymalnie {1} mil na godzinę. {2} stóp w dół.' : 'Zjazd {0}. Maksymalnie {1} kilometrów na godzinę. {2} metrów w dół.', done.length, kmh(g.max), alt(g.drop)), speech());
 };
 function onPos(p, quiet = false) {
-  here = p; if (!quiet) { const w = G.pos(p); if (w) buzz(); } if (tab === 'ride' && !quiet) { M.me(p, true); if (follow && (rec || watch != null)) M.follow(p, heading(p)); }
+  here = p; if (!quiet) { const w = G.pos(p); if (w) buzz(); } if (tab === 'ride' && !quiet && !P) { M.me(p, true); if (follow && (rec || watch != null)) M.follow(p, heading(p)); }
   if (!rec || rec.paused) return;
   const prev = rec.all.at(-1);
   if (p.spd == null && prev && p.t > prev.t) { const [a, b] = [toXY(prev.lon, prev.lat), toXY(p.lon, p.lat)]; p.spd = null; p.calc = Math.hypot(a[0] - b[0], a[1] - b[1]) / ((p.t - prev.t) / 1000); }
@@ -194,14 +227,14 @@ function onPos(p, quiet = false) {
   if (quiet) { rec.next = 0; return; }
   if (!native && (p.acc ?? 99) < 100) pals.send({ ...p, spd: rec.last?.spd ?? p.spd });
   if (!rec.placed && (p.acc ?? 99) < 60) { rec.placed = true; place(p).catch(() => {}); }
-  const v = rec.last?.spd ?? 0; glow($('pocket').hidden && tab !== 'ride' ? null : v);
+  const v = rec.last?.spd ?? 0; if (!P) glow($('pocket').hidden && tab !== 'ride' ? null : v);
   if (S.limit && toV(v) > S.limit && Date.now() - beeped > 6000) { beeped = Date.now(); beep(); if (tab === 'ride') toast(t('Zwolnij: {0}', `${kmh(v)} ${U.v}`)); }
   rec.where = whereAmI(); if (rec.buf.length >= 10) flush();
-  const now = performance.now(); if (now > rec.next && rec.env) { rec.res = anal(rec.all, rec.env, rec.day); if (down(rec.day)) said(rec); act(); cheer(); if (pals.state().live) tally(); rec.next = performance.now() + Math.max(5000, (performance.now() - now) * 30); if (tab === 'ride' && $('pocket').hidden) { M.track(rec.res); shown(rec.res.segs.length); } }
+  const now = performance.now(); if (now > rec.next && rec.env) { rec.res = anal(rec.all, rec.env, rec.day); if (down(rec.day)) said(rec); act(); cheer(); if (pals.state().live) tally(); rec.next = performance.now() + Math.max(5000, (performance.now() - now) * 30); if (tab === 'ride' && $('pocket').hidden && !P) { M.track(rec.res); shown(rec.res.segs.length); if (lv.tab === 'st' && lv.sel == null) lightRun(false); } }
   paint();
 }
 function paint() {
-  speedo(); if (!rec) return; if (tab === 'ride') drawRide();
+  speedo(); if (!rec) return; if (tab === 'ride' && !P) drawRide();
   if (!$('pocket').hidden) { const s = rec.res?.stats, p = rec.last, stale = !p || Date.now() - p.t > 15000; $('pSpeed').textContent = stale ? '–' : kmh(p.spd ?? 0); $('pState').textContent = stale ? t('Szukam GPS…') : t('Nagrywam'); $('pStats').textContent = D.text ? D.text : s ? `${s.runs} ${runs(s.runs)}, ${t('maks.')} ${kmh(s.max)} ${U.v}` : ''; $('pUnit').textContent = U.v; }
 }
 setInterval(() => { if (rec && !rec.paused) paint(); }, 5000);
@@ -270,13 +303,17 @@ function closePocket() { $('pocket').hidden = true; $('pHold').classList.remove(
 // --- dzień
 const coords = (a, b) => view.pts.slice(a, b + 1).map(p => [p.lon, p.lat]), key = p => `${p.ref ?? ''}|${p.name ?? ''}`;
 const gotOf = res => [...new Set(res.segs.flatMap(g => g.type === 'run' ? g.pistes.filter(p => !p.off).map(key) : []))];
-const I = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, IC = { map: I('<path d="M3 19 10 6l4 7 2-3 5 9zM7.7 10.4l2.3 1.8 2-1.6"/>'), sun: I('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.400 1.400M18.400 5.600 17 7M7 17l-1.400 1.400"/>'), play: I('<path class="f" d="M7 4.500v15l12.500-7.500z"/>'), card: I('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m5 16 4.500-5 3.500 4 2.500-2.500 3.500 3.500"/><circle cx="15.500" cy="8.500" r="1.300"/>') };
+const I = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, IC = { map: I('<path d="M3 19 10 6l4 7 2-3 5 9zM7.7 10.4l2.3 1.8 2-1.6"/>'), sun: I('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.400 1.400M18.400 5.600 17 7M7 17l-1.400 1.400"/>'), nav: I('<path d="M5 21v-7a4 4 0 0 1 4-4h10M14.500 5.500 19 10l-4.500 4.500"/>'), pause: I('<path class="f" d="M7 5h3.600v14H7zM13.400 5H17v14h-3.600z"/>'), stop: I('<rect class="f" x="6" y="6" width="12" height="12" rx="2.500"/>'), play: I('<path class="f" d="M7 4.500v15l12.500-7.500z"/>'), card: I('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m5 16 4.500-5 3.500 4 2.500-2.500 3.500 3.500"/><circle cx="15.500" cy="8.500" r="1.300"/>') };
 const GO = `<span class="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M7 4.5v15l12.5-7.5z"/></svg></span>`;
+// Lista zjazdów i wyciągów, ta sama po dniu i w trakcie jazdy.
+function timeline(segs, day, sel) { const mv = !down(day); let n = 0; return segs.map((g, i) => g.type === 'run'
+      ? `<li ${i === sel ? 'class="sel"' : ''}><button data-i="${i}" aria-label="${t('Odtwórz zjazd {0}', ++n)}"><time>${hm(g.t0)}</time><span>${g.pistes.map(badge).join('') || (mv ? t('Odcinek {0}', n) : t('Zjazd'))}</span><b>${kmh(g.max)} ${U.v}<i style="background:${speedColor(g.max)}"></i></b>${GO}<small>${km(g.dist)}, ${mv ? `${alt(g.climb)} ${U.h} ${t('w górę')}` : `${alt(g.drop)} ${U.h} ${t('w dół')}`}, ${dur(g.t1 - g.t0)}, ${t('średnio')} ${kmh(g.avg)} ${U.v}${D.mark(day, g)}</small></button></li>`
+      : `<li class="l"><button data-i="${i}"><time>${hm(g.t0)}</time><span>${esc(g.name ?? t('Wyciąg'))}${g.down ? ` (${t('w dół')})` : ''}</span><span>${dur(g.t1 - g.t0)}</span></button></li>`).join(''); }
 async function drawDay(fit) {
   const el = $('day');
   if (!view) { const d = (await store.days().catch(() => [])).find(d => !d.open); if (d) { await openDay(d); return; } }
   if (!view) { M.track(null); shown(false); el.innerHTML = `<h1>${t('Jeszcze bez śladu')}</h1><p class="mut">${t('Nagraj dzień, wczytaj plik GPX (na przykład z zegarka) albo obejrzyj przykład.')}</p><div class="row"><button data-a="gpx">${t('Wczytaj GPX')}</button><button data-a="demo">${t('Przykładowy dzień')}</button></div>`; return; }
-  const { day, segs, stats: s, pts } = view; M.run(null); M.track(view, fit && !calm()); M.me(null); M.focus(null); shown(true); if (fit) M.fit(pts.map(p => [p.lon, p.lat])); let n = 0;
+  const { day, segs, stats: s, pts } = view; M.run(null); M.track(view, fit && !calm()); M.me(null); M.focus(null); shown(true); if (fit) M.fit(pts.map(p => [p.lon, p.lat]));
   const mv = !down(day);
   el.innerHTML = `<div><h1>${day.demo ? t('Przykładowy dzień') : esc(date(day.start))}</h1><p class="mut">${day.demo ? t('Symulacja na prawdziwych trasach') : `${esc(env?.name ?? '')}, ${hm(s.t0)}–${hm(s.t1)}`}${mv ? '' : `, ${s.runs} ${runs(s.runs)}`}</p>${day.demo ? '' : `<button class="tag" data-a="sport">${sportOf(day).i} ${t(sportOf(day).n)}</button>`}</div>
     ${stats([t('maks.'), kmh(s.max), U.v], mv ? [t('w górę'), alt(s.up), U.h] : [t('w dół'), alt(s.drop), U.h], [t('dystans'), ...km(s.dist).split(' ')], [t('w ruchu'), dur(s.ski)])}
@@ -286,9 +323,7 @@ async function drawDay(fit) {
     ${s.gaps ? `<p class="warn">${t('Przerwy w sygnale GPS: {0}. W tym czasie prędkość nie była mierzona.', s.gaps)}</p>` : ''}
     <div class="prof"></div>
     ${segs.length ? '' : `<p class="mut">${t('W tym śladzie nie ma zjazdów.')}</p>`}
-    <ol class="tl">${segs.map((g, i) => g.type === 'run'
-      ? `<li><button data-i="${i}" aria-label="${t('Odtwórz zjazd {0}', ++n)}"><time>${hm(g.t0)}</time><span>${g.pistes.map(badge).join('') || (mv ? t('Odcinek {0}', n) : t('Zjazd'))}</span><b>${kmh(g.max)} ${U.v}<i style="background:${speedColor(g.max)}"></i></b>${GO}<small>${km(g.dist)}, ${mv ? `${alt(g.climb)} ${U.h} ${t('w górę')}` : `${alt(g.drop)} ${U.h} ${t('w dół')}`}, ${dur(g.t1 - g.t0)}, ${t('średnio')} ${kmh(g.avg)} ${U.v}${D.mark(day, g)}</small></button></li>`
-      : `<li class="l"><button data-i="${i}"><time>${hm(g.t0)}</time><span>${esc(g.name ?? t('Wyciąg'))}${g.down ? ` (${t('w dół')})` : ''}</span><span>${dur(g.t1 - g.t0)}</span></button></li>`).join('')}</ol>
+    <ol class="tl">${timeline(segs, day)}</ol>
     <div class="links"><button data-a="export">${t('Zapisz GPX')}</button>${day.demo ? '' : `<button data-a="del" class="bad">${t('Usuń dzień')}</button>`}</div>`;
   profile(el.querySelector('.prof'), view, p => M.me(p)); drawPhotos();
 }
@@ -305,11 +340,11 @@ function openPlay(i, go = false) {
   const prev = all ? null : segs[i].type === 'run' ? order[order.indexOf(i) - 1] : order.findLast(k => k < i), next = all ? null : segs[i].type === 'run' ? order[order.indexOf(i) + 1] : order.find(k => k > i);
   shots.forEach(x => x.m?.remove()); playing = i; queueMicrotask(drawMarks); Pn.unmini(); setUp(false); $('sheet').classList.add('play'); $('day').hidden = true; $('play').hidden = false; M.me(null); M.focus(null); M.track(view); shown(false); M.run(all ? null : pts.slice(g.a, g.b + 1));
   const head = all ? `<b>${t('Cały dzień')}</b><small>${down(view.day) ? `${s.runs} ${runs(s.runs)}, ` : ''}${t('postoje są pomijane')}</small>` : g.type === 'run' ? `<span class="names">${g.pistes.map(badge).join('') || `<b>${down(view.day) ? t('Zjazd') : t(sportOf(view.day).n)}</b>`}</span><small>${down(view.day) ? t('Zjazd {0} z {1}', order.indexOf(i) + 1, order.length) : t('Odcinek {0} z {1}', order.indexOf(i) + 1, order.length)}, ${km(g.dist)}, ${alt(g.drop)} ${U.h} ${t('w dół')}</small>` : `<b>${esc(g.name ?? t('Wyciąg'))}</b><small>${t('Wyciąg')}, ${dur(g.t1 - g.t0)}</small>`;
-  P = replay($('play'), { M, view, seg: g, head, ghost: !all && g.type === 'run' ? D.versus(view.day, pts, g) : null, prev: prev != null && (on => openPlay(prev, on)), next: next != null && (on => openPlay(next, on)), onClose: () => { closePlay(); drawDay(true); }, onEnd: () => { if (S.next && next != null) setTimeout(() => { if (playing === i) openPlay(next, true); }, 900); } });
-  if (!all && g.type === 'run' && !view.day.demo) D.offer($('play'), pts, g, g.pistes.filter(p => !p.off && (p.name || p.ref)).slice(0, 2).map(p => [p.ref, p.name].filter(Boolean).join(' ')).join(', ')); M.margin(true); // panel jest już pełny, więc mapa zna jego wysokość
+  P = replay($('play'), { M, view, seg: g, head, ghost: !all && g.type === 'run' ? D.versus(view.day, pts, g) : null, prev: prev != null && (on => openPlay(prev, on)), next: next != null && (on => openPlay(next, on)), onClose: () => { const l = view?.live; closePlay(); if (!l) return drawDay(true); if (l.full) setUp(true); M.track(rec?.res ?? null); shown(rec?.res?.segs.length); drawRide(); lightRun(!l.full); }, onEnd: () => { if (S.next && next != null) setTimeout(() => { if (playing === i) openPlay(next, true); }, 900); } });
+  if (!all && g.type === 'run' && !view.day.demo) D.offer($('play'), pts, g, nameOf(g)); M.margin(true); // panel jest już pełny, więc mapa zna jego wysokość
   if (!S.camera) M.fit(coords(g.a, g.b)); if (go) P.play(true);
 }
-function closePlay() { if (!P) return; queueMicrotask(drawMarks); P.destroy(); P = null; playing = -1; M.run(null); $('play').hidden = true; $('sheet').classList.remove('play'); $('day').hidden = tab !== 'day'; }
+function closePlay() { if (!P) return; queueMicrotask(drawMarks); P.destroy(); P = null; playing = -1; M.run(null); $('play').hidden = true; $('sheet').classList.remove('play'); $('day').hidden = tab !== 'day'; if (view?.live) { view = view.live.keep; $('ride').hidden = tab !== 'ride'; } }
 function makeCard() { const fail = () => toast('Nie udało się zrobić karty.'); dialog(studio.html()); studio.start($('msgBody'), { view, place: env?.name ?? t('Dzień na nartach'), env, send, fail }).catch(fail); }
 const b64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = no; r.readAsDataURL(f); });
 async function sendText(url) {

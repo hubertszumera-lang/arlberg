@@ -84,6 +84,32 @@ Wynik|Rekord|Score
 Zdjęcie|Foto|Photo
 Więcej kolorów|Mehr Farben|More colours
 Każda zakładka i każdy wynik ma swój kolor.|Jeder Tab und jeder Wert hat seine eigene Farbe.|Every tab and every stat gets its own colour.
+Teraz|Jetzt|Now
+Statystyki|Statistik|Stats
+Ostatni zjazd|Letzte Abfahrt|Last run
+Trwa zjazd|Läuft gerade|In progress
+Odcinek|Abschnitt|Leg
+Czas na stoku: {0}|Auf der Piste: {0}|On the slopes: {0}
+jazda|Fahrt|riding
+postoje|Pausen|breaks
+Zachód {0}|Sonnenuntergang {0}|Sunset {0}
+Do zachodu|Bis Sonnenuntergang|Until sunset
+Pogoda na {0}|Wetter auf {0}|Weather at {0}
+Jesteś na|Du bist auf|You are at
+Zjechane jak z góry|Schon abgefahren|Down so far
+W górę jak na|Schon aufgestiegen|Up so far
+Ekipa na stoku|Crew auf der Piste|Crew on the slopes
+Jeździsz z kimś?|Fährst du mit jemandem?|Riding with someone?
+Zaproś znajomego i zobacz go na mapie.|Lade Freunde ein und sieh sie auf der Karte.|Invite a friend and see them on the map.
+Tu pojawią się Twoje zjazdy|Hier erscheinen deine Abfahrten|Your runs will show up here
+Pierwszy zobaczysz po chwili jazdy w dół.|Die erste siehst du kurz nach dem Losfahren.|The first one appears shortly after you set off.
+Najszybszy dziś|Heute am schnellsten|Fastest today
+Najdłuższy dziś|Heute am längsten|Longest today
+Najwięcej w dół|Meiste Höhenmeter|Most vertical
+Najwięcej w górę|Meister Anstieg|Most climb
+Odtwórz|Abspielen|Replay
+Na mapie|Auf der Karte|On the map
+Wybierz zjazd|Abfahrt wählen|Choose a run
 Karta dnia ze śladem i statystykami|Tageskarte mit Spur und Statistik|Day card with track and statistics
 Udostępnij|Teilen|Share
 Zamknij|Schließen|Close

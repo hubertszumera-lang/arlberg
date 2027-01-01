@@ -17,7 +17,8 @@ export function facts(all, r) {
   const v = o.max?.stats.max * 3.6 || 0, avgKm = o.dist / o.n / 1000; o.type = o.spots.length >= 4 ? 'exp' : v >= 85 ? 'fast' : avgKm >= 35 ? 'long' : at(o.early) < 525 && o.n > 2 ? 'early' : o.near[0]?.ms > 36e5 * 5 ? 'team' : o.n >= 15 ? 'fan' : 'chill'; return o;
 }
 const TYPE = { exp: ['🧭', 'Odkrywca', 'Nowy ośrodek? Już tam jesteś.'], fast: ['🚀', 'Rakieta', 'Najpierw prędkość, potem widoki.'], long: ['🔋', 'Maratończyk', 'Zjeżdżasz, aż zamkną wyciągi.'], early: ['🌅', 'Ranny ptaszek', 'Pierwszy sztruks jest Twój.'], team: ['🤝', 'Dusza ekipy', 'Razem jeździ się lepiej.'], fan: ['❄️', 'Zimowy maniak', 'Lato to tylko przerwa.'], chill: ['☕', 'Mistrz luzu', 'Dobry zjazd i dobra herbata.'] };
-const TRIP = [['Lech – St. Anton', 25], ['Kraków – Zakopane', 105], ['Wiedeń – Salzburg', 295], ['Warszawa – Zakopane', 450], ['Berlin – Monachium', 585], ['Warszawa – Paryż', 1650]], HILL = [['Giewont', 1895], ['Rysy', 2501], ['Mont Blanc', 4806], ['Mount Everest', 8849]];
+const TRIP = [['Lech – St. Anton', 25], ['Kraków – Zakopane', 105], ['Wiedeń – Salzburg', 295], ['Warszawa – Zakopane', 450], ['Berlin – Monachium', 585], ['Warszawa – Paryż', 1650]];
+export const HILL = [['Giewont', 1895], ['Rysy', 2501], ['Mont Blanc', 4806], ['Mount Everest', 8849]];
 const like = (v, L) => { const x = [...L].reverse().find(q => v >= q[1]) ?? L[0]; return [v / x[1], x[0]]; }, BG = [['#5b2bd9', '#e0408a'], ['#0878c9', '#17c3a2'], ['#c42a5b', '#ff9b3d'], ['#0c7a52', '#a6d13c'], ['#22307f', '#8f5bff'], ['#a43d12', '#ffc02e'], ['#0b5b73', '#4fd0e8'], ['#7c1f8f', '#ff6d70']];
 function slides(f, pistes) {
   const big = (a, u = '') => `<b class="wn ${a.length > 6 ? 'xs' : a.length > 4 ? 'sm' : ''}">${a}</b>${u ? `<span class="wu">${u}</span>` : ''}`, o = [], put = (top, mid, sub, art = '') => o.push({ top, mid, sub, art }), x = (q, n) => t('{0}× {1}', num(q, q < 10 ? 1 : 0), t(n));
