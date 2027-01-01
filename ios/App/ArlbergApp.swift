@@ -479,6 +479,12 @@ final class WebController: UIViewController, WKScriptMessageHandlerWithReply, WK
         let c = WKWebViewConfiguration()
         c.setURLSchemeHandler(Files(), forURLScheme: "arlberg")
         c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "arlberg")
+        #if DEBUG && targetEnvironment(simulator)
+        // Sterownik grafiki symulatora (MTLSimDriver) wywraca się przy rysowaniu mapy, więc w teście mapa nic nie rysuje.
+        if ProcessInfo.processInfo.arguments.contains("-autotest") {
+            c.userContentController.addUserScript(WKUserScript(source: "for (const g of [globalThis.WebGLRenderingContext, globalThis.WebGL2RenderingContext]) if (g) for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) if (k in g.prototype) g.prototype[k] = () => {};", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+        #endif
         web = WKWebView(frame: view.bounds, configuration: c)
         web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         web.scrollView.contentInsetAdjustmentBehavior = .never

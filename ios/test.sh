@@ -47,8 +47,7 @@ echo "POWRÓT: jazda na ekranie: $WROCILA, po ok. $((12+i*3)) s"; cat "$C/ekran.
 curl -s -m 15 -X PATCH "$DB/.json?print=silent" -d "{\"w/$U\":{\"k\":\"$W\",\"t\":{\".sv\":\"timestamp\"}},\"p/$U\":null}" || true
 # Ekran po dłuższej chwili: jazda ma być narysowana, a strona nie może być zamykana w kółko.
 sleep 25; xcrun simctl io "$D" screenshot wynik/3b.png; echo "PO CHWILI: $(cut -c1-120 "$C/ekran.txt") $(grep -oE 'strona wczytana [0-9]+ s temu' "$C/ekran.txt" || true)"
-# W symulatorze sterownik grafiki MTLSimDriver wywraca się przy rysowaniu mapy i strona wczytuje się od nowa.
-# Na telefonie tego sterownika nie ma. Inny winowajca w raporcie oznacza prawdziwy błąd.
+# Rysowanie mapy jest w teście wyłączone (MTLSimDriver się wywraca), więc każda ubita strona to powód do sprawdzenia.
 echo "UBITE STRONY przez system:"; cat "$C/ubite.txt" 2>/dev/null || echo "ani razu"
 echo "RAPORTY AWARII:"; for f in $(ls -t ~/Library/Logs/DiagnosticReports/*WebKit* ~/Library/Logs/DiagnosticReports/*WebContent* 2>/dev/null | sort -u | head -1); do echo "== $f"; python3 - "$f" <<'P' || head -c 1500 "$f"
 import json,sys
