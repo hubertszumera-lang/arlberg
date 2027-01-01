@@ -26,6 +26,12 @@ test('odtwarzacz: prędkość i miejsce między pomiarami, pomijanie postojów',
   const m = at(pts, 0, 2, 500); near(m.v, 11, 1e-9); near(m.lon, .005, 1e-9); near(at(pts, 0, 2, 2000).v, 8, 1e-9); near(at(pts, 0, 2, 0).v, 10, 1e-9);
   const s = Array.from({ length: 100 }, (_, i) => p(i * 1000, i, i > 20 && i < 70 ? 0 : 5)); const g = idle(s, 0, 99); assert.equal(g.length, 1); near(g[0][0], 24000, 1500); near(g[0][1], 66000, 1500);
 });
+test('powtórka: wyjazd zawsze 100×, tempo dotyczy tylko zjazdu', async () => {
+  const { advance, slow, resting, LIFT } = await import('../js/replay.js'), segs = [{ type: 'lift', a: 0, b: 10, t0: 0, t1: 420000 }, { type: 'run', a: 12, b: 30, t0: 450000, t1: 600000 }, { type: 'lift', a: 30, b: 40, t0: 600000, t1: 900000 }], R = slow(segs, 0, 40);
+  assert.equal(slow(segs, 12, 30), null); assert.deepEqual(R, [[450000, 600000]]); assert.ok(resting(1000, R)); assert.ok(!resting(500000, R)); assert.equal(LIFT, 100);
+  assert.equal(advance(0, 16, 5, R), 1600); assert.equal(advance(449900, 16, 5, R), 450000); assert.equal(advance(500000, 16, 5, R), 500080); assert.equal(advance(700000, 16, 5, R), 701600); assert.equal(advance(0, 16, 5, null), 80);
+  let T = 0, n = 0; while (T < 450000) { T = advance(T, 16, 1, R); n++; } assert.ok(n * 16 < 4600, 'wyjazd 7,5 minuty trwa poniżej 5 sekund');
+});
 test('słońce: St. Anton, 31 grudnia', async () => {
   const { sun, nextSun } = await import('../js/scene.js'); const noon = Date.UTC(2026, 11, 31, 11, 22), s = sun(noon, 47.13, 10.27);
   near(s.alt, 19.8, .6); near(s.az, 180, 3); const n = nextSun(noon, 47.13, 10.27); assert.ok(n.set); near(n.t, Date.UTC(2026, 11, 31, 15, 37), 6 * 60000);

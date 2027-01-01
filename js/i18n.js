@@ -110,6 +110,9 @@ Najwięcej w górę|Meister Anstieg|Most climb
 Odtwórz|Abspielen|Replay
 Na mapie|Auf der Karte|On the map
 Wybierz zjazd|Abfahrt wählen|Choose a run
+Wyjazd {0}×|Lift {0}×|Lift {0}×
+tempo|Tempo|speed
+Dotyczy zjazdów. Wyjazdy wyciągiem lecą zawsze 100×.|Gilt für Abfahrten. Liftfahrten laufen immer 100×.|For runs. Lift rides always play at 100×.
 Karta dnia ze śladem i statystykami|Tageskarte mit Spur und Statistik|Day card with track and statistics
 Udostępnij|Teilen|Share
 Zamknij|Schließen|Close

@@ -58,7 +58,7 @@ export const FORM = [
     { k: 'awake', t: 'sw', n: 'Nie wygaszaj ekranu podczas nagrywania', d: 'W Safari zostaw włączone, bo po wygaszeniu GPS się zatrzyma.' },
   ]],
   ['Odtwarzanie zjazdów', [
-    { k: 'tempo', t: 'seg', n: 'Tempo na start', o: [[1, '1×'], [5, '5×'], [10, '10×'], [20, '20×']] },
+    { k: 'tempo', t: 'seg', n: 'Tempo na start', d: 'Dotyczy zjazdów. Wyjazdy wyciągiem lecą zawsze 100×.', o: [[1, '1×'], [5, '5×'], [10, '10×'], [20, '20×']] },
     { k: 'camera', t: 'sw', n: 'Kamera jedzie za mną' },
     { k: 'next', t: 'sw', n: 'Po zjeździe włącz następny' },
   ]],
