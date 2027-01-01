@@ -14,7 +14,7 @@ import * as goals from './goals.js';
 import * as badges from './badges.js';
 import * as meteo from './meteo.js';
 import { guide } from './guide.js';
-import { PALETTE, DESIGNS, accentVars, hexOf, icon, lum } from './icons.js';
+import { PALETTE, DESIGNS, accentVars, hexOf, icon, lum, contrast } from './icons.js';
 import * as resort from './resort.js';
 import * as shade from './shade.js';
 import { SPORTS, of as sportOf, down } from './sports.js';
@@ -58,7 +58,8 @@ function setIcon(tell) {
   const n = `${S.icon}-${S.iconColor}`, first = n === 'szczyt-zorza'; for (const l of document.querySelectorAll('link[rel=apple-touch-icon],link[rel=icon]')) l.href = first ? 'icons/180.png' : `icons/app/${n}.png`;
   if (tell && native) native('icon', { name: first ? '' : n }).catch(() => toast('Nie udało się zmienić ikony.'));
 }
-function legend() { const s = look().s, k = steps(); $('legend').innerHTML = `${s.map((c, i) => `<span><i style="background:${c}"></i>${i < k.length ? `${i ? k[i - 1] : 0}–${k[i]}` : `${k.at(-1)}+`}</span>`).join('')}${U.v}`; $('legend').setAttribute('aria-label', t('Kolory prędkości w {0}', U.v)); }
+const inkOn = c => contrast('#ffffff', c) >= contrast('#10202e', c) ? '#fff' : '#10202e';
+function legend() { const s = look().s, k = steps(); $('legend').innerHTML = `${s.map((c, i) => `<span style="background:${c};color:${inkOn(c)}">${i < k.length ? `${i ? k[i - 1] : 0}–${k[i]}` : `${k.at(-1)}+`}</span>`).join('')}<b>${U.v}</b>`; $('legend').setAttribute('aria-label', t('Kolory prędkości w {0}', U.v)); }
 const shown = on => { $('legend').hidden = !on; };
 night.addEventListener('change', dress); for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, e => e.preventDefault(), { passive: false }); // Safari: szczypanie powiększa samą mapę
 onChange((k, v) => {
@@ -91,8 +92,18 @@ function show(to) {
 document.querySelector('nav').onclick = e => { const to = e.target.closest('[data-tab]')?.dataset.tab; if (to) { if (native) buzz(); Pn.open(); show(to); } };
 // --- panel: sam pasek, pół ekranu albo cała strona
 const Pn = panel($('sheet'), { wide, change: s => { setTimeout(() => { if (!P && s !== 'full') M.map.easeTo({ padding: pad(), duration: 250 }); }, 330); speedo(); } }), setUp = on => Pn.set(on ? 'full' : 'half');
-// Prędkość na mapie, gdy panel jest schowany.
-function speedo() { const e = $('spd'), on = !!rec && root.dataset.sheet === 'min' && !G.card; e.hidden = !on; if (on) { const p = rec.last, stale = rec.paused || !p || Date.now() - p.t > 15000; e.innerHTML = `<b>${stale ? '–' : kmh(p.spd ?? 0)}</b> ${U.v}`; } }
+// Licznik na mapie, gdy panel zjeżdża w dół. Ma kolor prędkości, a w legendzie świeci jej zakres.
+function speedo() {
+  const e = $('spd'), on = !!rec && !G.card && !P && !sunny, p = rec?.last, stale = !rec || rec.paused || !p || Date.now() - p.t > 15000, v = p?.spd ?? 0; e.hidden = !on;
+  if (on) { const html = `<b>${stale ? '–' : kmh(v)}</b>${U.v}`, c = stale || toV(v) < 3 ? '' : speedColor(v); if (e._h !== html) e.innerHTML = e._h = html; if (e._c !== c) { e._c = c; e.style.cssText = c ? `--b:${c};--t:${inkOn(c)};--r:var(--paper)` : ''; } }
+  const k = stale || toV(v) < 3 ? -1 : steps().filter(x => Math.round(toV(v)) >= x).length; [...$('legend').querySelectorAll('span')].forEach((x, i) => x.classList.toggle('on', i === k));
+}
+// Licznik, legenda i podpis mapy trzymają się górnej krawędzi panelu, także gdy przesuwasz go palcem.
+let edgeY = -1; function edge() {
+  const y = wide.matches ? 0 : Math.round(innerHeight - $('sheet').getBoundingClientRect().top); if (y === edgeY) return; edgeY = y; for (const k of ['hud', 'credit']) $(k).style.transform = y ? `translateY(${-y}px)` : '';
+  $('hud').style.setProperty('--lo', wide.matches ? 1 : Math.max(0, Math.min(1, (270 - y) / 110)).toFixed(2));
+}
+new ResizeObserver(edge).observe($('sheet')); addEventListener('resize', edge); wide.addEventListener('change', () => { edgeY = -1; edge(); });
 
 // --- wyścig z duchem
 const D = chase({ M, dialog, toast, buzz, share: (...a) => sendBox(a[0], BASE() + a[1], `${a[2]} ${BASE()}${a[1]}`, a[3], a[4]), me: () => pals.state().name, trace: () => anal(rec.all, rec.env, rec.day).pts, done: x => { rec.day.races = [...(rec.day.races ?? []), x].slice(-12); store.saveDay(rec.day).catch(() => {}); }, redraw: () => { if (tab === 'ride') drawRide(); }, pocket: () => !$('pocket').hidden });
